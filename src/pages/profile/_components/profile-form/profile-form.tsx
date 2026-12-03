@@ -1,6 +1,6 @@
-import { action } from "@void/react";
+import { useForm } from "@void/react";
 import { Camera } from "lucide-react";
-import { useActionState, useEffect, useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";
 import {
   avatarSizeVerdict,
@@ -13,14 +13,7 @@ import { displayName } from "@/shared/entities/user/user";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
-import {
-  CLEAR,
-  profileData,
-  saveStateFrom,
-  shownName,
-  textField,
-} from "./profile-submission.ts";
-import type { SaveState } from "./profile-submission.ts";
+import { FieldError } from "./field-error.tsx";
 import { SubmitLabel } from "./submit-label.tsx";
 
 const AVATAR_SIZE_TOASTS = {
@@ -30,8 +23,8 @@ const AVATAR_SIZE_TOASTS = {
 
 export const ProfileForm = ({ user }: { readonly user: UserWithEmail }) => {
   const nameId = useId();
+  const avatarId = useId();
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [pendingFile, setPendingFile] = useState<File | null>(null);
 
   // Object URL(外部リソース)の解放を表示中の previewUrl に同期する。
   useEffect(
@@ -43,22 +36,16 @@ export const ProfileForm = ({ user }: { readonly user: UserWithEmail }) => {
     [previewUrl]
   );
 
-  const [saveState, submitProfile, isPending] = useActionState(
-    (_previous: SaveState, form: FormData): Promise<SaveState> => {
-      const name = textField(form.get("name"));
-      return action("/profile", { data: profileData(name, pendingFile) }).then(
-        (result) => {
-          const next = saveStateFrom(result, name);
-          if (next.status === "clear") {
-            setPendingFile(null);
-            setPreviewUrl(null);
-            toast.success("Profile updated successfully");
-          }
-          return next;
-        }
-      );
-    },
-    CLEAR
+  const form = useForm(
+    "/profile",
+    { name: user.name ?? "" },
+    {
+      onSuccess: () => {
+        form.setData("avatar", undefined);
+        setPreviewUrl(null);
+        toast.success("Profile updated successfully");
+      },
+    }
   );
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -66,7 +53,7 @@ export const ProfileForm = ({ user }: { readonly user: UserWithEmail }) => {
     if (file === undefined) {
       return;
     }
-    // 選択は pendingFile が持つので、同じファイルを選び直しても change が届く。
+    // 選択は form.data が持つので、同じファイルを選び直しても change が届く。
     e.target.value = "";
 
     const verdict = avatarSizeVerdict(file.size);
@@ -76,7 +63,7 @@ export const ProfileForm = ({ user }: { readonly user: UserWithEmail }) => {
     }
 
     const nextPreviewUrl = URL.createObjectURL(file);
-    setPendingFile(file);
+    form.setData("avatar", file);
     setPreviewUrl(nextPreviewUrl);
   };
 
@@ -84,7 +71,11 @@ export const ProfileForm = ({ user }: { readonly user: UserWithEmail }) => {
   const avatarUrl = previewUrl ?? user.avatarUrl;
 
   return (
-    <form action={submitProfile} className="flex flex-col gap-6">
+    <form
+      action={form.post}
+      aria-busy={form.pending}
+      className="flex flex-col gap-6"
+    >
       <div className="flex items-center gap-6">
         <div className="relative">
           <UserAvatar avatarUrl={avatarUrl} name={name} size="lg" />
@@ -96,7 +87,9 @@ export const ProfileForm = ({ user }: { readonly user: UserWithEmail }) => {
               accept="image/*"
               className="sr-only"
               onChange={handleFileChange}
-              disabled={isPending}
+              aria-describedby={`${avatarId}-error`}
+              aria-invalid={form.errors.avatar !== undefined}
+              disabled={form.pending}
             />
           </label>
         </div>
@@ -107,11 +100,12 @@ export const ProfileForm = ({ user }: { readonly user: UserWithEmail }) => {
               {`Click to change image (max ${MAX_AVATAR_MEGABYTES}MB)`}
             </p>
           </div>
-          {pendingFile !== null && (
+          {form.data.avatar !== undefined && (
             <p className="text-xs text-muted-foreground">
               New image selected. Click &quot;Update Profile&quot; to save.
             </p>
           )}
+          <FieldError id={`${avatarId}-error`} message={form.errors.avatar} />
         </div>
       </div>
 
@@ -121,11 +115,15 @@ export const ProfileForm = ({ user }: { readonly user: UserWithEmail }) => {
           id={nameId}
           name="name"
           placeholder="Enter your name"
-          defaultValue={shownName(saveState, user.name ?? "")}
+          value={form.data.name}
+          onChange={(e) => {
+            form.setData("name", e.target.value);
+          }}
           required
           maxLength={50}
-          disabled={isPending}
-          aria-describedby={`${nameId}-description`}
+          disabled={form.pending}
+          aria-describedby={`${nameId}-description ${nameId}-error`}
+          aria-invalid={form.errors.name !== undefined}
         />
         <p
           id={`${nameId}-description`}
@@ -133,20 +131,21 @@ export const ProfileForm = ({ user }: { readonly user: UserWithEmail }) => {
         >
           The name displayed on your profile
         </p>
+        <FieldError id={`${nameId}-error`} message={form.errors.name} />
       </div>
 
-      {saveState.status === "failed" && (
+      {form.error !== null && (
         <p role="alert" className="text-sm text-destructive">
-          {saveState.message}
+          {form.error.message}
         </p>
       )}
 
       <Button
         type="submit"
-        disabled={isPending}
+        disabled={form.pending}
         className="w-full cursor-pointer"
       >
-        <SubmitLabel isPending={isPending} />
+        <SubmitLabel isPending={form.pending} />
       </Button>
     </form>
   );
