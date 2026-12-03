@@ -3,7 +3,7 @@
 import type { Route } from "./smoke.ts";
 
 /**
- * What the root route's `headers()` has to put on a rendered document.
+ * What the document-headers middleware has to put on a rendered document.
  *
  * Written out here rather than imported from `src/`, so a change to the
  * application's record has to be made on this side too and cannot drop a
@@ -50,19 +50,18 @@ export const ROUTES: readonly Route[] = [
     path: "/favicon.svg",
     status: 200,
   },
-  // Signed out, so the profile route's guard answers with its redirect rather
-  // than a page. Nothing else here runs that guard. The framework returns that
-  // redirect before it collects the route's headers, so this row names none.
+  // Signed out, so the profile loader answers with its redirect rather than a
+  // page. Nothing else here runs that guard. A redirect is not an HTML
+  // document, so this row names no headers.
   {
     headers: {},
     location: "/login",
     marker: null,
     path: "/profile",
-    status: 307,
+    status: 302,
   },
-  // The Worker's entry hands this path to the avatar gateway in place of
-  // Start's handler, so a request that skipped the entry would answer the
-  // router's 404 page. Signed out, the gateway answers its JSON 401 before
+  // A route file answers this path, so a request that missed it would answer
+  // the not-found page. Signed out, the gateway answers its JSON 401 before
   // reading a key.
   {
     headers: { "Content-Type": "application/json" },

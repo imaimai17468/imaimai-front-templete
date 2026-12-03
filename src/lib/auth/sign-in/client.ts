@@ -1,14 +1,10 @@
-import { createAuthClient } from "better-auth/react";
 import { Option } from "effect";
+import { createAuthClient } from "void/client";
 import type { SignInFailure } from "./outcome.ts";
 
-/**
- * Better Auth のクライアント。テンプレ用途で export を維持（派生プロジェクトが
- * 認証 UI を実装するときに `authClient.useSession` などをここから使う）。
- *
- * @public
- */
-export const authClient = createAuthClient();
+// Built here rather than taken from `void/client`'s ready-made `auth`, so the
+// client is created when this module is, against the `fetch` in place then.
+const authClient = createAuthClient();
 
 type AuthClientError = Awaited<ReturnType<typeof authClient.signOut>>["error"];
 

@@ -35,7 +35,6 @@ const EXAMPLE_BODY = readFileSync(
 const STEPS_AFTER_TRUST = [
   "[setup] bun install --frozen-lockfile",
   "[setup] bun run prepare",
-  "[setup] bun run generate-routes",
   "[setup] bun run generate-void",
 ] as const;
 

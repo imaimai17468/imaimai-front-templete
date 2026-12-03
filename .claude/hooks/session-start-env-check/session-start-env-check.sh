@@ -76,8 +76,7 @@ for OTHER_ENV in "$TREE"/.env.* "$TREE"/.dev.vars*; do
   [ -e "$OTHER_ENV" ] || continue
   SETUP+=("${OTHER_ENV##*/} at the root stops bun run dev (fix: move its values into $LOCAL_ENV, then remove it)")
 done
-[ -f "$TREE/.void/tsconfig.json" ] || SETUP+=(".void/tsconfig.json absent, so the type check cannot resolve void/env, void/db or @schema (fix: bun run setup, or bun run generate-void)")
-[ -f "$TREE/src/routeTree.gen.ts" ] || SETUP+=("src/routeTree.gen.ts absent (fix: bun run setup, or bun run generate-routes)")
+[ -f "$TREE/.void/tsconfig.json" ] || SETUP+=(".void/tsconfig.json absent, so the type check cannot resolve void/env, void/db or @auth-schema (fix: bun run setup, or bun run generate-void)")
 
 if [ "${#CREATED[@]}" -gt 0 ]; then
   printf '[env-check] %s\n' "${CREATED[@]}"

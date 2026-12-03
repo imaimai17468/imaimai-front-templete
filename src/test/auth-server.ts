@@ -1,32 +1,40 @@
 import { betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import { Array, pipe, String } from "effect";
-import type { AuthSecrets } from "@/lib/auth/options";
 import { authOptions } from "@/lib/auth/options";
 
-export const AUTH_SERVER_SECRETS: AuthSecrets = {
-  authSecret: "auth-server-secret-0123456789abcdef0123456789",
-  googleClientId: "auth-server-google-client-id",
-  googleClientSecret: "auth-server-google-client-secret",
-};
+export const AUTH_SERVER_SECRET =
+  "auth-server-secret-0123456789abcdef0123456789";
 
 /**
  * Better Auth configured as the app configures it, over an in-memory database
  * of its own, so each call starts from no accounts.
  */
 export const buildMemoryAuth = (isDevBuild: boolean) =>
-  betterAuth(
-    authOptions({
-      database: memoryAdapter({
-        account: [],
-        rateLimit: [],
-        session: [],
-        user: [],
-        verification: [],
-      }),
+  betterAuth({
+    ...authOptions({
+      google: {
+        clientId: "auth-server-google-client-id",
+        clientSecret: "auth-server-google-client-secret",
+      },
       isDevBuild,
-      secrets: AUTH_SERVER_SECRETS,
-    })
+    }),
+    database: memoryAdapter({
+      account: [],
+      rateLimit: [],
+      session: [],
+      user: [],
+      verification: [],
+    }),
+    secret: AUTH_SERVER_SECRET,
+  });
+
+/** The `Cookie` header a browser sends back after receiving `setCookies`. */
+export const cookieHeaderFrom = (setCookies: readonly string[]): string =>
+  pipe(
+    setCookies,
+    Array.map((setCookie) => String.split(setCookie, ";")[0]),
+    Array.join("; ")
   );
 
 export type MemoryAuth = ReturnType<typeof buildMemoryAuth>;

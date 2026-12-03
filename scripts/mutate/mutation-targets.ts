@@ -19,6 +19,9 @@ const NOT_MUTATED = [
   // A `*.content.ts` module holds page copy alone, so its mutants change the
   // text rather than what the code does.
   "src/**/*.content.ts",
+  // A `*.expected.ts` module holds the answers the smoke run compares a live
+  // dev server against, which no unit test reads.
+  "scripts/**/*.expected.ts",
 ];
 
 const matchesAny = (file: string, patterns: readonly string[]): boolean =>

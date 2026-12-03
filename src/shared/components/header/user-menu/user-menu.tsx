@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link } from "@void/react";
 import { LogOut, User as UserIcon } from "lucide-react";
 import { signOut } from "@/lib/auth/sign-in/sign-in";
 import { UserAvatar } from "@/shared/components/user-avatar/user-avatar";
@@ -46,7 +46,7 @@ export const UserMenu = ({ user }: { readonly user: UserWithEmail }) => {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link to="/profile" className="cursor-pointer">
+          <Link href="/profile" className="cursor-pointer">
             <UserIcon className="size-4" />
             <span>Profile</span>
           </Link>

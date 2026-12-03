@@ -1,7 +1,5 @@
-import "@tanstack/react-start/server-only";
 import { Context, DateTime, Effect, Layer, Option, Schema } from "effect";
 import type { UpdateUser } from "@/shared/entities/user/user";
-import { makeRunHandler } from "../runtime.ts";
 import { AvatarWriter } from "./avatar/update.ts";
 import type {
   AvatarTypeUnsupported,
@@ -214,27 +212,3 @@ export const uploadAvatarResult: (
     ...dieOnPersistenceError,
   })
 );
-
-const runProfileHandler = makeRunHandler(ProfileWriter.layer);
-
-/**
- * Writes the caller's name onto their own profile row. It takes the handler
- * context `updateProfileFn` passes, so the server function hands it over as is.
- */
-export const updateProfile = ({
-  data,
-}: {
-  readonly data: UpdateUser;
-}): Promise<UpdateProfileResult> =>
-  runProfileHandler(updateProfileResult(data));
-
-/**
- * Replaces the caller's avatar. It takes the handler context `uploadAvatarFn`
- * passes, so the server function hands it over as is.
- */
-export const uploadAvatar = ({
-  data,
-}: {
-  readonly data: { readonly avatar: File };
-}): Promise<UploadAvatarResult> =>
-  runProfileHandler(uploadAvatarResult(data.avatar));

@@ -1,5 +1,4 @@
-import "@tanstack/react-start/server-only";
-import { userTable } from "@schema";
+import { userTable } from "@auth-schema";
 import { DateTime, Effect, Option, Schema } from "effect";
 import { and, db, eq } from "void/db";
 import type { SQL } from "void/db";

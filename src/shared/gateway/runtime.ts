@@ -1,4 +1,3 @@
-import "@tanstack/react-start/server-only";
 import {
   Array,
   Cause,
@@ -22,9 +21,9 @@ const appMemoMap = Layer.makeMemoMapUnsafe();
 /**
  * What a caller receives in place of a defect.
  *
- * The framework serializes a rejection's `message` into the server function's
- * answer and into the document's inline script, so the message is fixed here
- * and the defect itself goes to Workers Logs.
+ * A defect's text can carry SQL or binding details, and a page error renders
+ * the message it is handed, so the caller receives this fixed message and the
+ * defect itself goes to Workers Logs.
  */
 class HandlerFailed extends Schema.TaggedError<
   HandlerFailed,

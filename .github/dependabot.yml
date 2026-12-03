@@ -15,9 +15,11 @@ updates:
     cooldown:
       default-days: 1
     groups:
-      tanstack:
+      # @void/react pins the exact void version it was released with.
+      void:
         patterns:
-          - "@tanstack/*"
+          - "void"
+          - "@void/*"
     commit-message:
       prefix: chore
       include: scope

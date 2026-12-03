@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link } from "@void/react";
 import type { UserWithEmail } from "@/shared/entities/user/user";
 import { Button } from "@/shared/ui/button";
 import { UserMenu } from "../user-menu/user-menu.tsx";
@@ -14,7 +14,7 @@ export const AuthNavigation = ({
 
   return (
     <Button asChild size="sm" className="min-h-11">
-      <Link to="/login">Sign In</Link>
+      <Link href="/login">Sign In</Link>
     </Button>
   );
 };

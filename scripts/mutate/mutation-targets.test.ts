@@ -5,7 +5,7 @@ describe(mutationTargets, () => {
   it.each([
     "src/shared/gateway/user/read.ts",
     "scripts/rename-project/rename-project.ts",
-    "scripts/smoke/smoke.expected.ts",
+    "scripts/smoke/smoke.ts",
     "tools/oxlint-plugins/arch-rules/layers.js",
     ".claude/hooks/pre-bash-guard/pre-bash-guard-decision.ts",
     ".github/scripts/mutation-gate/mutation-gate.ts",
@@ -22,13 +22,18 @@ describe(mutationTargets, () => {
       "a test under .github",
       ".github/scripts/mutation-gate/mutation-gate.test.ts",
     ],
-    ["page copy", "src/routes/index/-components/home-page.content.ts"],
-    ["a component", "src/routes/index/-components/home-page.tsx"],
+    ["page copy", "src/pages/(home)/_components/home.content.ts"],
+    ["a component", "src/pages/(home)/_components/home-page.tsx"],
+    ["what the smoke run expects", "scripts/smoke/smoke.expected.ts"],
+    ["the Worker's secret declarations", "src/env.ts"],
+    ["a page's server file", "src/pages/profile/index.server.ts"],
+    ["a middleware", "src/middleware/02.current-user.ts"],
+    ["an API route", "src/routes/api/avatars.ts"],
     ["a command's entry", "scripts/smoke/smoke.entry.ts"],
     ["a generated file", "src/routeTree.gen.ts"],
     ["a test helper", "src/test/local-bindings.ts"],
-    ["a file outside the measured roots", "db/schema.ts"],
-    ["a declaration file", "src/env.d.ts"],
+    ["a file outside the measured roots", "docs/schema.ts"],
+    ["a declaration file", "src/vite-env.d.ts"],
   ])("should leave %s unmutated when the file is %s", (_label, file) => {
     expect(mutationTargets([file])).toStrictEqual([]);
   });

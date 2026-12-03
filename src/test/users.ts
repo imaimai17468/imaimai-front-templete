@@ -1,4 +1,4 @@
-import { userTable } from "@schema";
+import { userTable } from "@auth-schema";
 import { DateTime, Effect } from "effect";
 import { db } from "void/db";
 

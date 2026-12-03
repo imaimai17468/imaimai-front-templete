@@ -10,9 +10,9 @@ import {
 } from "effect";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { withRuntimeEnv } from "void/_env";
-import type projectEnv from "../../env.ts";
+import type projectEnv from "../env.ts";
 
-const MIGRATION_FILES = import.meta.glob<string>("../../db/migrations/*.sql", {
+const MIGRATION_FILES = import.meta.glob<string>("../db/migrations/*.sql", {
   eager: true,
   import: "default",
   query: "?raw",
@@ -20,7 +20,7 @@ const MIGRATION_FILES = import.meta.glob<string>("../../db/migrations/*.sql", {
 
 const STATEMENT_BREAKPOINT = "--> statement-breakpoint";
 
-/** Every statement of `db/migrations/`, in the order the file names sort. */
+/** Every statement of `src/db/migrations/`, in the order the file names sort. */
 const migrationStatements = pipe(
   Record.toEntries(MIGRATION_FILES),
   Array.sortWith(([file]) => file, Order.String),
@@ -30,12 +30,11 @@ const migrationStatements = pipe(
 );
 
 /**
- * Placeholder secrets, installed beside the bindings so a run that builds
- * Better Auth reads them. No test here signs in with Google, so its two only
- * have to be present.
+ * Placeholder secrets, installed beside the bindings so a run that reads
+ * `env` finds them. No test here signs in with Google, so they only have to be
+ * present.
  */
 const LOCAL_SECRETS = {
-  BETTER_AUTH_SECRET: "local-bindings-secret-at-least-32-chars",
   GOOGLE_CLIENT_ID: "local-bindings-google-client-id",
   GOOGLE_CLIENT_SECRET: "local-bindings-google-client-secret",
 } satisfies typeof projectEnv;

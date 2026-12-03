@@ -29,7 +29,6 @@ run bun install --frozen-lockfile
 # `bun install` on bun 1.3.1 leaves the root package's `prepare` unrun, so the
 # git hooks it installs are written here instead.
 run bun run prepare
-run bun run generate-routes
 run bun run generate-void
 
 # The local env file is gitignored, so a fresh clone has none and a worktree

@@ -1,10 +1,14 @@
 import { describe, expect, it, vi } from "@effect/vitest";
+import { getAuthTables } from "better-auth/db";
 import { Array, Effect, Option, pipe, String } from "effect";
 import type { MemoryAuth } from "@/test/auth-server";
-import { AUTH_SERVER_SECRETS, buildMemoryAuth } from "@/test/auth-server";
-import { cookieHeaderFrom } from "@/test/local-request";
+import {
+  AUTH_SERVER_SECRET,
+  buildMemoryAuth,
+  cookieHeaderFrom,
+} from "@/test/auth-server";
 import { isCookieSignedWith } from "@/test/signed-cookie";
-import { authOptions } from "./options.ts";
+import { authOptions, googleCredentialsFrom } from "./options.ts";
 
 interface SignInAttempt {
   readonly cfConnectingIp: string;
@@ -170,7 +174,7 @@ describe(authOptions, () => {
         const signed = yield* isCookieSignedWith(
           cookie,
           "better-auth.session_token",
-          AUTH_SERVER_SECRETS.authSecret
+          AUTH_SERVER_SECRET
         );
 
         expect(signed).toBeTruthy();
@@ -204,4 +208,66 @@ describe(authOptions, () => {
         });
       })
   );
+});
+
+const GOOGLE = { clientId: "google-id", clientSecret: "google-secret" };
+
+describe(googleCredentialsFrom, () => {
+  it("should read both credentials when the env holds them", () => {
+    expect(
+      googleCredentialsFrom({
+        GOOGLE_CLIENT_ID: "google-id",
+        GOOGLE_CLIENT_SECRET: "google-secret",
+      })
+    ).toStrictEqual(GOOGLE);
+  });
+
+  it("should read empty credentials when the env lacks one of them", () => {
+    expect(
+      googleCredentialsFrom({ GOOGLE_CLIENT_ID: "google-id" })
+    ).toStrictEqual({ clientId: "", clientSecret: "" });
+  });
+});
+
+describe("the auth schema the options declare", () => {
+  const tables = getAuthTables(
+    authOptions({ google: GOOGLE, isDevBuild: false })
+  );
+
+  it("should hold one account row per provider identity when the schema is generated", () => {
+    expect(tables.account?.indexes).toStrictEqual([
+      { fields: ["providerId", "accountId"], unique: true },
+    ]);
+  });
+
+  it("should give the user a text avatar key that a sign-up cannot set when the schema is generated", () => {
+    expect(tables.user?.fields.avatarKey).toMatchObject({
+      input: false,
+      required: false,
+      type: "string",
+    });
+  });
+
+  it("should register the index under its own plugin id and add no column when Better Auth starts", () =>
+    buildMemoryAuth(false).$context.then((context) => {
+      expect(
+        context.getPlugin("account-identity-index")?.schema?.account?.fields
+      ).toStrictEqual({});
+    }));
+
+  it("should refuse Better Auth's own name update when a signed-in user posts to it", () =>
+    buildMemoryAuth(true)
+      .handler(
+        new Request("http://localhost/api/auth/update-user", {
+          body: '{"name":"Over the limit"}',
+          headers: {
+            "content-type": "application/json",
+            origin: "http://localhost",
+          },
+          method: "POST",
+        })
+      )
+      .then((response) => {
+        expect(response.status).toBe(404);
+      }));
 });
