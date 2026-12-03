@@ -15,13 +15,22 @@ export const SPECS: readonly Spec[] = [
     rows: [
       {
         detail:
-          "Better Auth と Google OAuth。/login でサインインし、_authed の beforeLoad が配下のページから未認証を弾く",
+          "Void が配線する Better Auth と Google OAuth。/login でサインインし、/profile の loader がサインインしていない訪問を /login へリダイレクトする",
         term: "認証",
       },
-      { detail: "Cloudflare D1 と Drizzle ORM", term: "データ" },
       {
         detail:
-          "TanStack Query。loader が queryClient.query でキャッシュを満たし、コンポーネントは useSuspenseQuery で読む",
+          "Void Pages と @void/react（React 19）。src/pages/ のファイルが URL になり、_ で始まるディレクトリはページにならない",
+        term: "ページ",
+      },
+      {
+        detail:
+          "Cloudflare D1 と Drizzle ORM。認証のテーブルは Void が生成するスキーマから @auth-schema で読む",
+        term: "データ",
+      },
+      {
+        detail:
+          "ページの index.server.ts が loader と action を持つ。loader の返り値がコンポーネントの props になり、フォームは action へ送られ、書き込みのあと Void が loader を走らせ直す",
         term: "データ取得",
       },
       {
@@ -52,8 +61,8 @@ export const SPECS: readonly Spec[] = [
     rows: [
       {
         detail:
-          "ルートとコンポーネント → gateway → entities。逆向きの import と、ルートを跨ぐ -components/ の参照は tools/oxlint-plugins が落とす",
-        term: "層の契約",
+          "ページ・ルートとコンポーネント → gateway → entities。逆向きの import、ページやコンポーネントが gateway から値を import すること、別のページの _ ディレクトリへの参照は tools/oxlint-plugins が落とす",
+        term: "層の向き",
       },
       {
         detail:
@@ -117,14 +126,16 @@ interface ReferenceLink {
 }
 
 export const LINKS: readonly ReferenceLink[] = [
-  { href: "https://tanstack.com/start/", name: "TanStack Start" },
-  { href: "https://tanstack.com/router/", name: "TanStack Router" },
+  { href: "https://void.cloud", name: "Void" },
+  {
+    href: "https://void.cloud/guide/pages-routing/overview",
+    name: "Void Pages",
+  },
   { href: "https://tailwindcss.com/docs", name: "Tailwind CSS" },
   { href: "https://ui.shadcn.com/", name: "shadcn/ui" },
   { href: "https://www.better-auth.com/", name: "Better Auth" },
   { href: "https://developers.cloudflare.com/d1/", name: "Cloudflare D1" },
   { href: "https://developers.cloudflare.com/r2/", name: "Cloudflare R2" },
-  { href: "https://void.cloud", name: "Void" },
   {
     href: "https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/",
     name: "TypeScript 7",
