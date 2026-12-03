@@ -1,5 +1,5 @@
 import { Context, DateTime, Effect, Layer, Option, Schema } from "effect";
-import type { UpdateUser } from "@/shared/entities/user/user";
+import type { UpdateUser } from "@/entities/user/model/user";
 import { AvatarWriter } from "./avatar/update.ts";
 import type {
   AvatarTypeUnsupported,

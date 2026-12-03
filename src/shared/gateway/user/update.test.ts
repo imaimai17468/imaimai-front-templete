@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "@effect/vitest";
 import { DateTime, Effect, Layer } from "effect";
-import type { UpdateUser, UserWithEmail } from "@/shared/entities/user/user";
+import type { UpdateUser, UserWithEmail } from "@/entities/user/model/user";
 import { capturedReports } from "@/shared/gateway/error-reports";
 import { defectsToLog } from "@/shared/gateway/runtime";
 import { ABSENT_FIELD } from "@/shared/testing/absent-field";

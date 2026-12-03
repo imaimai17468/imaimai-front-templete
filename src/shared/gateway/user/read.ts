@@ -1,7 +1,7 @@
 import { Context, Effect, flow, Layer, Option, Schema, String } from "effect";
+import { UserWithEmailSchema } from "@/entities/user/model/user";
+import type { UserWithEmail } from "@/entities/user/model/user";
 import { CurrentSession } from "@/lib/auth/session/current-session";
-import { UserWithEmailSchema } from "@/shared/entities/user/user";
-import type { UserWithEmail } from "@/shared/entities/user/user";
 import { avatarUrlForKey } from "@/shared/gateway/user/avatar-url";
 import { httpsUrl } from "@/shared/gateway/user/https-url";
 import { makeRunHandler } from "../runtime.ts";

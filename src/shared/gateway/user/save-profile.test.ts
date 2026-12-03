@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "@effect/vitest";
 import { Array, Effect, Layer, String, pipe } from "effect";
+import type { UserWithEmail } from "@/entities/user/model/user";
 import {
   MAX_AVATAR_BYTES,
   MAX_AVATAR_MEGABYTES,
 } from "@/lib/storage/avatar-validation";
-import type { UserWithEmail } from "@/shared/entities/user/user";
 import { ABSENT_FIELD } from "@/shared/testing/absent-field";
 import { validateStandard } from "@/shared/testing/standard-schema";
 import { AvatarUploadFailed, AvatarWriter } from "./avatar/update.ts";

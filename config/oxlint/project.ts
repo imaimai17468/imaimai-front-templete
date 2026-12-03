@@ -19,7 +19,7 @@ const FILES_VITEST_NEVER_LOADS = [CONFIG_FILES, ...SCRIPT_FILES];
 const CLI_ENTRYPOINTS = [...SCRIPT_FILES, ".claude/hooks/**"];
 
 /** The layers of `src/` that hold the entities, which import only `Schema`. */
-const ENTITY_LAYERS = ["src/shared/entities/**", "src/pages/**/_entities/**"];
+const ENTITY_LAYERS = ["src/entities/**/model/**", "src/pages/**/_entities/**"];
 
 const ENTITY_TESTS = ENTITY_LAYERS.map((layer) => `${layer}/*.test.ts`);
 

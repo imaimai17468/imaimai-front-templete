@@ -14,7 +14,7 @@ The API surface is three kinds of entrance, the first two listed by `git grep -n
 
 `src/middleware/01.document-headers.ts` and `src/middleware/02.current-user.ts` run on every request without being entrances of their own; the second puts the signed-in caller into the shared data of every page it renders.
 
-What may arrive is decided by the schema each action's `defineHandler.withValidator` receives (`input-validation.md`), which object a caller reaches by the boundary service in the `gateway/` directory (`access-control.md`), and what leaves by the schema the gateway encodes its answer with, such as `UserWithEmailSchema` in `src/shared/entities/user/user.ts`.
+What may arrive is decided by the schema each action's `defineHandler.withValidator` receives (`input-validation.md`), which object a caller reaches by the boundary service in the `gateway/` directory (`access-control.md`), and what leaves by the schema the gateway encodes its answer with, such as `UserWithEmailSchema` in `src/entities/user/model/user.ts`.
 
 ## Checks
 

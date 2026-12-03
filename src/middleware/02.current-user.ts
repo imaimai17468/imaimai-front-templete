@@ -1,5 +1,5 @@
 import { defineMiddleware } from "void";
-import type { UserWithEmail } from "@/shared/entities/user/user";
+import type { UserWithEmail } from "@/entities/user/model/user";
 import { shareCurrentUserThen } from "@/shared/gateway/user/read";
 
 declare module "void" {
