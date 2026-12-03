@@ -38,7 +38,7 @@ layer(Layer.mergeAll(LocalBindings.layer, UserProfiles.layer), {
             createdAt: INSERTED_AT,
             id: "profiled-user",
             image: Option.none(),
-            name: Option.some("Before"),
+            name: "Before",
             updatedAt: INSERTED_AT,
           })
         );

@@ -1,5 +1,5 @@
 import "@tanstack/react-start/server-only";
-import { users } from "@schema";
+import { userTable } from "@schema";
 import { DateTime, Effect, Option, Schema } from "effect";
 import { and, db, eq } from "void/db";
 import type { SQL } from "void/db";
@@ -46,14 +46,14 @@ export const dieOnPersistenceError = {
 export const readUserRow = (
   userId: string
 ): Effect.Effect<
-  Option.Option<typeof users.$inferSelect>,
+  Option.Option<typeof userTable.$inferSelect>,
   UserPersistenceError
 > =>
   persistenceEffect(() =>
     db
       .select()
-      .from(users)
-      .where(eq(users.id, userId))
+      .from(userTable)
+      .where(eq(userTable.id, userId))
       .then(([row]) => Option.fromNullishOr(row))
   );
 
@@ -65,7 +65,7 @@ export const readUserRow = (
  * boundary the two writers hold. A third column is an edit to this line.
  */
 type UserRowUpdate = Partial<
-  Pick<typeof users.$inferInsert, "avatarKey" | "name">
+  Pick<typeof userTable.$inferInsert, "avatarKey" | "name">
 >;
 
 /**
@@ -84,10 +84,10 @@ export const writeUserRow = (
 ): Effect.Effect<number, UserPersistenceError> =>
   persistenceEffect(() =>
     db
-      .update(users)
+      .update(userTable)
       .set({ ...columns, updatedAt: DateTime.toDateUtc(updatedAt) })
-      .where(and(eq(users.id, userId), ...stillHolds))
-      .returning({ id: users.id })
+      .where(and(eq(userTable.id, userId), ...stillHolds))
+      .returning({ id: userTable.id })
       .then((rows) => rows.length)
   );
 

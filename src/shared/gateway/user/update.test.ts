@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "@effect/vitest";
-import { DateTime, Effect, Layer, Option } from "effect";
+import { DateTime, Effect, Layer } from "effect";
 import type { UpdateUser, UserWithEmail } from "@/shared/entities/user/user";
 import { capturedReports } from "@/shared/gateway/error-reports";
 import { defectsToLog } from "@/shared/gateway/runtime";
@@ -94,11 +94,7 @@ describe(updateProfileResult, () => {
         expect({ result, updateCalls: setName.mock.calls }).toStrictEqual({
           result: { status: "updated" },
           updateCalls: [
-            [
-              "user-1",
-              Option.some("Updated User"),
-              DateTime.makeUnsafe(TEST_CLOCK_INSTANT),
-            ],
+            ["user-1", "Updated User", DateTime.makeUnsafe(TEST_CLOCK_INSTANT)],
           ],
         });
       })

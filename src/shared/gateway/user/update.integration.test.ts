@@ -10,30 +10,27 @@ import { UserNames } from "./update.ts";
 const WRITTEN_AT = DateTime.makeUnsafe("2026-08-13T00:00:00.000Z");
 
 const storedName = (id: string) =>
-  readUserRow(id).pipe(
-    Effect.map(Option.map((row) => Option.fromNullOr(row.name)))
-  );
+  readUserRow(id).pipe(Effect.map(Option.map((row) => row.name)));
 
 layer(Layer.mergeAll(LocalBindings.layer, UserNames.layer), {
   timeout: 30_000,
 })("UserNames against a local D1", (it) => {
-  it.effect.each([
-    ["a name", "named-user", Option.some("After")],
-    ["no name", "unnamed-user", Option.none()],
-  ] satisfies [string, string, Option.Option<string>][])(
-    "should store %s on the caller's row and count that one row",
-    ([_label, userId, name]) =>
+  it.effect(
+    "should store the name on the caller's row and count that one row",
+    () =>
       Effect.gen(function* () {
         const { within } = yield* LocalBindings;
         const names = yield* UserNames;
-        yield* within(insertUser(userId));
+        yield* within(insertUser("named-user"));
 
-        const rowsTouched = yield* within(names.set(userId, name, WRITTEN_AT));
-        const stored = yield* within(storedName(userId));
+        const rowsTouched = yield* within(
+          names.set("named-user", "After", WRITTEN_AT)
+        );
+        const stored = yield* within(storedName("named-user"));
 
         expect({ rowsTouched, stored }).toStrictEqual({
           rowsTouched: 1,
-          stored: Option.some(name),
+          stored: Option.some("After"),
         });
       })
   );

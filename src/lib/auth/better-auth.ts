@@ -13,11 +13,11 @@ const buildAuth = () =>
       database: drizzleAdapter(db, {
         provider: "sqlite",
         schema: {
-          account: schema.accounts,
-          rateLimit: schema.rateLimits,
-          session: schema.sessions,
-          user: schema.users,
-          verification: schema.verifications,
+          account: schema.accountTable,
+          rateLimit: schema.rateLimitTable,
+          session: schema.sessionTable,
+          user: schema.userTable,
+          verification: schema.verificationTable,
         },
       }),
       isDevBuild: import.meta.env.DEV,

@@ -1,5 +1,5 @@
 import "@tanstack/react-start/server-only";
-import { users } from "@schema";
+import { userTable } from "@schema";
 import {
   Context,
   DateTime,
@@ -61,12 +61,12 @@ export interface AvatarUpdated {
  */
 const avatarKeyStillHeld = (previousKey: Option.Option<string>): SQL =>
   Option.match(previousKey, {
-    onNone: () => isNull(users.avatarKey),
-    onSome: (read) => eq(users.avatarKey, read),
+    onNone: () => isNull(userTable.avatarKey),
+    onSome: (read) => eq(userTable.avatarKey, read),
   });
 
 /**
- * The `avatar_key` column of a user's own row.
+ * The `avatarKey` column of a user's own row.
  *
  * A service rather than a direct query so a test drives the rollback arms
  * without a D1 binding.

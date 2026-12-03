@@ -13,7 +13,7 @@ import type { ProfileRow } from "./read.ts";
 
 const AVATAR_KEY = "user-1/avatar.jpg";
 const PROVIDER_IMAGE = "https://images.example.com/from-google.png";
-const PROFILE_QUERY = 'select "id", "name" from "users" where "users"."id" = ?';
+const PROFILE_QUERY = 'select "id", "name" from "user" where "user"."id" = ?';
 
 // このファイルがテストする CurrentUserReader の Layer を、依存の CurrentSession と
 // UserProfiles を差し替えて組む。共通化すると、ここが差し替えていない依存が変わった
@@ -60,7 +60,7 @@ const profileRow = (overrides: Partial<ProfileRow> = {}): ProfileRow => ({
   createdAt: DateTime.makeUnsafe("2026-01-01T00:00:00.000Z"),
   id: "user-1",
   image: Option.none(),
-  name: Option.some("Name"),
+  name: "Name",
   updatedAt: DateTime.makeUnsafe("2026-01-02T00:00:00.000Z"),
   ...overrides,
 });
@@ -132,25 +132,6 @@ describe("CurrentUserReader.read", () => {
         const result = yield* read();
 
         expect(result).toStrictEqual(Option.some(encodedRow));
-      })
-  );
-
-  it.effect(
-    "should encode an absent name as null when the row holds none",
-    () =>
-      Effect.gen(function* () {
-        const { findProfile, readCurrentUser: read } = makeFakes(
-          Effect.succeed(authenticatedCaller)
-        );
-        findProfile.mockReturnValue(
-          Effect.succeedSome(profileRow({ name: Option.none() }))
-        );
-
-        const result = yield* read();
-
-        expect(result).toStrictEqual(
-          Option.some({ ...encodedRow, name: ABSENT_FIELD })
-        );
       })
   );
 
