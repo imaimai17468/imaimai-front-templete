@@ -15,7 +15,6 @@ const MODULES = import.meta.glob<Record<string, unknown>>(
     "!/src/**/*.d.ts",
     "!/src/**/*.gen.ts",
     "!/src/**/*.entry.ts",
-    "!/src/test/setup.ts",
   ],
   { eager: true }
 );
