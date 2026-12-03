@@ -56,14 +56,14 @@ Better Auth はリクエストの origin を base URL にするので、環境�
 次を削除する。
 
 - `src/pages/profile/` と `src/routes/api/avatars.ts`
-- `src/shared/gateway/user/` の `save-profile.ts`・`update.ts`・`avatar/`
+- `src/entities/user/gateway/` の `save-profile.ts`・`update.ts`・`avatar/`
 - `src/lib/storage/`
 
 認証を残すあいだは、次を残す。`src/middleware/02.current-user.ts` はサインイン中の
 ユーザーを `read.ts` から読み、ヘッダーはそのユーザーの型を `src/entities/user/model/`
 から読む。
 
-- `src/shared/gateway/user/` の `read.ts` と、それが import する `persistence.ts`・
+- `src/entities/user/gateway/` の `read.ts` と、それが import する `persistence.ts`・
   `avatar-url.ts`・`https-url.ts`
 - `src/entities/user/model/`
 

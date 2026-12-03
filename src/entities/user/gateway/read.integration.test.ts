@@ -2,7 +2,7 @@
 
 import { expect, layer } from "@effect/vitest";
 import { Effect, Layer, Option } from "effect";
-import { INSERTED_AT, insertUser } from "@/shared/gateway/user/testing/users";
+import { INSERTED_AT, insertUser } from "@/entities/user/gateway/testing/users";
 import { LocalBindings } from "@/shared/testing/local-bindings";
 import { UserProfiles } from "./read.ts";
 

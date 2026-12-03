@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "@effect/vitest";
 import { DrizzleQueryError } from "drizzle-orm/errors";
 import { DateTime, Effect, Layer, Option } from "effect";
+import { avatarUrlForKey } from "@/entities/user/gateway/avatar-url";
 import { CurrentSession } from "@/lib/auth/session/current-session";
 import { rejectionOf } from "@/shared/gateway/rejection";
-import { avatarUrlForKey } from "@/shared/gateway/user/avatar-url";
+import { makeRunHandler } from "@/shared/gateway/runtime";
 import { ABSENT_FIELD } from "@/shared/testing/absent-field";
 import { DriverFailed } from "@/shared/testing/defect";
-import { makeRunHandler } from "../runtime.ts";
 import { UserPersistenceError } from "./persistence.ts";
 import { CurrentUserReader, readCurrentUser, UserProfiles } from "./read.ts";
 import type { ProfileRow } from "./read.ts";

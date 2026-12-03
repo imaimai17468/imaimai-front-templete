@@ -72,7 +72,7 @@ export class AvatarBucket extends Context.Service<
     ) => Effect.Effect<void, UserPersistenceError>;
     readonly remove: (key: string) => Effect.Effect<void, UserPersistenceError>;
   }
->()("my-app/shared/gateway/user/avatar/bucket/AvatarBucket") {
+>()("my-app/entities/user/gateway/avatar/bucket/AvatarBucket") {
   static readonly layer = Layer.succeed(
     AvatarBucket,
     AvatarBucket.of({
@@ -105,7 +105,7 @@ export class AvatarBucket extends Context.Service<
 export class AvatarKeyIds extends Context.Service<
   AvatarKeyIds,
   { readonly next: Effect.Effect<string> }
->()("my-app/shared/gateway/user/avatar/bucket/AvatarKeyIds") {
+>()("my-app/entities/user/gateway/avatar/bucket/AvatarKeyIds") {
   static readonly layer = Layer.effect(
     AvatarKeyIds,
     Effect.gen(function* () {

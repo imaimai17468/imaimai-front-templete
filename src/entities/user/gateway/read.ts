@@ -1,10 +1,10 @@
 import { Context, Effect, flow, Layer, Option, Schema, String } from "effect";
+import { avatarUrlForKey } from "@/entities/user/gateway/avatar-url";
+import { httpsUrl } from "@/entities/user/gateway/https-url";
 import { UserWithEmailSchema } from "@/entities/user/model/user";
 import type { UserWithEmail } from "@/entities/user/model/user";
 import { CurrentSession } from "@/lib/auth/session/current-session";
-import { avatarUrlForKey } from "@/shared/gateway/user/avatar-url";
-import { httpsUrl } from "@/shared/gateway/user/https-url";
-import { makeRunHandler } from "../runtime.ts";
+import { makeRunHandler } from "@/shared/gateway/runtime";
 import { dieOnPersistenceError, readUserRow } from "./persistence.ts";
 import type { UserPersistenceError } from "./persistence.ts";
 
@@ -56,7 +56,7 @@ export class UserProfiles extends Context.Service<
       userId: string
     ) => Effect.Effect<Option.Option<ProfileRow>, UserPersistenceError>;
   }
->()("my-app/shared/gateway/user/read/UserProfiles") {
+>()("my-app/entities/user/gateway/read/UserProfiles") {
   static readonly layer = Layer.succeed(
     UserProfiles,
     UserProfiles.of({
@@ -85,7 +85,7 @@ export class CurrentUserReader extends Context.Service<
       UserPersistenceError
     >;
   }
->()("my-app/shared/gateway/user/read/CurrentUserReader") {
+>()("my-app/entities/user/gateway/read/CurrentUserReader") {
   static readonly layerNoDeps = Layer.effect(
     CurrentUserReader,
     Effect.gen(function* () {

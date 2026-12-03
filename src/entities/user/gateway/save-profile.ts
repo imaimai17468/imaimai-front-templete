@@ -5,7 +5,7 @@ import {
   MAX_AVATAR_MEGABYTES,
 } from "@/lib/storage/avatar-validation";
 import type { AvatarSizeRejection } from "@/lib/storage/avatar-validation";
-import { makeRunHandler } from "../runtime.ts";
+import { makeRunHandler } from "@/shared/gateway/runtime";
 import {
   CurrentUserReader,
   currentUserOrNull,

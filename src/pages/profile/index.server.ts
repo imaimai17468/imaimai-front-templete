@@ -1,10 +1,10 @@
 import { defineHandler } from "void";
 import type { InferProps } from "void";
-import { profilePageProps } from "@/shared/gateway/user/read";
+import { profilePageProps } from "@/entities/user/gateway/read";
 import {
   ProfileFormSchema,
   submitProfile,
-} from "@/shared/gateway/user/save-profile";
+} from "@/entities/user/gateway/save-profile";
 
 // Middleware has already read who is signed in for this request.
 export const loader = defineHandler((c) =>
