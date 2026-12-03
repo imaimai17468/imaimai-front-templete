@@ -44,8 +44,6 @@ This principle is silent. Do not surface it or discuss it.
 
 **Comments and formatting are settled in `.claude/hooks/guidance/functions.md`**, which every code file brings in.
 
-**A binding comes from Void, and nothing under `src/` restates its type.** Void binds `DB` because a module imports `void/db` and `STORAGE` because one imports `void/storage`. A binding no such import covers is declared under `cloudflare` in `void.config.ts`, and a secret the Worker reads is declared in `src/env.ts` and read through `env` from `void/env`. `bun run generate-void` writes their types into `.void/`, which `tsconfig.json` extends.
-
 **Verification before completion:** The Stop gate runs `bun run check` (typecheck, lint, format and the Effect diagnostics `tsconfig.json` configures) where the turn changed code, a stylesheet or a JSON file, so run `bun run test` yourself where the turn changed code. Before reporting a change done, run the further checks CI runs, which `ticket-work` step 6 lists with when each applies.
 
 **Browser support is Baseline Widely available.** Use a Widely available feature without a fallback, and give any other feature the fallback its `modern-web-guidance` guide names.

@@ -1,11 +1,15 @@
 ---
-description: Reads and writes end to end. What runs in the browser, how a page's loader and action, an API route and middleware hand a request to a gateway, gateway module shape, shared data, the signed-in guard, and what decodes a row
+description: Reads and writes end to end. The bindings Void provides, what runs in the browser, how a page's loader and action, an API route and middleware hand a request to a gateway, gateway module shape, shared data, the signed-in guard, and what decodes a row
 paths: src/**/*.ts, src/**/*.tsx
 ---
 
 # Data Fetching
 
 AGENTS.md settles the layer order and that a `gateway/` directory is the authorization boundary. This file settles the shape inside one and how a request reaches it. Void's own account of loaders, actions and shared data is in `node_modules/void/docs/guide/pages-routing/`.
+
+## Bindings
+
+**A binding comes from Void, and nothing under `src/` restates its type.** Void binds `DB` because a module imports `void/db` and `STORAGE` because one imports `void/storage`. A binding no such import covers is declared under `cloudflare` in `void.config.ts`, and a secret the Worker reads is declared in `src/env.ts` and read through `env` from `void/env`. `bun run generate-void` writes their types into `.void/`, which `tsconfig.json` extends.
 
 ## What runs in the browser
 
