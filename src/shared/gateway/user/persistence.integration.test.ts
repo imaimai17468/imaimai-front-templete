@@ -6,7 +6,7 @@ import { DrizzleQueryError } from "drizzle-orm/errors";
 import { DateTime, Effect, Option } from "effect";
 import { db, eq } from "void/db";
 import { INSERTED_AT, insertUser } from "@/shared/gateway/user/testing/users";
-import { LocalBindings } from "@/test/local-bindings";
+import { LocalBindings } from "@/shared/testing/local-bindings";
 import { persistenceEffect, readUserRow, writeUserRow } from "./persistence.ts";
 
 const WRITTEN_AT = DateTime.makeUnsafe("2026-08-13T00:00:00.000Z");

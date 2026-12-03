@@ -31,7 +31,7 @@ describe(mutationTargets, () => {
     ["an API route", "src/routes/api/avatars.ts"],
     ["a command's entry", "scripts/smoke/smoke.entry.ts"],
     ["a generated file", "src/routeTree.gen.ts"],
-    ["a test helper", "src/test/local-bindings.ts"],
+    ["a test helper", "src/shared/testing/local-bindings.ts"],
     ["a file outside the measured roots", "docs/schema.ts"],
     ["a declaration file", "src/vite-env.d.ts"],
   ])("should leave %s unmutated when the file is %s", (_label, file) => {

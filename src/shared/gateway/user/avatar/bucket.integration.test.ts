@@ -3,7 +3,7 @@
 import { expect, layer } from "@effect/vitest";
 import { Effect, Layer, Option } from "effect";
 import { storage } from "void/storage";
-import { LocalBindings } from "@/test/local-bindings";
+import { LocalBindings } from "@/shared/testing/local-bindings";
 import { persistenceEffect } from "../persistence.ts";
 import type { AvatarObject } from "./bucket.ts";
 import { AvatarBucket, AvatarKeyIds } from "./bucket.ts";

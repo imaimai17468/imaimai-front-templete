@@ -3,8 +3,8 @@ import { DateTime, Effect, Layer } from "effect";
 import type { UpdateUser, UserWithEmail } from "@/shared/entities/user/user";
 import { capturedReports } from "@/shared/gateway/error-reports";
 import { defectsToLog } from "@/shared/gateway/runtime";
-import { ABSENT_FIELD } from "@/test/absent-field";
-import { DriverFailed } from "@/test/defect";
+import { ABSENT_FIELD } from "@/shared/testing/absent-field";
+import { DriverFailed } from "@/shared/testing/defect";
 import {
   AvatarTypeUnsupported,
   AvatarUploadFailed,

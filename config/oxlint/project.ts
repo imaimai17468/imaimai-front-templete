@@ -456,7 +456,7 @@ export default defineConfig({
       files: [
         "src/shared/gateway/**",
         "src/lib/auth/sign-in/dev.ts",
-        "src/test/defect.ts",
+        "src/shared/testing/defect.ts",
       ],
       rules: {
         "max-classes-per-file": "off",

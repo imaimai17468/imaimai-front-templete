@@ -5,7 +5,7 @@ import {
   connectBrowserTo,
   buildMemoryAuth,
 } from "@/lib/auth/testing/auth-server";
-import { DriverFailed } from "@/test/defect";
+import { DriverFailed } from "@/shared/testing/defect";
 import { DEV_USER } from "./dev.ts";
 import type { SignInClient } from "./sign-in.ts";
 import { createSignIn } from "./sign-in.ts";
