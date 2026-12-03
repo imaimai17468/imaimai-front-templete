@@ -9,7 +9,7 @@ import {
 import type { AvatarSizeRejection } from "@/lib/storage/avatar-validation";
 import { UserAvatar } from "@/shared/components/user-avatar/user-avatar";
 import type { UserWithEmail } from "@/shared/entities/user/user";
-import { displayName } from "@/shared/entities/user/user";
+import { displayName, MAX_NAME_LENGTH } from "@/shared/entities/user/user";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
@@ -120,7 +120,7 @@ export const ProfileForm = ({ user }: { readonly user: UserWithEmail }) => {
             form.setData("name", e.target.value);
           }}
           required
-          maxLength={50}
+          maxLength={MAX_NAME_LENGTH}
           disabled={form.pending}
           aria-describedby={`${nameId}-description ${nameId}-error`}
           aria-invalid={form.errors.name !== undefined}
