@@ -24,25 +24,37 @@ bun run dev     # http://my-app.localhost:1355 で開く
 
 ## コードの置き場所
 
+`src/` は [Feature-Sliced Design](https://feature-sliced.design) の層に分けています。下の層ほど業務を知らず、モジュールは自分より下の層からしか import しません。`entities`、`features`、`widgets` は業務のまとまりごとの「スライス」に分かれていて、同じ層のスライス同士も import しません。この 2 つは自作の lint（`arch-rules/slice-boundaries`）が確かめます。
+
 ```
 src/
 ├── pages/       # URL ごとのページ（Void Pages のファイルベースルーティング）
 ├── routes/      # API ルート（/api/avatars など）
 ├── middleware/  # すべてのリクエストに掛けるミドルウェア
-├── shared/      # 2つ以上のページやルートが使うもの
-│   ├── components/  # 自分で書いたコンポーネント
+├── widgets/     # 業務の部品を組み合わせた大きな UI（header）
+├── features/    # ユーザーの操作（sign-in）
+├── entities/    # 業務の対象物（user）
+│   └── user/
+│       ├── model/       # 型とスキーマ
+│       ├── gateway/     # 認可と D1・R2 へのアクセス（サーバーだけで動く）
+│       ├── components/  # 基本の UI（user-avatar）
+│       └── lib/         # 補助のコード（アバターの検証）
+├── shared/      # 業務を知らない土台
 │   ├── ui/          # shadcn/ui の部品
-│   ├── gateway/     # 認可と D1・R2 へのアクセス
-│   └── entities/    # ドメインの型とスキーマ
-├── lib/         # 基盤のアダプタ（認証、アバター検証、レスポンスヘッダーなど）
+│   ├── components/  # 自分で書いた汎用の部品
+│   ├── gateway/     # gateway の実行の土台とエラーの記録
+│   ├── lib/         # 外部とのつなぎ（認証のアダプタ、レスポンスヘッダーなど）
+│   └── testing/     # 領域を持たないテスト用の道具
 ├── db/          # D1 のマイグレーション
 ├── auth.ts      # Void が受け持つ認証の設定
 └── env.ts       # Worker が読む環境変数の宣言
 ```
 
-ページの中で `_` から始まるディレクトリ（`_components/` など）は URL にならず、そのディレクトリの下のページだけが使う部品を置きます。`src/pages/` 直下の `_components/` だけは別で、同じ直下にあるレイアウトと `_not-found.tsx` が使います。
+`pages/`、`routes/`、`middleware/`、`auth.ts`、`env.ts` の場所は Void が決めています。
 
-どこに何を置くかの決まりは [AGENTS.md](./AGENTS.md) の Rules にあります。
+ページの中で `_` から始まるディレクトリ（`_components/` など）は URL にならず、そのディレクトリの下のページだけが使う部品を置きます。`src/pages/` 直下の `_components/` だけは別で、同じ直下にあるレイアウトと `_not-found.tsx` が使います。2 つ以上のページで使うものは、何を知っているかに合わせて下の層へ移します。テスト用の道具は、それを使うスライスの `testing/` に置きます。
+
+どこに何を置くかの決まりは、[AGENTS.md](./AGENTS.md) の Rules と `.claude/hooks/guidance/data-fetching.md` の Layers にあります。
 
 ## 次に読むもの
 
