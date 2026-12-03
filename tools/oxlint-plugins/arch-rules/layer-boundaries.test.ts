@@ -347,7 +347,7 @@ describe("layer-boundaries", () => {
     expect(context.report).toHaveBeenCalledOnce();
   });
 
-  it.each(["@/lib/memoize-value", "@/shared/entities/user"])(
+  it.each(["@/lib/utils", "@/shared/entities/user"])(
     "should not report when an adapter imports %s",
     (specifier) => {
       // Arrange
@@ -780,7 +780,7 @@ describe("layer-boundaries", () => {
       filename: ENTITY,
       message:
         "Entities import nothing from the layers above. A src/lib adapter reads entities, never the reverse.",
-      specifier: "@/lib/memoize-value",
+      specifier: "@/lib/utils",
     },
     {
       filename: GATEWAY,

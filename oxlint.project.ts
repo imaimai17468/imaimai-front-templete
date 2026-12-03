@@ -455,7 +455,6 @@ export default defineConfig({
       files: [
         "src/shared/gateway/**",
         "src/lib/auth/sign-in/dev.ts",
-        "src/lib/require-context.ts",
         "src/test/defect.ts",
       ],
       rules: {
