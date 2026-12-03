@@ -3,13 +3,13 @@ import { Camera } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";
 import { UserAvatar } from "@/entities/user/components/user-avatar";
-import type { UserWithEmail } from "@/entities/user/model/user";
-import { displayName, MAX_NAME_LENGTH } from "@/entities/user/model/user";
 import {
   avatarSizeVerdict,
   MAX_AVATAR_MEGABYTES,
-} from "@/shared/lib/storage/avatar-validation";
-import type { AvatarSizeRejection } from "@/shared/lib/storage/avatar-validation";
+} from "@/entities/user/lib/avatar-validation";
+import type { AvatarSizeRejection } from "@/entities/user/lib/avatar-validation";
+import type { UserWithEmail } from "@/entities/user/model/user";
+import { displayName, MAX_NAME_LENGTH } from "@/entities/user/model/user";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";

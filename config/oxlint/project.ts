@@ -27,6 +27,7 @@ const ENTITY_TESTS = ENTITY_LAYERS.map((layer) => `${layer}/*.test.ts`);
 const EFFECT_LAYERS = [
   "src/shared/gateway/**",
   "src/entities/**/gateway/**",
+  "src/entities/**/lib/**",
   "src/pages/**/_gateway/**",
   "src/shared/lib/**",
   "src/features/**",

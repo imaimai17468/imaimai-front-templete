@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, Option, Schema } from "effect";
+import { isOwnAvatarKey } from "@/entities/user/lib/avatar-validation";
 import { makeRunHandler } from "@/shared/gateway/runtime";
 import { CurrentSession } from "@/shared/lib/auth/session/current-session";
-import { isOwnAvatarKey } from "@/shared/lib/storage/avatar-validation";
 import { orNone } from "../persistence.ts";
 import { AvatarBucket } from "./bucket.ts";
 import type { AvatarObject } from "./bucket.ts";

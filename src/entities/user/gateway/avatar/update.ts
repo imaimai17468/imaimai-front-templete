@@ -11,12 +11,12 @@ import {
 import { eq, isNull } from "void/db";
 import type { SQL } from "void/db";
 import { avatarUrlForKey } from "@/entities/user/gateway/avatar-url";
-import { reportError } from "@/shared/gateway/report-error";
 import {
   avatarContentMatchesMime,
   avatarExtensionForMime,
   isOwnAvatarKey,
-} from "@/shared/lib/storage/avatar-validation";
+} from "@/entities/user/lib/avatar-validation";
+import { reportError } from "@/shared/gateway/report-error";
 import {
   orNone,
   readUserRow,

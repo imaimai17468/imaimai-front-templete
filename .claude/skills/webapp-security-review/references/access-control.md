@@ -10,7 +10,7 @@ A `gateway/` directory is the authorization boundary. Its boundary service reads
 
 - `CurrentUserReader` in `src/entities/user/gateway/read.ts` reads the profile row of the caller's own id and of no other.
 - `ProfileWriter` in `src/entities/user/gateway/update.ts` fails with `NotAuthenticated` where no user is signed in, and writes only the signed-in user's row, whose id it takes from the reader rather than from the request.
-- `AvatarReader` in `src/entities/user/gateway/avatar/read.ts` answers `AvatarUnauthorized` to a signed-out request and `AvatarInvalidKey` to a key that `isOwnAvatarKey` (`src/shared/lib/storage/avatar-validation.ts`) does not tie to the caller's id, before it reads the bucket.
+- `AvatarReader` in `src/entities/user/gateway/avatar/read.ts` answers `AvatarUnauthorized` to a signed-out request and `AvatarInvalidKey` to a key that `isOwnAvatarKey` (`src/entities/user/lib/avatar-validation.ts`) does not tie to the caller's id, before it reads the bucket.
 
 The profile loader in `src/pages/profile/index.server.ts` redirects a signed-out visitor to `/login` through `profilePageProps` in `src/entities/user/gateway/read.ts`, reading the caller that `src/middleware/02.current-user.ts` shared for the request. It decides which page to show and authorizes nothing, because the page's action and every `/api/` route are reachable without the page: the action reaches `ProfileWriter`, which reads the session again.
 

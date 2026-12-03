@@ -57,7 +57,7 @@ Better Auth はリクエストの origin を base URL にするので、環境�
 
 - `src/pages/profile/` と `src/routes/api/avatars.ts`
 - `src/entities/user/gateway/` の `save-profile.ts`・`update.ts`・`avatar/`
-- `src/shared/lib/storage/`
+- `src/entities/user/lib/`
 
 認証を残すあいだは、次を残す。`src/middleware/02.current-user.ts` はサインイン中の
 ユーザーを `read.ts` から読み、ヘッダーはそのユーザーの型を `src/entities/user/model/`

@@ -25,7 +25,7 @@ What else stays: the root layout and the header (without the account menu), `src
 
 ```bash
 rm -f src/auth.ts src/auth.test.ts src/env.ts
-rm -rf src/shared/lib/auth src/shared/lib/storage
+rm -rf src/shared/lib/auth src/entities/user/lib
 rm -rf src/shared/gateway src/entities/user/model
 rm -f src/middleware/02.current-user.ts
 rm -rf src/pages/login src/pages/profile
