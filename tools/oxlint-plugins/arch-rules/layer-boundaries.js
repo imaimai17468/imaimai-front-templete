@@ -1,5 +1,8 @@
-import path from "node:path";
-import { srcPathOf } from "./file-paths.js";
+import {
+  importVisitorsOf,
+  resolveImportTarget,
+  srcPathOf,
+} from "./file-paths.js";
 import { layerOf } from "./layers.js";
 
 // A route file and a component are both reached through the browser build, so
@@ -140,22 +143,6 @@ const LAYER_RULES = Object.fromEntries(
   ])
 );
 
-// `*.entry` は coverage 規約が付ける接尾辞で、付いていてもレイヤ上の位置は
-// 変わらないので、ban の照合前に落とす。
-const COVERAGE_NAME_SUFFIX = /\.entry$/u;
-
-const resolveImportTarget = (fileSrcDir, specifier) => {
-  if (specifier.startsWith("@/")) {
-    return `src/${specifier.slice(2)}`.replace(COVERAGE_NAME_SUFFIX, "");
-  }
-  if (specifier.startsWith(".")) {
-    return path.posix
-      .join(fileSrcDir, specifier)
-      .replace(COVERAGE_NAME_SUFFIX, "");
-  }
-  return null;
-};
-
 const PRIVATE_DIRECTORY_PREFIX = "_";
 
 const ROUTES_ROOT = "src/pages";
@@ -196,13 +183,12 @@ const mayReadPrivate = (importerPath, ownerPath) => {
 };
 
 const layerBoundaries = {
+  /** @returns {import("./file-paths.js").ImportVisitors} The visitors oxlint runs on this file. */
   create(context) {
     const srcPath = srcPathOf(context);
     if (srcPath === null) {
       return {};
     }
-    const fileSrcDir = srcPath.slice(0, srcPath.lastIndexOf("/"));
-
     const rules = LAYER_RULES[layerOf(srcPath)];
     if (rules === undefined) {
       return {};
@@ -216,7 +202,7 @@ const layerBoundaries = {
       if (externalViolation !== undefined) {
         return externalViolation.message;
       }
-      const target = resolveImportTarget(fileSrcDir, specifier);
+      const target = resolveImportTarget(srcPath, specifier);
       if (target === null) {
         return null;
       }
@@ -245,26 +231,12 @@ const layerBoundaries = {
       return `A \`_\` directory is private to ${scope}. A second route reaching this module makes it shared, so move it to \`src/shared/\`.`;
     };
 
-    const checkImportSource = (node) => {
-      const { source } = node;
-      if (!source || typeof source.value !== "string") {
-        return;
-      }
-      const message = findViolationMessage(
-        source.value,
-        node.importKind === "type" || node.exportKind === "type"
-      );
+    return importVisitorsOf(({ isTypeOnly, node, specifier }) => {
+      const message = findViolationMessage(specifier, isTypeOnly);
       if (message !== null) {
         context.report({ message, node });
       }
-    };
-
-    return {
-      ExportAllDeclaration: checkImportSource,
-      ExportNamedDeclaration: checkImportSource,
-      ImportDeclaration: checkImportSource,
-      ImportExpression: checkImportSource,
-    };
+    });
   },
 };
 
