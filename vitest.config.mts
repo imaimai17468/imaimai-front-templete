@@ -22,7 +22,7 @@ const nodeTestSkillExclude = ".claude/skills/web-security-audit/**";
 
 // coverage の gate から外れる条件はファイル名。コマンドとして実行される
 // ファイルは `*.entry.ts` と名付ければ、この配列を編集せずに外れる。パスで
-// 並ぶ 1 本は、ファイル名をこの規約の外が決めていて、改名するとその外側まで
+// 並ぶものは、ファイル名をこの規約の外が決めていて、改名するとその外側まで
 // 書き換わる。
 export const coverageExclude = [
   "src/**/*.gen.ts",
@@ -36,6 +36,14 @@ export const coverageExclude = [
   // `.claude/settings.json` の allow ルール `Bash(bun .claude/skills/dispatch-run/scripts/orchestrate.ts *)`
   // がこのパスを名指すので、改名はその設定ファイルの編集になる。
   ".claude/skills/dispatch-run/scripts/orchestrate.ts",
+  // Void が名前で読む入口。リクエストと gateway をつなぐだけで、判断は
+  // gateway の関数が持つ。Void が渡す CloudContext はテストから型変換なしに
+  // 作れないので、bun run smoke が dev サーバーに対して各ルートを確かめる。
+  "src/pages/**/*.server.ts",
+  "src/middleware/**",
+  "src/routes/**",
+  // Worker の秘密情報の宣言。void env check と env を組み立てる runtime が読む。
+  "src/env.ts",
 ];
 
 export default defineConfig({
