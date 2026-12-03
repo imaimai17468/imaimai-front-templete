@@ -1,10 +1,10 @@
 import { Effect, Layer, Option, Schema } from "effect";
+import { UpdateUserSchema } from "@/entities/user/model/user";
 import {
   avatarSizeVerdict,
   MAX_AVATAR_MEGABYTES,
 } from "@/lib/storage/avatar-validation";
 import type { AvatarSizeRejection } from "@/lib/storage/avatar-validation";
-import { UpdateUserSchema } from "@/shared/entities/user/user";
 import { makeRunHandler } from "../runtime.ts";
 import {
   CurrentUserReader,

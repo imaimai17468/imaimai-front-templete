@@ -1,5 +1,5 @@
 import { Link } from "@void/react";
-import type { UserWithEmail } from "@/shared/entities/user/user";
+import type { UserWithEmail } from "@/entities/user/model/user";
 import { AuthNavigation } from "./auth-navigation/auth-navigation.tsx";
 import { ModeToggle } from "./mode-toggle/mode-toggle.tsx";
 

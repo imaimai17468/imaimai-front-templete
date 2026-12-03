@@ -42,12 +42,12 @@ A route file reads the request, hands it to a gateway function where it needs on
 
 ## Rows
 
-A `Schema` decodes a row, rather than a hand-written mapping. Decoding is what turns a driver's `Date` into `DateTime.Utc` and its nullable columns into `Option`. `src/shared/entities/` owns the schema a value crosses the wire as; the row schema stays beside the query that produced it. The auth tables come from Void's generated schema, imported from `@auth-schema`.
+A `Schema` decodes a row, rather than a hand-written mapping. Decoding is what turns a driver's `Date` into `DateTime.Utc` and its nullable columns into `Option`. A slice's `model/` (such as `src/entities/user/model/`) owns the schema a value crosses the wire as; the row schema stays beside the query that produced it. The auth tables come from Void's generated schema, imported from `@auth-schema`.
 
 ## Reading
 
 - **A page's data is its loader's return value**, which Void hands the page component as props.
-- **Props and shared data reach the browser serialized**, and an object with a prototype of its own, such as an Effect `Option`, cannot be sent (Void's `loaders.md` says so of a custom class instance), so a gateway hands a route file absence as `null` (`currentUserOrNull`) and every other value in the form its `src/shared/entities/` schema encodes.
+- **Props and shared data reach the browser serialized**, and an object with a prototype of its own, such as an Effect `Option`, cannot be sent (Void's `loaders.md` says so of a custom class instance), so a gateway hands a route file absence as `null` (`currentUserOrNull`) and every other value in the form its `model/` schema encodes.
 - **What every page reads comes from middleware as shared data.** `src/middleware/02.current-user.ts` reads the current user once per page request and sets it with `c.set("shared", ...)`, typed by the `CloudContextVariables` augmentation in that file. A layout or a page reads it with `useShared()` from `@void/react`, and a loader that needs the same value reads `c.get("shared")` rather than reading the row again.
 
 ## Writing

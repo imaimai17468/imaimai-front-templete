@@ -2,14 +2,14 @@ import { useForm } from "@void/react";
 import { Camera } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";
+import type { UserWithEmail } from "@/entities/user/model/user";
+import { displayName, MAX_NAME_LENGTH } from "@/entities/user/model/user";
 import {
   avatarSizeVerdict,
   MAX_AVATAR_MEGABYTES,
 } from "@/lib/storage/avatar-validation";
 import type { AvatarSizeRejection } from "@/lib/storage/avatar-validation";
 import { UserAvatar } from "@/shared/components/user-avatar/user-avatar";
-import type { UserWithEmail } from "@/shared/entities/user/user";
-import { displayName, MAX_NAME_LENGTH } from "@/shared/entities/user/user";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";

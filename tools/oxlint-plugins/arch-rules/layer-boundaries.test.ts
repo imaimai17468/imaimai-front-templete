@@ -216,6 +216,7 @@ describe("layer-boundaries", () => {
   it.each([
     "/repo/src/shared/entities/user/index.ts",
     "/repo/src/pages/login/_entities/plan.ts",
+    "/repo/src/entities/user/model/user.ts",
   ])("should report when the entity at %s imports a gateway", (filename) => {
     // Arrange
     const context = makeLayerContext(filename);
