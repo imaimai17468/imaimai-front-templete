@@ -14,7 +14,7 @@ Nobody decided preflights either. On 2026-12-03 under `bun run dev`, `OPTIONS /a
 
 ## Checks
 
-**No response opts into cross-origin reads without a recorded reason.** Run `git grep -n -i 'access-control' -- src` and read `vite.config.ts`, `void.config.ts`, `src/auth.ts` and the object `authOptions` in `src/lib/auth/options.ts` returns for a `cors` or `trustedOrigins` entry. Right is no hit, as now. Where a second origin genuinely has to read an endpoint, right is that one endpoint listing that one exact origin. Wrong is CORS added to every route to make one caller work.
+**No response opts into cross-origin reads without a recorded reason.** Run `git grep -n -i 'access-control' -- src` and read `vite.config.ts`, `void.config.ts`, `src/auth.ts` and the object `authOptions` in `src/shared/lib/auth/options.ts` returns for a `cors` or `trustedOrigins` entry. Right is no hit, as now. Where a second origin genuinely has to read an endpoint, right is that one endpoint listing that one exact origin. Wrong is CORS added to every route to make one caller work.
 
 **An allowed origin is compared whole, never reflected or matched by part.** Read the code that decides `Access-Control-Allow-Origin`. Right is an exact comparison against a list of full origins, scheme and port included, and no header at all otherwise. Wrong is echoing the request's `Origin`, a `startsWith`, `endsWith` or `includes` test (which admits `app.example.com.attacker.test` or `attackerexample.com`), a regex without anchors, or admitting `Origin: null`, which sandboxed frames and `file:` pages send.
 

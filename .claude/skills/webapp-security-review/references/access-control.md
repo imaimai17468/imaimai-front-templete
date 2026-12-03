@@ -6,11 +6,11 @@ Access control fails with requests that are valid HTTP: an id changed by one dig
 
 ## Where the decision lives here
 
-A `gateway/` directory is the authorization boundary. Its boundary service reads the caller from `CurrentSession` (`src/lib/auth/session/current-session.ts`, where `None` is a signed-out request) and decides before it reaches D1 or R2. Find the boundaries as the services under a `gateway/` directory whose `layerNoDeps` yields `CurrentSession`, or yields another service that does. For example:
+A `gateway/` directory is the authorization boundary. Its boundary service reads the caller from `CurrentSession` (`src/shared/lib/auth/session/current-session.ts`, where `None` is a signed-out request) and decides before it reaches D1 or R2. Find the boundaries as the services under a `gateway/` directory whose `layerNoDeps` yields `CurrentSession`, or yields another service that does. For example:
 
 - `CurrentUserReader` in `src/entities/user/gateway/read.ts` reads the profile row of the caller's own id and of no other.
 - `ProfileWriter` in `src/entities/user/gateway/update.ts` fails with `NotAuthenticated` where no user is signed in, and writes only the signed-in user's row, whose id it takes from the reader rather than from the request.
-- `AvatarReader` in `src/entities/user/gateway/avatar/read.ts` answers `AvatarUnauthorized` to a signed-out request and `AvatarInvalidKey` to a key that `isOwnAvatarKey` (`src/lib/storage/avatar-validation.ts`) does not tie to the caller's id, before it reads the bucket.
+- `AvatarReader` in `src/entities/user/gateway/avatar/read.ts` answers `AvatarUnauthorized` to a signed-out request and `AvatarInvalidKey` to a key that `isOwnAvatarKey` (`src/shared/lib/storage/avatar-validation.ts`) does not tie to the caller's id, before it reads the bucket.
 
 The profile loader in `src/pages/profile/index.server.ts` redirects a signed-out visitor to `/login` through `profilePageProps` in `src/entities/user/gateway/read.ts`, reading the caller that `src/middleware/02.current-user.ts` shared for the request. It decides which page to show and authorizes nothing, because the page's action and every `/api/` route are reachable without the page: the action reaches `ProfileWriter`, which reads the session again.
 

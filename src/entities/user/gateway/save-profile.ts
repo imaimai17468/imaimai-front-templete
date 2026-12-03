@@ -1,11 +1,11 @@
 import { Effect, Layer, Option, Schema } from "effect";
 import { UpdateUserSchema } from "@/entities/user/model/user";
+import { makeRunHandler } from "@/shared/gateway/runtime";
 import {
   avatarSizeVerdict,
   MAX_AVATAR_MEGABYTES,
-} from "@/lib/storage/avatar-validation";
-import type { AvatarSizeRejection } from "@/lib/storage/avatar-validation";
-import { makeRunHandler } from "@/shared/gateway/runtime";
+} from "@/shared/lib/storage/avatar-validation";
+import type { AvatarSizeRejection } from "@/shared/lib/storage/avatar-validation";
 import {
   CurrentUserReader,
   currentUserOrNull,

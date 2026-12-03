@@ -15,7 +15,7 @@
     "scripts/**/*.{ts,js}",
     ".github/scripts/**/*.ts",
     "src/shared/ui/**/*.{ts,tsx}",
-    "src/lib/utils.ts",
+    "src/shared/lib/utils.ts",
   ],
   // Vendored skill payloads: nothing in this repository imports them, and the
   // next update to the skill overwrites whatever a cleanup did to them.

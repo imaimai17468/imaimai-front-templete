@@ -4,7 +4,7 @@ import type { UserWithEmail } from "@/entities/user/model/user";
 import {
   MAX_AVATAR_BYTES,
   MAX_AVATAR_MEGABYTES,
-} from "@/lib/storage/avatar-validation";
+} from "@/shared/lib/storage/avatar-validation";
 import { ABSENT_FIELD } from "@/shared/testing/absent-field";
 import { validateStandard } from "@/shared/testing/standard-schema";
 import { AvatarUploadFailed, AvatarWriter } from "./avatar/update.ts";

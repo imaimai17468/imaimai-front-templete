@@ -1,8 +1,8 @@
 import { Context, Effect, Layer, Option } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { storage } from "void/storage";
-import { avatarContentTypeForKey } from "@/lib/storage/avatar-validation";
-import type { AvatarContentType } from "@/lib/storage/avatar-validation";
+import { avatarContentTypeForKey } from "@/shared/lib/storage/avatar-validation";
+import type { AvatarContentType } from "@/shared/lib/storage/avatar-validation";
 import { persistenceEffect } from "../persistence.ts";
 import type { UserPersistenceError } from "../persistence.ts";
 

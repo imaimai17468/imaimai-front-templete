@@ -162,7 +162,7 @@ section is where the killed ones stay visible.
 file, and take the tests and `git log` that bear on them in the same call:
 
 ```sh
-for w in src/lib/foo.ts:30:60 src/lib/bar.ts:5:25; do f=${w%%:*}; r=${w#*:}; s=${r%:*}; e=${r#*:}; echo "== $f:$s-$e"; awk -v s="$s" -v e="$e" 'NR>=s&&NR<=e{printf "%5d  %s\n", NR, $0}' "$f"; done
+for w in src/shared/lib/foo.ts:30:60 src/shared/lib/bar.ts:5:25; do f=${w%%:*}; r=${w#*:}; s=${r%:*}; e=${r#*:}; echo "== $f:$s-$e"; awk -v s="$s" -v e="$e" 'NR>=s&&NR<=e{printf "%5d  %s\n", NR, $0}' "$f"; done
 ```
 
 The three fields and the numbering both matter. A two-field `file:line` leaves `start` and
@@ -208,24 +208,24 @@ say gets one line saying so, because an omitted label reads as "fine" when it us
 ```markdown
 depth: standard — 4 raised, 1 merged, 1 refuted, 1 abstained, 1 returned
 
-## CONFIRMED · major · src/lib/foo.ts:42 — the retry loop can double-charge
+## CONFIRMED · major · src/shared/lib/foo.ts:42 — the retry loop can double-charge
 - **Breaks:** <the failure scenario, concretely>
 - **Rule:** <AGENTS.md or .claude/hooks/guidance/… section, when one is violated>
-- **Verified at:** src/lib/foo.ts:38-47 — <what re-reading showed>
+- **Verified at:** src/shared/lib/foo.ts:38-47 — <what re-reading showed>
 - **Fix:** <which file, what it says instead, why that shape>
 - **Acceptance:** <the command or the observable that shows it landed>
 
 ## Abstained
-- src/lib/baz.ts:71 — `fallow fix` may delete the re-export · external-behaviour · re-read
-  src/lib/baz.ts:64-78 · neither the briefing nor any file here states what that flag removes
+- src/shared/lib/baz.ts:71 — `fallow fix` may delete the re-export · external-behaviour · re-read
+  src/shared/lib/baz.ts:64-78 · neither the briefing nor any file here states what that flag removes
 
 ## Refuted
-- src/lib/bar.ts:12 — the second write can land twice · re-read src/lib/bar.ts:8-20, the
+- src/shared/lib/bar.ts:12 — the second write can land twice · re-read src/shared/lib/bar.ts:8-20, the
   caller holds the lock across both
 
 ## Checked
 - logic, state, integrity, security, cleanup, efficiency, coupling, altitude, mutation — swept over the whole diff
-- reuse — swept src/shared/ and src/lib/ only, so a helper living elsewhere would not
+- reuse — swept src/shared/ and src/shared/lib/ only, so a helper living elsewhere would not
   have been found
 - rules — AGENTS.md and prose.md; design.md never loaded, so this diff's CSS went
   unchecked against it

@@ -18,7 +18,7 @@ const readCaller = (): Option.Option<Caller> =>
 export class CurrentSession extends Context.Service<
   CurrentSession,
   { readonly read: Effect.Effect<Option.Option<Caller>> }
->()("my-app/lib/auth/session/current-session/CurrentSession") {
+>()("my-app/shared/lib/auth/session/current-session/CurrentSession") {
   static readonly layer = Layer.succeed(
     CurrentSession,
     CurrentSession.of({ read: Effect.sync(readCaller) })

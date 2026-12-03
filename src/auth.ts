@@ -1,5 +1,5 @@
 import { defineAuth } from "void/auth";
-import { authOptions, googleCredentialsFrom } from "@/lib/auth/options";
+import { authOptions, googleCredentialsFrom } from "@/shared/lib/auth/options";
 
 // `google` stays out of `auth.providers` in void.config.ts, because Void would
 // then read its credentials from `AUTH_GOOGLE_*`, and the deployed Worker holds

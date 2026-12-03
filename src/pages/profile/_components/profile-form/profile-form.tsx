@@ -8,8 +8,8 @@ import { displayName, MAX_NAME_LENGTH } from "@/entities/user/model/user";
 import {
   avatarSizeVerdict,
   MAX_AVATAR_MEGABYTES,
-} from "@/lib/storage/avatar-validation";
-import type { AvatarSizeRejection } from "@/lib/storage/avatar-validation";
+} from "@/shared/lib/storage/avatar-validation";
+import type { AvatarSizeRejection } from "@/shared/lib/storage/avatar-validation";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";

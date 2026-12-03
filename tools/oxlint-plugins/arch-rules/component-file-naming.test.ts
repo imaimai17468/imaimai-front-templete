@@ -199,7 +199,10 @@ describe("component-file-naming (defensive branches)", () => {
 
   it("should return no visitors when the expected name is not component-like", () => {
     // Arrange
-    const context = { ...makeContext(), filename: "/src/lib/_helpers.ts" };
+    const context = {
+      ...makeContext(),
+      filename: "/src/shared/lib/_helpers.ts",
+    };
 
     // Act
     const visitors = rule.create(context);

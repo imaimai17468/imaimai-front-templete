@@ -1,6 +1,6 @@
 import { Array, Context, pipe, Predicate, Record, String } from "effect";
 import { describe, expect, it } from "vite-plus/test";
-import { name as packageName } from "../../package.json";
+import { name as packageName } from "../../../package.json";
 
 /**
  * Every `.ts` module under `src/`, loaded so their service classes can be
