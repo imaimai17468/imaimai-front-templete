@@ -51,7 +51,6 @@ import type { Route, RouteResult } from "./smoke.ts";
  */
 const devEnv = (stateDir: string): NodeJS.ProcessEnv => ({
   ...process.env,
-  BETTER_AUTH_SECRET: "smoke-run-placeholder-secret-0123456789",
   GOOGLE_CLIENT_ID: "smoke-run-placeholder-client-id",
   GOOGLE_CLIENT_SECRET: "smoke-run-placeholder-client-secret",
   SMOKE_STATE_DIR: stateDir,

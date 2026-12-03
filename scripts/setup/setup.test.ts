@@ -188,12 +188,12 @@ describe("setup.sh", { timeout: FORKING_CASE_TIMEOUT_MS }, () => {
 
   it("should keep the existing values and report the skipped copy when the local env file is already there", () => {
     const dir = scratchCheckout();
-    writeFileSync(path.join(dir, LOCAL_ENV), "BETTER_AUTH_SECRET=mine\n");
+    writeFileSync(path.join(dir, LOCAL_ENV), "GOOGLE_CLIENT_ID=mine\n");
 
     const run = runSetup(dir, WITHOUT_MISE);
 
     expect({ body: localEnvBody(dir), steps: run.steps }).toStrictEqual({
-      body: "BETTER_AUTH_SECRET=mine\n",
+      body: "GOOGLE_CLIENT_ID=mine\n",
       steps: [
         TRUST_SKIPPED,
         ...STEPS_AFTER_TRUST,

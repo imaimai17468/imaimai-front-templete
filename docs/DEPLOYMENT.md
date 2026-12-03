@@ -107,13 +107,13 @@ bunx void secret list   # 登録済みの名前だけを表示する。値は表
 
 ## シークレットのローテーション
 
-値を替えるときは `void secret put <名前>` で新しい値を登録する。
+`src/env.ts` が宣言している値は、`void secret put <名前>` で新しい値を登録して替える。
 
 対象になる秘密情報:
 
 | 名前 | 発行元 | ローテーション時の注意 |
 |---|---|---|
-| `BETTER_AUTH_SECRET` | Void（初回のデプロイで作る） | 変更すると既存セッションが全て無効になる（再ログインが必要）。`void secret put` では替えられない。替える手順は【要確認】 |
+| `BETTER_AUTH_SECRET` | Void（初回のデプロイで作る） | 替えると既存のセッションが全て無効になる（全員が再ログインする）。`void secret put` では替えられないので、下の「`BETTER_AUTH_SECRET` を替える」の手順による |
 | `GOOGLE_CLIENT_SECRET` | Google Cloud Console | 先に新しいシークレットを発行し、登録後に旧シークレットを失効させる |
 
 `src/auth.ts` は Void の `defaults` を広げ、`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`
@@ -142,3 +142,55 @@ dev ビルドでは値が無ければ開発用の固定値を使い、本番で�
 
 ローカル開発用の値はルートの `.env`（gitignore 済み・エージェントからの読み取りも
 拒否設定）に置く。本番の値をローカルに置く運用にはしない。
+
+### `BETTER_AUTH_SECRET` を替える
+
+Void の文書には、この値を替える手順が無い（`node_modules/void/docs/` の
+`reference/cli/secrets.md`、`guide/auth.md`、`integrations/cloudflare.md` を読んだ）。
+文書にあるコマンドと振る舞いだけを組み合わせると、消してからデプロイし直す手順になる。
+本番はユーザーが実行する。
+
+```bash
+bunx void secret delete BETTER_AUTH_SECRET
+bun run deploy
+bunx void secret list   # BETTER_AUTH_SECRET の名前が載っていることを確かめる
+```
+
+- `void secret delete` は名前を `src/env.ts` に照らさないので、この名前でも断られない。
+  照らすのは `put` と `sync` だけで（`node_modules/void/dist/secret-*.mjs`）、
+  `put` が断る理由は上の「秘密の渡し方」にある
+- `void deploy` はデプロイ先に `BETTER_AUTH_SECRET` が無いと新しい値を作る
+  （`guide/auth.md`）。Cloudflare に直接デプロイするときは、32 バイトの乱数を
+  Worker の秘密として登録してから Worker を上げる（`node_modules/void/dist/deploy-*.mjs` の
+  `ensureCloudflareAuthSecret`）
+
+**消してから新しい値が入るまで、Worker が答えるリクエストはページも含めて全て失敗する。** Cloudflare に直接デプロイしたとき、
+`void secret delete` は Void が同梱する `cf` CLI の `cf workers secrets delete` を実行する
+（`node_modules/void/dist/cli/cloudflare-operation-process.mjs`）。そのコマンドの説明は、
+秘密を外した新しい版の Worker を作ると書いている（`node_modules/cf/dist/workers-*.mjs`）。
+同じ操作をする wrangler の `secret delete` について、Cloudflare の文書は新しい版をすぐに
+出すと書いている（[wrangler secret](https://developers.cloudflare.com/workers/wrangler/commands/workers/)）
+ので、消した時点から動いている Worker は秘密鍵を持たないと推定する。Void の認証
+ミドルウェアはリクエストのたびに秘密鍵を読むので、その間 Worker が答えるリクエストは
+`auth: Missing Better Auth secret. Set BETTER_AUTH_SECRET.` で失敗する。新しい値を
+登録する段はデプロイのビルドより後にあるので、この間は少なくともビルドにかかる時間だけ
+続く。利用の少ない時間帯に、消したらすぐ `bun run deploy` を実行する。
+Void のプラットフォームにデプロイしたときに、消した時点で動いている Worker から値が
+消えるか、次のデプロイが値を作り直すかは、プラットフォーム側のコードなので確かめていない【要確認】。
+
+デプロイが値を作る段で止まると、Worker は秘密鍵の無い版のまま残るので、
+`bun run deploy` をもう一度実行する。値を登録するコマンドが失敗したときの Void のメッセージは
+`void secret put BETTER_AUTH_SECRET` を勧めるが、この名前は `src/env.ts` に無いので断られる。
+
+**既存のセッションは全て使えなくなる。** セッションの cookie は、D1 の `session` 行の
+トークンにそのときの秘密鍵で付けた署名を持つ。Better Auth は今の秘密鍵だけで署名を
+確かめる（`node_modules/better-auth/dist/api/routes/session.mjs` の `getSignedCookie`）ので、
+替える前に発行した cookie は全て通らず、利用者は全員サインアウトした状態になり、
+もう一度ログインする。D1 の `session` 行は期限まで残るが、署名の通る cookie が無いので
+使われない。
+
+`BETTER_AUTH_SECRET` を `src/env.ts` に宣言すれば `void secret put` の検証は通るが、
+Void の文書はその使い方を書いていないので、この手順には入れていない。Void が同梱する
+`cf` CLI の `cf workers secrets update` は値を一度で差し替えるので上の停止も起きないと推定するが、
+Void が管理する Worker にそれを直接使ってよいかを Void の文書は書いていないので、
+これも入れていない。

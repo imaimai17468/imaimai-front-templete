@@ -14,7 +14,7 @@ GOOGLE_CLIENT_ID=<your-google-client-id>
 GOOGLE_CLIENT_SECRET=<your-google-client-secret>
 ```
 
-`BETTER_AUTH_SECRET` は Void が受け持ちます。ローカル開発では値が無くても動き、デプロイ先に無ければ `bun run deploy` が作って、次のデプロイからはそれを使い続けます。本番ビルドをローカルで試すときだけ、自分で値を用意します（`node_modules/void/docs/guide/auth.md`）。`bun run setup` が `.env` に書く `BETTER_AUTH_SECRET` の仮の値は、開発サーバではそのまま秘密鍵に使われ、消しても開発サーバは Void が持つ開発用の値で動きます。
+`BETTER_AUTH_SECRET` は Void が受け持ちます。ローカル開発では値が無くても動き、デプロイ先に無ければ `bun run deploy` が作って、次のデプロイからはそれを使い続けます。本番ビルドをローカルで試すときだけ、自分で値を用意します（`node_modules/void/docs/guide/auth.md`）。値を渡すと Void はその値をそのまま秘密鍵に使う（`node_modules/void/dist/` の `resolveSecret`）ので、リポジトリに載った仮の値を `.env` に置くと、ローカルで動かす本番ビルドは、値が無ければリクエストを `auth: Missing Better Auth secret. Set BETTER_AUTH_SECRET.` で断るところを、誰でも読めるその値で署名して答えてしまいます。そのため `bun run setup` は `.env` に `BETTER_AUTH_SECRET` を書きません。以前の `bun run setup` が作った `.env` には `BETTER_AUTH_SECRET=your_better_auth_secret` の行が残っているので、消してください。
 
 R2 バケットは非公開のまま使用します。アバターは認証と所有権確認を行う
 `/api/avatars` 経由で配信するため、公開エンドポイントやカスタムドメインを
