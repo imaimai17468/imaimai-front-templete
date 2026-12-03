@@ -9,9 +9,36 @@ runs:
     - name: Install the toolchain from mise.toml
       uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
 
+    # bun install has hung on a stalled registry connection with no output
+    # past its version line, holding the job until its own timeout. Each try
+    # is cut off after limit_seconds, where a normal install takes under 15
+    # seconds, and is killed 10 seconds later if it ignores the cut-off. A try
+    # that was cut off or killed (124 or 137) is repeated once from an empty
+    # node_modules; any other failure, such as a lockfile mismatch, fails the
+    # step at once. The full verbose log of each try sits in a collapsed
+    # group, and a failed try's tail is printed beside it.
     - name: Install dependencies
       shell: bash
-      run: bun install --frozen-lockfile
+      run: |
+        limit_seconds=180
+        for attempt in 1 2; do
+          log="$RUNNER_TEMP/bun-install-$attempt.log"
+          status=0
+          timeout -k 10 "$limit_seconds" bun install --frozen-lockfile --verbose > "$log" 2>&1 || status=$?
+          echo "::group::bun install --verbose, try $attempt"
+          cat "$log"
+          echo "::endgroup::"
+          if [ "$status" -eq 0 ]; then
+            exit 0
+          fi
+          tail -n 60 "$log"
+          if [ "$status" -ne 124 ] && [ "$status" -ne 137 ]; then
+            exit "$status"
+          fi
+          echo "::warning::bun install did not finish within ${limit_seconds} seconds on try $attempt"
+          rm -rf node_modules
+        done
+        exit 1
 
     # tsconfig.json extends .void/tsconfig.json, which carries the types of
     # `void/env`, `void/db`, `@auth-schema` and the route types, so the type check needs it first.
