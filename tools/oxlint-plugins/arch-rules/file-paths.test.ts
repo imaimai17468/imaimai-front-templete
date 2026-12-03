@@ -1,5 +1,13 @@
-import { describe, expect, it } from "vite-plus/test";
-import { isTestStem, srcPathOf, stripSourceExtension } from "./file-paths.js";
+import { describe, expect, it, vi } from "vite-plus/test";
+import {
+  importVisitorsOf,
+  isTestStem,
+  resolveImportTarget,
+  srcPathOf,
+  stripSourceExtension,
+  toModuleStem,
+} from "./file-paths.js";
+import type { ImportFound } from "./file-paths.js";
 
 describe(srcPathOf, () => {
   it("should return the path from src down when the file sits under src", () => {
@@ -62,5 +70,108 @@ describe(isTestStem, () => {
 
     // Assert
     expect(isTest).toBeFalsy();
+  });
+});
+
+describe(toModuleStem, () => {
+  it.each([
+    ["user.ts", "user"],
+    ["user.test.ts", "user"],
+    ["header.spec.tsx", "header"],
+    ["sign-in", "sign-in"],
+  ])(
+    "should strip the extension and test suffix when the name is %s",
+    (name, stem) => {
+      expect(toModuleStem(name)).toBe(stem);
+    }
+  );
+});
+
+describe(resolveImportTarget, () => {
+  it.each([
+    ["@/shared/lib/utils", "src/shared/lib/utils"],
+    [
+      "@/features/sign-in/../edit-profile/save",
+      "src/features/edit-profile/save",
+    ],
+    ["./outcome.ts", "src/features/sign-in/outcome.ts"],
+    ["../edit-profile/save", "src/features/edit-profile/save"],
+    ["@/shared/lib/auth/session.entry", "src/shared/lib/auth/session"],
+    ["./dev.entry", "src/features/sign-in/dev"],
+  ])(
+    "should resolve the path when the specifier is %s",
+    (specifier, target) => {
+      expect(
+        resolveImportTarget("src/features/sign-in/sign-in.ts", specifier)
+      ).toBe(target);
+    }
+  );
+
+  it("should return null when the specifier names a package", () => {
+    expect(
+      resolveImportTarget("src/features/sign-in/sign-in.ts", "effect")
+    ).toBeNull();
+  });
+});
+
+describe(importVisitorsOf, () => {
+  it.each([
+    "ExportAllDeclaration",
+    "ExportNamedDeclaration",
+    "ImportDeclaration",
+    "ImportExpression",
+  ] as const)(
+    "should hand the specifier to the check when a %s carries one",
+    (visitor) => {
+      // Arrange
+      const check = vi.fn<(found: ImportFound) => void>();
+      const node = { source: { value: "@/shared/lib/utils" } };
+
+      // Act
+      importVisitorsOf(check)[visitor](node);
+
+      // Assert
+      expect(check).toHaveBeenCalledWith({
+        isTypeOnly: false,
+        node,
+        specifier: "@/shared/lib/utils",
+      });
+    }
+  );
+
+  it.each([
+    ["an import", { importKind: "type" }],
+    ["a re-export", { exportKind: "type" }],
+  ])(
+    "should mark it type-only when %s brings in types alone",
+    (_label, kind) => {
+      // Arrange
+      const check = vi.fn<(found: ImportFound) => void>();
+
+      // Act
+      importVisitorsOf(check).ImportDeclaration({
+        ...kind,
+        source: { value: "@/shared/lib/utils" },
+      });
+
+      // Assert
+      expect(check).toHaveBeenCalledWith(
+        expect.objectContaining({ isTypeOnly: true })
+      );
+    }
+  );
+
+  it.each([
+    ["no source", { source: null }],
+    ["a source that is not a string", { source: { value: 1 } }],
+  ])("should skip the node when it has %s", (_label, node) => {
+    // Arrange
+    const check = vi.fn<(found: ImportFound) => void>();
+
+    // Act
+    importVisitorsOf(check).ExportNamedDeclaration(node);
+
+    // Assert
+    expect(check).not.toHaveBeenCalled();
   });
 });
