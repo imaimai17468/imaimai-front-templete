@@ -3,7 +3,7 @@ import { LogOut, User as UserIcon } from "lucide-react";
 import { UserAvatar } from "@/entities/user/components/user-avatar";
 import { displayName } from "@/entities/user/model/user";
 import type { UserWithEmail } from "@/entities/user/model/user";
-import { signOut } from "@/lib/auth/sign-in/sign-in";
+import { signOut } from "@/features/sign-in/sign-in";
 import {
   DropdownMenu,
   DropdownMenuContent,
