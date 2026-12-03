@@ -26,6 +26,7 @@ const ENTITY_TESTS = ENTITY_LAYERS.map((layer) => `${layer}/*.test.ts`);
 /** The layers of `src/` that import Effect. */
 const EFFECT_LAYERS = [
   "src/shared/gateway/**",
+  "src/entities/**/gateway/**",
   "src/pages/**/_gateway/**",
   "src/lib/**",
   ...ENTITY_LAYERS,
@@ -438,7 +439,7 @@ export default defineConfig({
       // the avatar directory's: it holds the R2 binding and is the single
       // place `crypto` is read. Effect's `Random` reaches the same global for
       // its seed, so no layer removes it.
-      files: ["src/shared/gateway/user/avatar/bucket.ts"],
+      files: ["src/entities/user/gateway/avatar/bucket.ts"],
       rules: { "effect/noGlobals": "off" },
     },
     {
@@ -457,6 +458,7 @@ export default defineConfig({
       // `extends` clause, which then does not compile.
       files: [
         "src/shared/gateway/**",
+        "src/entities/**/gateway/**",
         "src/lib/auth/sign-in/dev.ts",
         "src/shared/testing/defect.ts",
       ],

@@ -10,13 +10,13 @@ import {
 } from "effect";
 import { eq, isNull } from "void/db";
 import type { SQL } from "void/db";
+import { avatarUrlForKey } from "@/entities/user/gateway/avatar-url";
 import {
   avatarContentMatchesMime,
   avatarExtensionForMime,
   isOwnAvatarKey,
 } from "@/lib/storage/avatar-validation";
 import { reportError } from "@/shared/gateway/report-error";
-import { avatarUrlForKey } from "@/shared/gateway/user/avatar-url";
 import {
   orNone,
   readUserRow,
@@ -91,7 +91,7 @@ export class UserAvatarKeys extends Context.Service<
       updatedAt: DateTime.Utc
     ) => Effect.Effect<number, UserPersistenceError>;
   }
->()("my-app/shared/gateway/user/avatar/update/UserAvatarKeys") {
+>()("my-app/entities/user/gateway/avatar/update/UserAvatarKeys") {
   static readonly layer = Layer.succeed(
     UserAvatarKeys,
     UserAvatarKeys.of({
@@ -131,7 +131,7 @@ export class AvatarWriter extends Context.Service<
       AvatarTypeUnsupported | AvatarUploadFailed
     >;
   }
->()("my-app/shared/gateway/user/avatar/update/AvatarWriter") {
+>()("my-app/entities/user/gateway/avatar/update/AvatarWriter") {
   static readonly layerNoDeps = Layer.effect(
     AvatarWriter,
     Effect.gen(function* () {

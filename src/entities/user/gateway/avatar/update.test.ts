@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "@effect/vitest";
 import { DateTime, Effect, Layer, Option, Array, pipe } from "effect";
+import { avatarUrlForKey } from "@/entities/user/gateway/avatar-url";
 import { capturedReports } from "@/shared/gateway/error-reports";
-import { avatarUrlForKey } from "@/shared/gateway/user/avatar-url";
 import { DriverFailed } from "@/shared/testing/defect";
 import { UserPersistenceError } from "../persistence.ts";
 import { AvatarBucket, AvatarKeyIds } from "./bucket.ts";
