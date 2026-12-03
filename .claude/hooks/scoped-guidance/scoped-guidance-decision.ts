@@ -123,6 +123,8 @@ const FILE_PATH_TOOLS = new Set([
   "Write",
 ]);
 
+const PATH_CHARACTER_BUT_SLASH = String.raw`\w.$\{\}@~\[\]\-`;
+
 /**
  * A run of path characters ending in an extension. It reads
  * `Path("src/shared/entities/user/user.ts")` inside a python heredoc and
@@ -135,8 +137,10 @@ const FILE_PATH_TOOLS = new Set([
  * word it reads that names no file the command opens, such as a path quoted in
  * a grep pattern, costs one pointer line and nothing more.
  */
-const PATH_IN_COMMAND =
-  /(?:[\w.${}@~[\]/-]|(?<![\w.${}@~[\]-])\\?\([\w.-]+\\?\)(?=\/))*\.[A-Za-z]\w*/gu;
+const PATH_IN_COMMAND = new RegExp(
+  String.raw`(?:[${PATH_CHARACTER_BUT_SLASH}/]|(?<![${PATH_CHARACTER_BUT_SLASH}])\\?\([\w.-]+\\?\)(?=\/))*\.[A-Za-z]\w*`,
+  "gu"
+);
 
 const SHELL_ESCAPED_PARENTHESIS = /\\(?<parenthesis>[()])/gu;
 
