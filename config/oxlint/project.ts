@@ -4,12 +4,12 @@ import antiSlop from "ultracite/oxlint/anti-slop";
 import core from "ultracite/oxlint/core";
 import ultraciteReact from "ultracite/oxlint/react";
 import ultraciteVitest from "ultracite/oxlint/vitest";
-import { effectRules } from "./oxlint.effect.ts";
-import reactDoctor from "./oxlint.react-doctor.ts";
-import { restrictedClassPatterns } from "./oxlint.restricted-classes.ts";
+import { effectRules } from "./effect.ts";
+import reactDoctor from "./react-doctor.ts";
+import { restrictedClassPatterns } from "./restricted-classes.ts";
 
 const CONFIG_FILES = "*.config.{js,ts,mjs,mts}";
-const LINT_CONFIG_FILE = "oxlint.project.ts";
+const LINT_CONFIG_FILE = "config/oxlint/project.ts";
 const SCRIPT_FILES = [
   "scripts/**",
   ".claude/skills/dispatch-run/scripts/**",
@@ -24,7 +24,7 @@ const ENTITY_LAYERS = ["src/shared/entities/**", "src/pages/**/_entities/**"];
 const ENTITY_TESTS = ENTITY_LAYERS.map((layer) => `${layer}/*.test.ts`);
 
 /** The layers of `src/` that import Effect. */
-export const EFFECT_LAYERS = [
+const EFFECT_LAYERS = [
   "src/shared/gateway/**",
   "src/pages/**/_gateway/**",
   "src/lib/**",

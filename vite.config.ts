@@ -2,7 +2,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { voidReact } from "@void/react/plugin";
 import { defineConfig } from "vite-plus";
 import { voidPlugin } from "void";
-import lint from "./oxlint.project.ts";
+import lint from "./config/oxlint/project.ts";
 
 // `bun run smoke` names a directory of its own here, so its local D1 and R2
 // start empty and the rate-limit rows it writes never reach `bun run dev`.
