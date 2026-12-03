@@ -43,7 +43,7 @@ then `git grep -n -w 'db' -- src/shared/gateway src/lib` and read each chain tha
 
 ## Reproduce locally
 
-Replay the profile save with names that are SQL syntax, against your own row. On `bun run dev`, with `U` set to the URL it prints, create a session as `csrf.md`'s reproduction does, then send `curl -s -b jar -H "Origin: $U" -H 'X-VoidPages: true' -H 'X-VoidPages-Version: 2' -H 'Accept: application/json' --form-string "name=O'Reilly" -w ' %{http_code}\n' $U/profile`, and again with `--form-string "name=' OR 1=1 --"`. Then read the row with `bunx void db execute "select id, name from user"` (`SKILL.md`).
+Replay the profile save with names that are SQL syntax, against your own row. On `bun run dev`, with `U` set to the URL it prints, create a session as `csrf.md`'s reproduction does, then send `curl -s -b jar -H "Origin: $U" -H 'X-VoidPages: true' -H 'X-VoidPages-Version: 2' -H 'Accept: application/json' --form-string "name=O'Reilly" -w ' %{http_code}\n' $U/profile`, and again with `--form-string "name=' OR 1=1 --"`. Then read the row with `mise exec -- bunx void db execute "select id, name from user"` (`SKILL.md`).
 
 On 2026-12-03 both requests answered 200, and the row held `' OR 1=1 --` exactly as sent, on the one row the session owns. That is what a bound value looks like. A changed row that is not yours, or a name that differs from what you sent, means the value reached the SQL text. An `errors` entry for `name` in the answer means the schema rejected the name before any query ran, so the step proved nothing about SQL and found a validator that refuses legitimate names. `Failed to update profile` also proves nothing until the `user.updateName` event in the dev server's log says why the write failed.
 
