@@ -3,8 +3,8 @@ import { avatarUrlForKey } from "@/entities/user/gateway/avatar-url";
 import { httpsUrl } from "@/entities/user/gateway/https-url";
 import { UserWithEmailSchema } from "@/entities/user/model/user";
 import type { UserWithEmail } from "@/entities/user/model/user";
-import { CurrentSession } from "@/lib/auth/session/current-session";
 import { makeRunHandler } from "@/shared/gateway/runtime";
+import { CurrentSession } from "@/shared/lib/auth/session/current-session";
 import { dieOnPersistenceError, readUserRow } from "./persistence.ts";
 import type { UserPersistenceError } from "./persistence.ts";
 

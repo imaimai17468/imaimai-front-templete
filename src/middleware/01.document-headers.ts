@@ -1,5 +1,5 @@
 import { defineMiddleware } from "void";
-import { applyDocumentHeaders } from "@/lib/document-headers";
+import { applyDocumentHeaders } from "@/shared/lib/document-headers";
 
 export default defineMiddleware((c, next) =>
   next().then(() => {

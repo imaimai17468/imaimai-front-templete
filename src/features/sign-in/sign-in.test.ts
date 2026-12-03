@@ -1,10 +1,10 @@
 import { Option } from "effect";
 import { describe, expect, it, vi } from "vite-plus/test";
-import type { MemoryAuth } from "@/lib/auth/testing/auth-server";
+import type { MemoryAuth } from "@/shared/lib/auth/testing/auth-server";
 import {
   connectBrowserTo,
   buildMemoryAuth,
-} from "@/lib/auth/testing/auth-server";
+} from "@/shared/lib/auth/testing/auth-server";
 import { DriverFailed } from "@/shared/testing/defect";
 import { DEV_USER } from "./dev.ts";
 import type { SignInClient } from "./sign-in.ts";

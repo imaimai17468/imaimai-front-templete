@@ -40,11 +40,15 @@ describe(mutationTargets, () => {
 });
 
 describe(mutateCommand, () => {
-  const TRACKED = ["src/lib/utils.ts", "src/lib/utils.test.ts", "db/schema.ts"];
+  const TRACKED = [
+    "src/shared/lib/utils.ts",
+    "src/shared/lib/utils.test.ts",
+    "db/schema.ts",
+  ];
 
   it("should mutate every mutated tracked file when the command names none", () => {
     expect(mutateCommand([], TRACKED)).toStrictEqual({
-      args: ["run", "src/lib/utils.ts"],
+      args: ["run", "src/shared/lib/utils.ts"],
       kind: "run",
     });
   });
@@ -63,7 +67,7 @@ describe(mutateCommand, () => {
 
   it("should mutate every mutated tracked file and pass the flags through when the command passes flags alone", () => {
     expect(mutateCommand(["--json"], TRACKED)).toStrictEqual({
-      args: ["run", "src/lib/utils.ts", "--json"],
+      args: ["run", "src/shared/lib/utils.ts", "--json"],
       kind: "run",
     });
   });
@@ -75,23 +79,26 @@ describe(mutateCommand, () => {
     "should keep a flag's value with the flag when the value is written %s",
     (_label, argv) => {
       expect(mutateCommand(argv, TRACKED)).toStrictEqual({
-        args: ["run", "src/lib/utils.ts", "--since", "origin/main"],
+        args: ["run", "src/shared/lib/utils.ts", "--since", "origin/main"],
         kind: "run",
       });
     }
   );
 
   it("should mutate the mutated files under a directory when the command names the directory", () => {
-    expect(mutateCommand(["src/lib/"], TRACKED)).toStrictEqual({
-      args: ["run", "src/lib/utils.ts"],
+    expect(mutateCommand(["src/shared/lib/"], TRACKED)).toStrictEqual({
+      args: ["run", "src/shared/lib/utils.ts"],
       kind: "run",
     });
   });
 
   it("should leave out a file whose path only begins with the directory's name when the command names the directory", () => {
     expect(
-      mutateCommand(["src/lib"], ["src/lib/utils.ts", "src/libs.ts"])
-    ).toStrictEqual({ args: ["run", "src/lib/utils.ts"], kind: "run" });
+      mutateCommand(
+        ["src/shared/lib"],
+        ["src/shared/lib/utils.ts", "src/libs.ts"]
+      )
+    ).toStrictEqual({ args: ["run", "src/shared/lib/utils.ts"], kind: "run" });
   });
 
   it("should mutate the one file under a directory when the directory holds one", () => {
@@ -104,7 +111,14 @@ describe(mutateCommand, () => {
     expect(
       mutateCommand(["--mutant", "abcd", "--mutant", "efgh"], TRACKED)
     ).toStrictEqual({
-      args: ["run", "src/lib/utils.ts", "--mutant", "abcd", "--mutant", "efgh"],
+      args: [
+        "run",
+        "src/shared/lib/utils.ts",
+        "--mutant",
+        "abcd",
+        "--mutant",
+        "efgh",
+      ],
       kind: "run",
     });
   });

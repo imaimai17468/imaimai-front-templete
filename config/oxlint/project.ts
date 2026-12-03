@@ -27,8 +27,9 @@ const ENTITY_TESTS = ENTITY_LAYERS.map((layer) => `${layer}/*.test.ts`);
 const EFFECT_LAYERS = [
   "src/shared/gateway/**",
   "src/entities/**/gateway/**",
+  "src/entities/**/lib/**",
   "src/pages/**/_gateway/**",
-  "src/lib/**",
+  "src/shared/lib/**",
   "src/features/**",
   ...ENTITY_LAYERS,
   "src/**/testing/**",
@@ -352,7 +353,7 @@ export default defineConfig({
       } satisfies DummyRuleMap,
     },
     {
-      // Effect stays inside the gateway, `src/lib/` and the entities, so the
+      // Effect stays inside the gateway, `src/shared/lib/` and the entities, so the
       // files that render, route and answer requests import none of it. They
       // take absence as the `null` or `undefined` that React props, router
       // context and query results carry, which `effect/noNullish` would
@@ -369,7 +370,7 @@ export default defineConfig({
               {
                 regex: "^(?:effect|effect/.+|@effect/.+)$",
                 message:
-                  "Effect stays in the gateway, src/lib/ and the entities. Take the plain value they export.",
+                  "Effect stays in the gateway, src/shared/lib/ and the entities. Take the plain value they export.",
               },
             ],
           },

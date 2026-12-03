@@ -8,7 +8,7 @@ const BROWSER_PATH_BANS = [
   {
     message:
       "Routes and components must not resolve request authentication. Delegate to a gateway.",
-    target: "src/lib/auth/session",
+    target: "src/shared/lib/auth/session",
   },
 ];
 
@@ -16,7 +16,7 @@ const PERSISTENCE_MESSAGE =
   "Routes and components must not touch persistence. D1, R2 and the schema are owned by gateways.";
 
 // What Void hands the Worker: D1, R2, the schema and the secrets. Each is
-// reached by a bare specifier, so the `src/lib` path ban never sees it.
+// reached by a bare specifier, so the `src/shared/lib` path ban never sees it.
 const SERVER_RESOURCE_BANS = [
   { message: PERSISTENCE_MESSAGE, source: "void/db" },
   { message: PERSISTENCE_MESSAGE, source: "void/storage" },
@@ -60,12 +60,12 @@ const LAYER_RULES_BY_ROUTE = {
       {
         layer: "route",
         message:
-          "Adapters must not import routes. src/lib is read by the layers above it.",
+          "Adapters must not import routes. src/shared/lib is read by the layers above it.",
       },
       {
         layer: "gateway",
         message:
-          "Adapters must not import gateways. A gateway reaches src/lib, never the reverse.",
+          "Adapters must not import gateways. A gateway reaches src/shared/lib, never the reverse.",
       },
       { layer: "component", message: "Adapters never import components." },
     ],
@@ -101,8 +101,8 @@ const LAYER_RULES_BY_ROUTE = {
     paths: [
       {
         message:
-          "Entities import nothing from the layers above. A src/lib adapter reads entities, never the reverse.",
-        target: "src/lib",
+          "Entities import nothing from the layers above. A src/shared/lib adapter reads entities, never the reverse.",
+        target: "src/shared/lib",
       },
     ],
   },

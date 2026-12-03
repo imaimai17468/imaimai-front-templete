@@ -24,7 +24,7 @@ describe(srcPathOf, () => {
 describe(stripSourceExtension, () => {
   it.each([
     ["src/pages/login/route.tsx", "src/pages/login/route"],
-    ["src/lib/env.ts", "src/lib/env"],
+    ["src/shared/lib/env.ts", "src/shared/lib/env"],
     ["src/shared/ui/button.jsx", "src/shared/ui/button"],
     ["tools/oxlint-plugins/arch-rules.js", "tools/oxlint-plugins/arch-rules"],
   ])("should strip the source extension when the path is %s", (path, stem) => {
@@ -45,7 +45,7 @@ describe(stripSourceExtension, () => {
 });
 
 describe(isTestStem, () => {
-  it.each(["src/lib/env.test", "src/lib/env.spec"])(
+  it.each(["src/shared/lib/env.test", "src/shared/lib/env.spec"])(
     "should count the stem as a test when it is %s",
     (stem) => {
       // Act
@@ -58,7 +58,7 @@ describe(isTestStem, () => {
 
   it("should not count the stem as a test when its name continues past .test", () => {
     // Act
-    const isTest = isTestStem("src/lib/env.test-utils");
+    const isTest = isTestStem("src/shared/lib/env.test-utils");
 
     // Assert
     expect(isTest).toBeFalsy();

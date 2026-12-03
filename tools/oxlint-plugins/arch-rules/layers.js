@@ -32,7 +32,7 @@ export const layerOf = (srcPath) => {
   if (srcPath.startsWith("src/shared/ui/")) {
     return "component";
   }
-  if (srcPath.startsWith("src/lib/")) {
+  if (srcPath.startsWith("src/shared/lib/")) {
     return "adapter";
   }
   // A page module Void ships to the browser, where its `.server` companion

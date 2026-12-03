@@ -15,7 +15,7 @@ import {
   avatarContentMatchesMime,
   avatarExtensionForMime,
   isOwnAvatarKey,
-} from "@/lib/storage/avatar-validation";
+} from "@/entities/user/lib/avatar-validation";
 import { reportError } from "@/shared/gateway/report-error";
 import {
   orNone,

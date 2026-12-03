@@ -1,6 +1,6 @@
 import { Record, pipe } from "effect";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { EXPECTED_DOCUMENT_HEADERS } from "../../scripts/smoke/smoke.expected.ts";
+import { EXPECTED_DOCUMENT_HEADERS } from "../../../scripts/smoke/smoke.expected.ts";
 import { applyDocumentHeaders, DOCUMENT_HEADERS } from "./document-headers.ts";
 
 describe("the document headers", () => {

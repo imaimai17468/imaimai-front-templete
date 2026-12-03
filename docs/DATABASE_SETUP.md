@@ -49,7 +49,7 @@ R2 バケットは非公開のまま使用します。アバターは認証と�
 
 ## 3. スキーマとマイグレーション
 
-いまある D1 のテーブルは認証のもの（`user`, `session`, `account`, `verification`, `rateLimit`）だけで、アプリが自分で書くスキーマファイルはありません。認証のテーブルは Void が `src/auth.ts` の設定から `.void/better-auth-schema.ts` に生成し、`src/` からは `@auth-schema` で import します（`import { userTable } from "@auth-schema"`）。生成されたファイルは手で直さず、変えたいことは `src/auth.ts` か、それが読む `src/lib/auth/options.ts` に書きます。自分のテーブルを足すときは `src/db/schema.ts` を作ります。`void.config.ts` が `sourceDir: "src"` を指定しているので、Void はルートの `db/` ではなく `src/db/` を読みます。
+いまある D1 のテーブルは認証のもの（`user`, `session`, `account`, `verification`, `rateLimit`）だけで、アプリが自分で書くスキーマファイルはありません。認証のテーブルは Void が `src/auth.ts` の設定から `.void/better-auth-schema.ts` に生成し、`src/` からは `@auth-schema` で import します（`import { userTable } from "@auth-schema"`）。生成されたファイルは手で直さず、変えたいことは `src/auth.ts` か、それが読む `src/shared/lib/auth/options.ts` に書きます。自分のテーブルを足すときは `src/db/schema.ts` を作ります。`void.config.ts` が `sourceDir: "src"` を指定しているので、Void はルートの `db/` ではなく `src/db/` を読みます。
 
 認証の設定かスキーマを変えたら、マイグレーションファイルを生成してコミットします。`void db generate` はアプリのスキーマが無くても認証のテーブルを比較に含めます。
 

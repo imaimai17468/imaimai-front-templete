@@ -71,7 +71,7 @@ export default defineConfig({
     // stub a test leaves behind reaches the files that run after it.
     unstubEnvs: true,
     // `src/shared/ui/` is shadcn CLI output, so a test there reaches
-    // Radix's behaviour and `cn`, which `src/lib/utils.test.ts` covers.
+    // Radix's behaviour and `cn`, which `src/shared/lib/utils.test.ts` covers.
     exclude: [
       ...defaultExclude,
       ".claude/worktrees/**",

@@ -51,7 +51,11 @@ describe("no-app-module-mock", () => {
   it.each([
     { args: [literal("./client")], method: "mock", name: "a relative path" },
     { args: [literal("../client")], method: "mock", name: "a parent path" },
-    { args: [literal("@/lib/auth")], method: "doMock", name: "an alias path" },
+    {
+      args: [literal("@/shared/lib/auth")],
+      method: "doMock",
+      name: "an alias path",
+    },
     {
       args: [{ source: literal("./client"), type: "ImportExpression" }],
       method: "mock",

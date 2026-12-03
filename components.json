@@ -12,9 +12,9 @@
   },
   "aliases": {
     "components": "@/shared/components",
-    "utils": "@/lib/utils",
+    "utils": "@/shared/lib/utils",
     "ui": "@/shared/ui",
-    "lib": "@/lib",
+    "lib": "@/shared/lib",
     "hooks": "@/hooks"
   },
   "iconLibrary": "lucide"

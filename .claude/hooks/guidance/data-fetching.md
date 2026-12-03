@@ -9,7 +9,7 @@ AGENTS.md settles that imports flow toward the entities and that a `gateway/` di
 
 ## Layers
 
-A file's layer is the innermost role directory on its path: `components/`, `gateway/` or `entities/`, spelled with a leading `_` inside `src/pages/` because Void reads no page from a directory whose name starts with `_`. `src/shared/ui/` is the component layer too, being the one path `components.json` writes shadcn output to. Outside those, a file under `src/pages/` is a page, which runs in the browser as well, unless its name holds `.server.`; that file, and one under `src/routes/` (API routes) or `src/middleware/`, is a route file, which runs on the server alone. `src/lib/` holds the platform adapters. Imports flow route, page and component → gateway → entities, except that a page or a component imports only types from a gateway, a `gateway/` directory is the authorization boundary, and `src/lib/` is read by the layers above it and reads entities alone. `src/pages/` and `src/routes/` carry the URL space alone, and what two or more pages or routes use lives in `src/shared/`.
+A file's layer is the innermost role directory on its path: `components/`, `gateway/` or `entities/`, spelled with a leading `_` inside `src/pages/` because Void reads no page from a directory whose name starts with `_`. `src/shared/ui/` is the component layer too, being the one path `components.json` writes shadcn output to. Outside those, a file under `src/pages/` is a page, which runs in the browser as well, unless its name holds `.server.`; that file, and one under `src/routes/` (API routes) or `src/middleware/`, is a route file, which runs on the server alone. `src/shared/lib/` holds the platform adapters. Imports flow route, page and component → gateway → entities, except that a page or a component imports only types from a gateway, a `gateway/` directory is the authorization boundary, and `src/shared/lib/` is read by the layers above it and reads entities alone. `src/pages/` and `src/routes/` carry the URL space alone, and what two or more pages or routes use lives in `src/shared/`.
 
 ## Bindings
 
@@ -38,7 +38,7 @@ A route file reads the request, hands it to a gateway function where it needs on
 
 - **A service declaration and the real implementation live in the same file.** The service is the substitution point, so a test provides a different `Layer` and needs no binding.
 - **Name a service for the column or the object it reaches**: `UserNames`, `UserAvatarKeys`, `AvatarBucket`.
-- **A test of the session itself runs inside `authContext.run({ state, user }, ...)` from `void/auth`**, as `src/lib/auth/session/current-session.test.ts` does. Every other gateway test provides a `CurrentSession` layer instead.
+- **A test of the session itself runs inside `authContext.run({ state, user }, ...)` from `void/auth`**, as `src/shared/lib/auth/session/current-session.test.ts` does. Every other gateway test provides a `CurrentSession` layer instead.
 
 ## Rows
 
