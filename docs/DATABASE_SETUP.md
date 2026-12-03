@@ -4,25 +4,17 @@
 
 ## 1. 環境変数を設定
 
-`bun run setup` がルートに用意する `.env` を編集します。Void が読むローカルの値はこのファイルだけで、`.env.local` など他の名前の dotenv ファイルがルートにあると `bun run dev` は起動を止めます。どの名前が要るかは `env.ts` が宣言しています。
+`bun run setup` がルートに用意する `.env` を編集します。Void が読むローカルの値はこのファイルだけで、`.env.local` など他の名前の dotenv ファイルがルートにあると `bun run dev` は起動を止めます。どの名前が要るかは `src/env.ts` が宣言しています。
 
-`bun run dev` は `env.ts` に無い名前も Worker の環境に渡します。`BETTER_AUTH_URL` や `NEXT_PUBLIC_BETTER_AUTH_URL` が残っていると Better Auth はその値を base URL にし、開発サーバのオリジンからのサインインを `403 Invalid origin` で断ります。
+`bun run dev` は `src/env.ts` に無い名前も Worker の環境に渡します。`BETTER_AUTH_URL` や `NEXT_PUBLIC_BETTER_AUTH_URL` が残っていると Better Auth はその値を base URL にし、開発サーバのオリジンからのサインインを `403 Invalid origin` で断ります。
 
 ```env
-# Better Auth
-# (Better Auth がリクエストの origin を base URL にするので BETTER_AUTH_URL は無い)
-BETTER_AUTH_SECRET=<openssl rand -base64 32 で生成>
-
 # OAuth Providers
 GOOGLE_CLIENT_ID=<your-google-client-id>
 GOOGLE_CLIENT_SECRET=<your-google-client-secret>
 ```
 
-### BETTER_AUTH_SECRET の生成
-
-```bash
-openssl rand -base64 32
-```
+`BETTER_AUTH_SECRET` は Void が受け持ちます。ローカル開発では値が無くても動き、デプロイ先に無ければ `bun run deploy` が作って、次のデプロイからはそれを使い続けます。本番ビルドをローカルで試すときだけ、自分で値を用意します（`node_modules/void/docs/guide/auth.md`）。`bun run setup` が `.env` に書く `BETTER_AUTH_SECRET` の仮の値は、開発サーバではそのまま秘密鍵に使われ、消しても開発サーバは Void が持つ開発用の値で動きます。
 
 R2 バケットは非公開のまま使用します。アバターは認証と所有権確認を行う
 `/api/avatars` 経由で配信するため、公開エンドポイントやカスタムドメインを
@@ -57,13 +49,15 @@ R2 バケットは非公開のまま使用します。アバターは認証と�
 
 ## 3. スキーマとマイグレーション
 
-スキーマは `db/schema.ts` にあり、`src/` からは `@schema` で import します。スキーマを変えたら、マイグレーションファイルを生成してコミットします。
+いまある D1 のテーブルは認証のもの（`user`, `session`, `account`, `verification`, `rateLimit`）だけで、アプリが自分で書くスキーマファイルはありません。認証のテーブルは Void が `src/auth.ts` の設定から `.void/better-auth-schema.ts` に生成し、`src/` からは `@auth-schema` で import します（`import { userTable } from "@auth-schema"`）。生成されたファイルは手で直さず、変えたいことは `src/auth.ts` か、それが読む `src/lib/auth/options.ts` に書きます。自分のテーブルを足すときは `src/db/schema.ts` を作ります。`void.config.ts` が `sourceDir: "src"` を指定しているので、Void はルートの `db/` ではなく `src/db/` を読みます。
+
+認証の設定かスキーマを変えたら、マイグレーションファイルを生成してコミットします。`void db generate` はアプリのスキーマが無くても認証のテーブルを比較に含めます。
 
 ```bash
 bun run db:generate
 ```
 
-生成先は `db/migrations/` で、`meta/` のスナップショットも一緒にコミットします。`void db generate` は次の差分をこのスナップショットとの比較で作るので、手で書いた SQL だけを置くと同じテーブルを作るマイグレーションがもう一度生成されます。
+生成先は `src/db/migrations/` で、`meta/` のスナップショットも一緒にコミットします。`void db generate` は次の差分をこのスナップショットとの比較で作るので、手で書いた SQL だけを置くと同じテーブルを作るマイグレーションがもう一度生成されます。
 
 ### ローカル D1（開発用）
 
@@ -122,4 +116,4 @@ bun run deploy
 このプロジェクトのデプロイ先は Cloudflare **Workers** です（Pages ではありません）。本番環境の値は種類で置き場所が変わります。
 
 - **秘密でない値**: `void.config.ts` の `worker.vars` に置き、コミットする。
-- **秘密の値**（`BETTER_AUTH_SECRET` / `GOOGLE_CLIENT_SECRET` など）: `env.ts` に名前を宣言し、`void secret put` で登録する。ファイルには絶対に書かない。`.env*` は `.gitignore` 済みかつエージェントからの読み取りも拒否設定です。渡し方は [DEPLOYMENT.md](./DEPLOYMENT.md) の「秘密の渡し方」を参照してください。
+- **秘密の値**（`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` など）: `src/env.ts` に名前を宣言し、`void secret put` で登録する。ファイルには絶対に書かない。`.env*` は `.gitignore` 済みかつエージェントからの読み取りも拒否設定です。渡し方は [DEPLOYMENT.md](./DEPLOYMENT.md) の「秘密の渡し方」を参照してください。

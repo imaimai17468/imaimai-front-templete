@@ -1,6 +1,6 @@
 # My App
 
-TanStack Start で作った Web アプリのテンプレートです。Cloudflare Workers で動きます。
+Void Pages で作った Web アプリのテンプレートです。Cloudflare Workers で動きます。
 
 ## はじめる
 
@@ -26,15 +26,21 @@ bun run dev     # http://my-app.localhost:1355 で開く
 
 ```
 src/
-├── routes/      # URL ごとのページ（TanStack Router のファイルベースルーティング）
-├── shared/      # 2つ以上のルートが使うもの
+├── pages/       # URL ごとのページ（Void Pages のファイルベースルーティング）
+├── routes/      # API ルート（/api/avatars など）
+├── middleware/  # すべてのリクエストに掛けるミドルウェア
+├── shared/      # 2つ以上のページやルートが使うもの
 │   ├── components/  # 自分で書いたコンポーネント
 │   ├── ui/          # shadcn/ui の部品
 │   ├── gateway/     # 認可と D1・R2 へのアクセス
 │   └── entities/    # ドメインの型とスキーマ
-└── lib/         # 認証とアバター検証の設定
-db/              # D1 のスキーマとマイグレーション
+├── lib/         # 基盤のアダプタ（認証、アバター検証、レスポンスヘッダーなど）
+├── db/          # D1 のマイグレーション
+├── auth.ts      # Void が受け持つ認証の設定
+└── env.ts       # Worker が読む環境変数の宣言
 ```
+
+ページの中で `_` から始まるディレクトリ（`_components/` など）は URL にならず、そのディレクトリの下のページだけが使う部品を置きます。`src/pages/` 直下の `_components/` だけは別で、同じ直下にあるレイアウトと `_not-found.tsx` が使います。
 
 どこに何を置くかの決まりは [AGENTS.md](./AGENTS.md) の Rules にあります。
 
@@ -49,7 +55,7 @@ db/              # D1 のスキーマとマイグレーション
 
 ## 困ったとき
 
-- `bun run dev` を起動していない間にルートのファイルを足したり消したりしたときは、`bun run check` や `bun run test` の前に `bun run generate-routes` を実行してください。
+- `bun run dev` を起動していない間にページや API ルート（`src/pages/`・`src/routes/` のファイル）を足したり消したりしたときは、`bun run check` の前に `bun run generate-void` を実行してください。`.void/` にある URL の型を作り直します。
 - portless を通さずに起動するときは `PORTLESS=0 bun run dev` を使います。`http://localhost:5173` で開きます。
 - HTTPS で開くときは `bun run dev:https` を使います（443 番を使うので管理者権限が要ります）。HTTP と HTTPS を切り替える前に `bunx portless proxy stop` を実行してください。
 - worktree では URL にブランチ名の末尾が付きます（ブランチ `fix-ui` なら `http://fix-ui.my-app.localhost:1355`）。
@@ -57,10 +63,10 @@ db/              # D1 のスキーマとマイグレーション
 
 ## 技術スタック
 
-- フレームワーク: TanStack Start（データ取得は TanStack Query）
+- フレームワーク: [Void](https://void.cloud) の Void Pages と `@void/react`（React 19）。データはページの loader が読み、フォームは action へ送る
 - 言語: TypeScript 7.1（beta）。型を使う lint と型検査は [tsrs](https://github.com/oxc-project/tsrs) が受け持つ
 - スタイル: Tailwind CSS v4、shadcn/ui
-- 認証: Better Auth（Google OAuth。dev ビルドに限り、固定ユーザーでワンクリックログインできる）
+- 認証: Void が受け持つ Better Auth（Google OAuth。dev ビルドに限り、固定ユーザーでワンクリックログインできる）
 - データベース: Cloudflare D1、Drizzle ORM
 - ストレージ: Cloudflare R2
 - ホスティング: Cloudflare Workers（[Void](https://void.cloud) でデプロイ）

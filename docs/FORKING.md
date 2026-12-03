@@ -52,10 +52,26 @@ Better Auth はリクエストの origin を base URL にするので、環境�
 
 ## 4. 削除するアプリ機能
 
-プロフィール機能（`src/routes/_authed/`, `src/shared/gateway/user/`,
-`src/shared/entities/user/`, `src/lib/storage/`）は、認証・DB・R2 を通した参照実装
-であって要件ではない。不要なら削除する。認証自体を外す場合は
-`/remove-db` スキルの手順を確認する。
+プロフィール機能は、認証・DB・R2 を通した参照実装であって要件ではない。不要なら
+次を削除する。
+
+- `src/pages/profile/` と `src/routes/api/avatars.ts`
+- `src/shared/gateway/user/` の `save-profile.ts`・`update.ts`・`avatar/`
+- `src/lib/storage/`
+
+認証を残すあいだは、次を残す。`src/middleware/02.current-user.ts` はサインイン中の
+ユーザーを `read.ts` から読み、ヘッダーはそのユーザーの型を `src/shared/entities/user/`
+から読む。
+
+- `src/shared/gateway/user/` の `read.ts` と、それが import する `persistence.ts`・
+  `avatar-url.ts`・`https-url.ts`
+- `src/shared/entities/user/`
+
+削除したら、ヘッダーのユーザーメニューにある `/profile` へのリンク
+（`src/shared/components/header/user-menu/user-menu.tsx`）と、
+`scripts/smoke/smoke.expected.ts` の `/profile` と `/api/avatars` の行も消す。
+`read.ts` に残った使われないエクスポートは `bun run dead-code` が報告するので、
+それも消す。認証自体を外す場合は `/remove-db` スキルの手順を確認する。
 
 新しい機能を追加するときのディレクトリ判断は AGENTS.md の `Rules` 節
 と `.claude/hooks/guidance/react.md` に従う。

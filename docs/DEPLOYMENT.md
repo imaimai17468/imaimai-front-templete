@@ -22,14 +22,14 @@ ID を引き継ぐ。
 
 - `bun run check` と `bun run test` が通っている
 - 本番の秘密情報が `void secret put` で登録してある（下記）。`void deploy` は
-  `env.ts` が必須とする値がデプロイ先に無いと止まる
+  `src/env.ts` が必須とする値がデプロイ先に無いと止まる
 - Google OAuth のリダイレクト URI が本番オリジンを含んでいる
 
-`db/migrations/` のマイグレーションは、デプロイのたびに Void がリモート D1 に適用する。
-`void deploy` はその前に `db/schema.ts` とマイグレーションの差を読み、新しい
-マイグレーションが要る状態なら `bun run db:generate` を求めて止まる。Better Auth は
-リクエストのたびに `rate_limits` テーブルを読むので、このテーブルを作るマイグレーションが
-当たっていない D1 では `/api/auth/` 以下がすべて 500 を返す。
+`src/db/migrations/` のマイグレーションは、デプロイのたびに Void がリモート D1 に適用する。
+`void deploy` はその前にスキーマ（Void が生成する認証のテーブルを含む）とマイグレーションの
+差を読み、新しいマイグレーションが要る状態なら `void db generate`（`bun run db:generate`）を
+求めて止まる。Better Auth はリクエストのたびに `rateLimit` テーブルを読むので、このテーブルを
+作るマイグレーションが当たっていない D1 では `/api/auth/` 以下がすべて 500 を返す。
 
 Void に移る前のデプロイ方法で作った Worker・D1・R2 は引き継がない。Void は新しい
 リソースを作り、古いリソースはアカウントに残る。消すときは Cloudflare の
@@ -86,11 +86,15 @@ Cloudflare に直接デプロイした D1 は、`void db restore --bookmark <b>`
 
 ## 秘密の渡し方
 
-`env.ts` は `BETTER_AUTH_SECRET` / `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` を
-宣言している。本番の値は名前だけを渡して登録し、値は伏せ字のプロンプトに入力する。
+`src/env.ts` は `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` を宣言している。
+本番の値は名前だけを渡して登録し、値は伏せ字のプロンプトに入力する。
+
+`BETTER_AUTH_SECRET` は登録しない。デプロイ先に無ければ `void deploy` が作り、
+次のデプロイからはそれを使い続ける（`node_modules/void/docs/guide/auth.md`）。
+`void secret put` は `src/env.ts` が宣言していない名前を
+`secret: <名前> is not declared in env.ts.` で断るので、この名前は渡せない。
 
 ```bash
-bunx void secret put BETTER_AUTH_SECRET
 bunx void secret put GOOGLE_CLIENT_ID
 bunx void secret put GOOGLE_CLIENT_SECRET
 bunx void secret list   # 登録済みの名前だけを表示する。値は表示しない
@@ -109,27 +113,28 @@ bunx void secret list   # 登録済みの名前だけを表示する。値は表
 
 | 名前 | 発行元 | ローテーション時の注意 |
 |---|---|---|
-| `BETTER_AUTH_SECRET` | 自前生成 | 変更すると既存セッションが全て無効になる（再ログインが必要） |
+| `BETTER_AUTH_SECRET` | Void（初回のデプロイで作る） | 変更すると既存セッションが全て無効になる（再ログインが必要）。`void secret put` では替えられない。替える手順は【要確認】 |
 | `GOOGLE_CLIENT_SECRET` | Google Cloud Console | 先に新しいシークレットを発行し、登録後に旧シークレットを失効させる |
 
-`src/lib/auth/better-auth.ts` は `BETTER_AUTH_SECRET` / `GOOGLE_CLIENT_ID` /
-`GOOGLE_CLIENT_SECRET` を、`void/env` から読んで認証設定へ**明示的に渡している**。
-better-auth 自身のシークレットフォールバックは `process.env` を読み、
-Workers が `process.env` を埋めるのは `nodejs_compat_populate_process_env` が有効な
-場合（既定になるのは compatibility date が 2025-04-01 以降）に限られる。明示的な
-配線はそのフラグの既定値に依存しないので外さないこと。
+`src/auth.ts` は Void の `defaults` を広げ、`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`
+を `defineAuth` が渡す `env` から読んで認証設定へ渡している。秘密鍵は
+`defaults.secret` に入っていて、Void が Worker の環境の `BETTER_AUTH_SECRET` から作る。
+dev ビルドでは値が無ければ開発用の固定値を使い、本番では
+`auth: Missing Better Auth secret. Set BETTER_AUTH_SECRET.` を投げる
+（`node_modules/void/dist/` の `resolveSecret`）。`defaults` には秘密鍵のほかに D1 の
+アダプタ（`database`）、`baseURL`、`trustedOrigins` も入っていて、`defineAuth` に渡した
+関数の返り値が、メール・パスワード認証の `password` を補うほかはそのまま better-auth の
+設定になる。`...defaults` を外すと認証が D1 を
+使わなくなるので外さないこと。
 
 `void.config.ts` の `worker.compatibility_date` は**Void が同梱する `workerd` が対応する
 日付以下**に固定する。今日の日付に更新しない。`workerd` は `void` の依存として
 入るので、`void` を上げるときに一緒に上がる。上限は日付を設定して `bun run dev` を
 走らせ、対応日付を名指しするエラーを読んで確かめる。
 
-いずれかの値が未設定か空の場合、`env` から読んだ時点で Void が **`EnvValidationError` を投げ**、
-メッセージに対応する変数名が出る。`void deploy` も、`env.ts` が必須とする値がデプロイ先に無いと止まる。つまり登録漏れの症状は、
-既定値や空の OAuth 設定へのサイレントフォールバックではなく「認証経路が失敗する」。
-better-auth 自身の既定シークレット検出は本番判定に `NODE_ENV` を使うが、`NODE_ENV`
-は Worker の binding ではないため `process.env` が埋まっても現れず、全環境で作動
-しない。
+`GOOGLE_CLIENT_ID` か `GOOGLE_CLIENT_SECRET` がデプロイ先に無いと、`void deploy` は
+`src/env.ts` が必須とする値が無いとして止まる。登録した値は Worker の起動時にも Void が
+`src/env.ts` に照らして検証する（`node_modules/void/docs/guide/env-vars.md`）。
 
 新しい値は登録した時点で Worker に反映される【要確認】。手順は「新しい値を登録
 → 動作確認 → 発行元で旧い値を失効」の順にする。逆順にすると失効から
