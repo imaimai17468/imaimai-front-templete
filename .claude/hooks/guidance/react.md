@@ -1,5 +1,5 @@
 ---
-description: What an effect is for, custom hooks, keeping input responsive, component props and splitting, testable shape, and module organization
+description: What an effect is for, custom hooks, keeping input responsive, async React (deferred data, Suspense boundaries, transitions, optimistic and queued writes), component props and splitting, testable shape, and module organization
 paths: src/**/*.ts, src/**/*.tsx
 ---
 
@@ -25,6 +25,19 @@ paths: src/**/*.ts, src/**/*.tsx
 # Keeping Input Responsive
 
 Where typing into a field re-renders a slow list, render the field from `query` and the list from `useDeferredValue(query)`. The field updates at once, and React renders the list at a lower priority and abandons that render when the next keystroke arrives, so nobody picks a delay. A `setTimeout` debounce picks one by hand and holds the list back on a fast machine as well. Keep an explicit debounce for thinning out requests to a server, where the number of calls is what matters. React can interrupt a deferred render only between components, so give each row its own component.
+
+# Async React
+
+The `react-doctor/*` rules report the mechanical mistakes: a fetch or an async callback in an effect, a state update after `await` in an effect, a loading flag held in `useState`, an async handler with no re-entry guard, and independent awaits run one after another. What follows is the design those rules cannot see.
+
+- **A loader awaits what the first paint needs and defers the rest**: await in the loader only the data the page cannot draw without, and return slower, secondary data with Void's `defer()`. Pass the deferred prop down as the Promise it is, to the component that shows it, and call `use()` there, because the component that calls `use()` is the one that suspends. Resolving it higher makes everything below wait for it.
+- **A Suspense boundary marks a region the user reads as one unit**: wrap a part that makes sense on its own, such as a panel or a list, with a fallback the size of what replaces it so nothing shifts when it arrives. One boundary per small element makes the page fill in piece by piece, and one boundary around the whole page turns streaming back into waiting. Put an error boundary around a Suspense boundary that reads a deferred prop, because a rejected deferred prop throws from `use()`.
+- **`use()` reads a Promise made outside render**: a Promise created during render is a new one on every render, so the component suspends again each time it retries. Read a Promise that a loader returned, that a module-level cache holds, or that an event handler created and stored in state.
+- **An update that may suspend or wait runs in a transition**: wrap it in `startTransition`, from `useTransition` where the UI shows the wait, so React keeps the current screen rather than showing the Suspense fallback again. Show that the screen is out of date with `isPending`, such as by dimming the stale part, rather than replacing it with a spinner. In an async transition callback, a state update after an `await` falls outside the transition, so wrap that update in `startTransition` again.
+- **Updates that feed one result share one transition**: where several inputs drive the same result, such as a search field and a filter toggle, pass the `startTransition` of one `useTransition` to all of them, so a single `isPending` reports the shared wait.
+- **A write in flight does not block the user**: show its result at once with `useOptimistic` and keep the controls enabled, disabling only an action that conflicts with the one running, such as placing an order while the cart is still saving. The optimistic reducer takes the same input as the real action and applies what the server will apply, and marks each optimistic entry (a `pending` flag) so the UI can show it is not saved yet. Optimistic state reverts when the transition ends, which is also what happens when the write fails.
+- **Writes that depend on the previous result queue through `useActionState`**: it runs dispatched actions one at a time, in order, each starting from the state the previous one left, which is what a run of edits to one record needs. Keep the mutations that share one piece of state in one `useActionState`. Writes whose results must be merged while they run in parallel do not fit it and need coordination of their own. `useForm` from `@void/react` is built on it, as `data-fetching.md` says.
+- **A value an action changes is not a deferred prop**: after an action, Void refreshes the loader's other props at once, but a deferred prop keeps its last resolved value until the next page load or client-side navigation.
 
 # Component Splitting
 
