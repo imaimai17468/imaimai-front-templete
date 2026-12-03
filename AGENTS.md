@@ -62,7 +62,7 @@ Imports flow route, page and component → gateway → entities, a page or a com
 
 ## Testing
 
-Every branch you added is reached by a test that fails when that branch breaks, covering internal paths as well as inputs and outputs; test-first is not required. `vitest.config.mts` enforces 100% branch coverage per file. A module that only wires a real dependency passes by holding no branch of its own, with the seam a test substitutes settled per layer (`.claude/hooks/guidance/data-fetching.md` for a service), and a file run as a command is named `*.entry.ts`, which coverage excludes by suffix. The route files `coverageExclude` in `vitest.config.mts` lists (the `.server.ts` files under `src/pages/`, and everything under `src/routes/` and `src/middleware/`) are outside the gate too, and `bun run smoke` requests them against a dev server instead, so each holds no branch of its own (`.claude/hooks/guidance/data-fetching.md` says where the branch goes). A hook under `.claude/hooks/` is held to that coverage where `coverageInclude` in `vitest.config.mts` names its directory, which `pre-bash-guard/` is, and the shell hooks and `scoped-guidance/` carry no tests.
+Every branch you added is reached by a test that fails when that branch breaks, covering internal paths as well as inputs and outputs; test-first is not required. `vitest.config.mts` enforces 100% branch coverage per file. Which files stand outside that gate, and what each holds instead, is in `.claude/hooks/guidance/functions.md`.
 
 ## Commits & Pull Requests
 
