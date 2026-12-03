@@ -56,7 +56,7 @@ Rules live in `.claude/hooks/guidance/`, and nothing loads them at launch: `.cla
 
 A principle lives in this file. A concrete of this repository, such as a path, a file name, or a command, lives in the rule whose scope covers the files it names, and the part of it a scope would hide from a session that needs it stays here. A step-by-step procedure for a named task lives in the skill that names it, and a constraint lives in the structure or the types.
 
-Imports flow route, page and component → gateway → entities, a page or a component imports only types from a gateway, and a `gateway/` directory is the authorization boundary. `.claude/hooks/guidance/data-fetching.md` defines each layer by its path, and `arch-rules/layer-boundaries` reports an import that runs against it.
+`src/` is cut into Feature-Sliced Design layers (`shared`, `entities`, `features`, `widgets`, then `pages`, `routes` and `middleware`), and a module imports only from the layers below its own and never from another slice of its own layer. Inside a slice, imports flow route, page and component → gateway → entities, a page or a component imports only types from a gateway, and a `gateway/` directory is the authorization boundary. `.claude/hooks/guidance/data-fetching.md` defines both by path, and `arch-rules/slice-boundaries` and `arch-rules/layer-boundaries` report an import that runs against them.
 
 **Nothing an agent learns goes into its auto-memory.** A memory binds only the agent that happens to recall it and is read by no reviewer. Put what would be saved there where the next agent meets it, which this section's placement rule decides.
 
