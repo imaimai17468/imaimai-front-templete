@@ -214,6 +214,7 @@ export default defineConfig({
     "arch-rules/no-size-props": "error",
     "react/no-multi-comp": "error",
     "arch-rules/route-imports-its-component": "error",
+    "arch-rules/slice-boundaries": "error",
     "arch-rules/component-file-naming": "error",
     "arch-rules/no-app-module-mock": "error",
     // It reports `vi.mock` where `vi` is a global or comes from "vitest"; this
