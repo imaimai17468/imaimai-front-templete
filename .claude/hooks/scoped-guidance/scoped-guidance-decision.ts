@@ -129,13 +129,16 @@ const FILE_PATH_TOOLS = new Set([
  * `sed -n 1,20p src/pages/login/index.tsx` alike. A parenthesised segment, the
  * spelling of a Void Pages route group, is read only as a whole segment, opening
  * the path or following a `/` and followed by one, so
- * `src/pages/(home)/_components/home.tsx` is read whole while the parentheses
- * of `Path(...)` and `$(pwd)/src/x.ts` stay outside the path. A word it reads
- * that names no file the command opens, such as a path quoted in a grep
- * pattern, costs one pointer line and nothing more.
+ * `src/pages/(home)/_components/home.tsx` and its backslash-escaped spelling
+ * `src/pages/\(home\)/_components/home.tsx` are read whole while the
+ * parentheses of `Path(...)` and `$(pwd)/src/x.ts` stay outside the path. A
+ * word it reads that names no file the command opens, such as a path quoted in
+ * a grep pattern, costs one pointer line and nothing more.
  */
 const PATH_IN_COMMAND =
-  /(?:[\w.${}@~[\]/-]|(?<![\w.${}@~[\]-])\([\w.-]+\)(?=\/))*\.[A-Za-z]\w*/gu;
+  /(?:[\w.${}@~[\]/-]|(?<![\w.${}@~[\]-])\\?\([\w.-]+\\?\)(?=\/))*\.[A-Za-z]\w*/gu;
+
+const SHELL_ESCAPED_PARENTHESIS = /\\(?<parenthesis>[()])/gu;
 
 /** The fields of a tool call's input that name a file. */
 export const ToolInput = Schema.Struct({
@@ -152,7 +155,9 @@ export const namedPaths = (
     return input.file_path === undefined ? [] : [input.file_path];
   }
   if (toolName === "Bash") {
-    return input.command?.match(PATH_IN_COMMAND) ?? [];
+    return (input.command?.match(PATH_IN_COMMAND) ?? []).map((written) =>
+      written.replaceAll(SHELL_ESCAPED_PARENTHESIS, "$<parenthesis>")
+    );
   }
   return [];
 };
