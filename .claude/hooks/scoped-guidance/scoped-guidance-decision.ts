@@ -126,11 +126,16 @@ const FILE_PATH_TOOLS = new Set([
 /**
  * A run of path characters ending in an extension. It reads
  * `Path("src/shared/entities/user/user.ts")` inside a python heredoc and
- * `sed -n 1,20p src/pages/login/index.tsx` alike. A word it reads that names no
- * file the command opens, such as a path quoted in a grep pattern, costs one
- * pointer line and nothing more.
+ * `sed -n 1,20p src/pages/login/index.tsx` alike. A parenthesised segment, the
+ * spelling of a Void Pages route group, is read only as a whole segment, opening
+ * the path or following a `/` and followed by one, so
+ * `src/pages/(home)/_components/home.tsx` is read whole while the parentheses
+ * of `Path(...)` and `$(pwd)/src/x.ts` stay outside the path. A word it reads
+ * that names no file the command opens, such as a path quoted in a grep
+ * pattern, costs one pointer line and nothing more.
  */
-const PATH_IN_COMMAND = /[\w.${}@~[\]/-]*\.[A-Za-z]\w*/gu;
+const PATH_IN_COMMAND =
+  /(?:[\w.${}@~[\]/-]|(?<![\w.${}@~[\]-])\([\w.-]+\)(?=\/))*\.[A-Za-z]\w*/gu;
 
 /** The fields of a tool call's input that name a file. */
 export const ToolInput = Schema.Struct({
