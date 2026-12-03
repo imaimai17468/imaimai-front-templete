@@ -2,7 +2,7 @@ import type { StandardSchemaV1 } from "@standard-schema/spec";
 
 /**
  * Validates `input` through the schema's Standard Schema view, the way
- * react-hook-form's resolver and a server function's validator read it.
+ * react-hook-form's resolver and a Void action's `withValidator` read it.
  *
  * The contract lets `validate` answer with the result or with a Promise of it,
  * and this resolves both arms.
