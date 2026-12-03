@@ -1,9 +1,9 @@
 import { Link } from "@void/react";
 import { LogOut, User as UserIcon } from "lucide-react";
+import { UserAvatar } from "@/entities/user/components/user-avatar";
 import { displayName } from "@/entities/user/model/user";
 import type { UserWithEmail } from "@/entities/user/model/user";
 import { signOut } from "@/lib/auth/sign-in/sign-in";
-import { UserAvatar } from "@/shared/components/user-avatar/user-avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,

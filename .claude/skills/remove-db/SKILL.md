@@ -30,7 +30,7 @@ rm -rf src/shared/gateway src/entities/user/model
 rm -f src/middleware/02.current-user.ts
 rm -rf src/pages/login src/pages/profile
 rm -f src/routes/api/avatars.ts
-rm -rf src/shared/components/header/auth-navigation src/shared/components/header/user-menu src/shared/components/user-avatar
+rm -rf src/shared/components/header/auth-navigation src/shared/components/header/user-menu src/entities/user/components
 rm -rf src/db
 rm -f src/lib/auth/testing/auth-server.ts src/shared/gateway/user/testing/users.ts src/lib/auth/testing/signed-cookie.ts src/shared/testing/local-bindings.ts config/vitest/cloudflare-workers-stub.ts
 rm -f src/lib/service-keys.test.ts
