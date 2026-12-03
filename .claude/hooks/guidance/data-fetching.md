@@ -1,15 +1,23 @@
 ---
-description: Reads and writes end to end. What runs in the browser, how a page's loader and action, an API route and middleware hand a request to a gateway, gateway module shape, shared data, the signed-in guard, and what decodes a row
+description: Reads and writes end to end. Which layer a file belongs to, the bindings Void provides, what runs in the browser, how a page's loader and action, an API route and middleware hand a request to a gateway, gateway module shape, shared data, the signed-in guard, and what decodes a row
 paths: src/**/*.ts, src/**/*.tsx
 ---
 
 # Data Fetching
 
-AGENTS.md settles the layer order and that a `gateway/` directory is the authorization boundary. This file settles the shape inside one and how a request reaches it. Void's own account of loaders, actions and shared data is in `node_modules/void/docs/guide/pages-routing/`.
+AGENTS.md settles that imports flow toward the entities and that a `gateway/` directory is the authorization boundary. This file defines the layers, and settles the shape inside a gateway and how a request reaches it. Void's own account of loaders, actions and shared data is in `node_modules/void/docs/guide/pages-routing/`.
+
+## Layers
+
+A file's layer is the innermost role directory on its path: `components/`, `gateway/` or `entities/`, spelled with a leading `_` inside `src/pages/` because Void reads no page from a directory whose name starts with `_`. `src/shared/ui/` is the component layer too, being the one path `components.json` writes shadcn output to. Outside those, a file under `src/pages/` is a page, which runs in the browser as well, unless its name holds `.server.`; that file, and one under `src/routes/` (API routes) or `src/middleware/`, is a route file, which runs on the server alone. `src/lib/` holds the platform adapters. Imports flow route, page and component → gateway → entities, except that a page or a component imports only types from a gateway, a `gateway/` directory is the authorization boundary, and `src/lib/` is read by the layers above it and reads entities alone. `src/pages/` and `src/routes/` carry the URL space alone, and what two or more pages or routes use lives in `src/shared/`.
+
+## Bindings
+
+**A binding comes from Void, and nothing under `src/` restates its type.** Void binds `DB` because a module imports `void/db` and `STORAGE` because one imports `void/storage`. A binding no such import covers is declared under `cloudflare` in `void.config.ts`, and a secret the Worker reads is declared in `src/env.ts` and read through `env` from `void/env`. `bun run generate-void` writes their types into `.void/`, which `tsconfig.json` extends.
 
 ## What runs in the browser
 
-A page file and a component run in the browser as well as on the server, and a gateway runs on the server alone. `arch-rules/layer-boundaries` refuses a value import from a gateway in a page or a component, and passes a type import, which leaves nothing in the bundle. A page reaches the server through the `index.server.ts` beside it, whose `loader` answers the page's GET and whose `action` takes what its form posts. That file, an API route under `src/routes/`, and a middleware under `src/middleware/` are the route files AGENTS.md's Rules section names, and each reaches D1, R2, the session and the Worker's secrets only through a gateway, because `arch-rules/layer-boundaries` applies a page's import bans (`BROWSER_EXTERNAL_BANS` and `BROWSER_PATH_BANS`) to them.
+A page file and a component run in the browser as well as on the server, and a gateway runs on the server alone. `arch-rules/layer-boundaries` refuses a value import from a gateway in a page or a component, and passes a type import, which leaves nothing in the bundle. A page reaches the server through the `index.server.ts` beside it, whose `loader` answers the page's GET and whose `action` takes what its form posts. That file, an API route under `src/routes/`, and a middleware under `src/middleware/` are the route files the Layers section above names, and each reaches D1, R2, the session and the Worker's secrets only through a gateway, because `arch-rules/layer-boundaries` applies a page's import bans (`BROWSER_EXTERNAL_BANS` and `BROWSER_PATH_BANS`) to them.
 
 ## Route files
 
