@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vite-plus/test";
-import { restrictedClasses } from "./oxlint.restricted-classes.ts";
+import { restrictedClasses } from "./restricted-classes.ts";
 
 // The lint rule tests one class at a time, so the cases below do the same. It
 // compiles each pattern with no flags and silently drops one that fails to
@@ -88,7 +88,10 @@ describe.each<{
 
 describe("paletteColor against the pinned Tailwind", () => {
   const themeCss = fs.readFileSync(
-    path.resolve(import.meta.dirname, "node_modules/tailwindcss/theme.css"),
+    path.resolve(
+      import.meta.dirname,
+      "../../node_modules/tailwindcss/theme.css"
+    ),
     "utf-8"
   );
   const palettes = [...themeCss.matchAll(/--color-(?<name>[a-z]+)-500:/gu)].map(
