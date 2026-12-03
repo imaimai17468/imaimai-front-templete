@@ -30,6 +30,7 @@ export const coverageExclude = [
   // にも当たる。コンポーネントはこの行で外れる。
   "src/**/*.tsx",
   "src/test/**",
+  "src/**/testing/**",
   `${COVERED_ROOTS}/**/*.entry.ts`,
   ".github/scripts/**/*.entry.ts",
   ".claude/hooks/pre-bash-guard/**/*.entry.ts",

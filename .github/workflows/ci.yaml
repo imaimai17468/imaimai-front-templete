@@ -257,8 +257,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.cache/mootant
-          key: mootant-${{ hashFiles('bun.lock', 'vitest.config.mts', 'mootant.config.ts', 'src/test/**') }}-${{ github.sha }}
-          restore-keys: mootant-${{ hashFiles('bun.lock', 'vitest.config.mts', 'mootant.config.ts', 'src/test/**') }}-
+          key: mootant-${{ hashFiles('bun.lock', 'vitest.config.mts', 'mootant.config.ts', 'src/test/**', 'src/**/testing/**') }}-${{ github.sha }}
+          restore-keys: mootant-${{ hashFiles('bun.lock', 'vitest.config.mts', 'mootant.config.ts', 'src/test/**', 'src/**/testing/**') }}-
 
       - name: Run mutation testing on every target
         if: ${{ github.event_name != 'pull_request' }}
@@ -306,7 +306,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.cache/mootant
-          key: mootant-${{ hashFiles('bun.lock', 'vitest.config.mts', 'mootant.config.ts', 'src/test/**') }}-${{ github.sha }}
+          key: mootant-${{ hashFiles('bun.lock', 'vitest.config.mts', 'mootant.config.ts', 'src/test/**', 'src/**/testing/**') }}-${{ github.sha }}
 
   # Reports every job above as one check, which fails when any of them did not
   # succeed. `!cancelled()` runs it after a failed job too, where

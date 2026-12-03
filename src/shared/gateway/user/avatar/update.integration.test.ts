@@ -2,8 +2,8 @@
 
 import { expect, layer } from "@effect/vitest";
 import { DateTime, Effect, Layer, Option } from "effect";
+import { insertUser } from "@/shared/gateway/user/testing/users";
 import { LocalBindings } from "@/test/local-bindings";
-import { insertUser } from "@/test/users";
 import { readUserRow } from "../persistence.ts";
 import { UserAvatarKeys } from "./update.ts";
 

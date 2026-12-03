@@ -32,7 +32,7 @@ rm -rf src/pages/login src/pages/profile
 rm -f src/routes/api/avatars.ts
 rm -rf src/shared/components/header/auth-navigation src/shared/components/header/user-menu src/shared/components/user-avatar
 rm -rf src/db
-rm -f src/test/auth-server.ts src/test/users.ts src/test/signed-cookie.ts src/test/local-bindings.ts src/test/cloudflare-workers-stub.ts
+rm -f src/lib/auth/testing/auth-server.ts src/shared/gateway/user/testing/users.ts src/lib/auth/testing/signed-cookie.ts src/test/local-bindings.ts src/test/cloudflare-workers-stub.ts
 rm -f src/lib/service-keys.test.ts
 ```
 

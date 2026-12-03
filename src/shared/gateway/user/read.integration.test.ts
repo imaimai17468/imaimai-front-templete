@@ -2,8 +2,8 @@
 
 import { expect, layer } from "@effect/vitest";
 import { Effect, Layer, Option } from "effect";
+import { INSERTED_AT, insertUser } from "@/shared/gateway/user/testing/users";
 import { LocalBindings } from "@/test/local-bindings";
-import { INSERTED_AT, insertUser } from "@/test/users";
 import { UserProfiles } from "./read.ts";
 
 layer(Layer.mergeAll(LocalBindings.layer, UserProfiles.layer), {
