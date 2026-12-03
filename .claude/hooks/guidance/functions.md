@@ -1,5 +1,5 @@
 ---
-description: "The shape a function takes so its branches can be reached: the decision separated from the effect, values the outside world owns arriving as arguments, and no path that only a test runs"
+description: "The shape a function takes so its branches can be reached: the decision separated from the effect, values the outside world owns arriving as arguments, no path that only a test runs, what a code comment may say, and how a file is formatted"
 paths: "**/*.ts, **/*.tsx, **/*.js, **/*.sh"
 ---
 
@@ -18,3 +18,9 @@ These hold for every function in the repository: a component, a gateway module, 
 **A name takes the grammatical form of what it names.** A function is an imperative verb phrase (`fetchUsers`, `parseRow`). A value other than a Boolean is a noun phrase, and a participle or an infinitive says where it stands in time: `runningJobs` are in progress, `usersRemovedByAdmin` are done, `usersToRemove` are next. A Boolean is a statement with a stative verb (`isActive`, `hasEmptyFields`, `canDeploy`). Where a present participle reads as either the actor or the thing acted on (`selectingUsers`), use a noun (`userSelection`). Leave out a word that is already a technical term here (`request`, `function`, `component`) or one so broad it fits anything.
 
 **No path that only a test runs.** A function exports what its callers use. An exported setter, a parameter nothing but a test passes, and a flag that changes behavior under test each put the test on a path production never takes, and the branch it covers then breaks unobserved. A value a caller can genuinely set is an API, and that a test can start from it is a byproduct.
+
+## Comments and formatting
+
+**Comments explain the code directly below them and nothing else.** No narration and no restating the obvious. Where code needs a comment to be understood, change the name, the types, or the structure until it does not, and answer a request for a clarifying comment the same way, reporting which you changed. A comment never points outside what it ships with (an issue or PR number, "see above", another file's behavior, a past review's decision), because nothing keeps the pointer true; `Closes #123` in a PR body is machinery the platform consumes and stays. Wanting a comment to stop a future reader doing the wrong thing is the signal to change the structure or the types until the wrong thing does not compile, and to write the comment only where neither can. These hold in code, in a PR description, and in a review, except that a PR description or a review names earlier work as `.claude/hooks/guidance/commits.md` says, so the pointer rule binds code comments alone.
+
+**Format with `bun run format:fix`.** `bun run check:fix` also runs the lint fixer, whose `unicorn/throw-new-error` fix inserts `new` into the `extends` clause of a class extending `Schema.TaggedError<T>()("Tag", {})`, and the result raises TS7009. The oxlint override that exempts the gateway modules, and the reason for it, are in `config/oxlint/project.ts`.
