@@ -13,7 +13,7 @@ A response header is an instruction to the browser: which scripts it may run, wh
 - **Files under `public/`** are not HTML, so the middleware sets nothing on them: on 2026-12-03 `bun run dev` answered `/favicon.svg` with `cache-control: no-cache` and an `ETag`, and none of the six. What the deployed Worker sends for a static file was not observed.
 - **No other code in this repository sets a security header.** `void.config.ts` names no `cloudflare.main`, so Void's own Worker entry serves every request, and `void.config.ts` declares no `routing.headers`, and `public/` holds no `_headers` file. The Cloudflare zone in front of a deployed Worker can add or overwrite headers, and `DOCUMENT_HEADERS`' doc comment leaves `Strict-Transport-Security` to the zone; what the deployed zone sends was not observed.
 
-`bun run dev` also adds `Vary: Origin` to answers the app does not render, and reflects a `localhost` `Origin` in `Access-Control-Allow-Origin`; `cors.md` covers where that comes from. The built Worker does not run locally, so headers read under `bun run dev` include what the dev server adds, and only a deployed stage shows what production sends.
+On 2026-12-03 `bun run dev` answered `/favicon.svg` and `/api/auth/get-session` with `Vary: Origin`, where `/` and `/login` carried Void's `Vary: X-VoidPages, X-VoidPages-Version` in its place, and reflected `Origin: http://evil.localhost:3000` in `Access-Control-Allow-Origin` on all four; `cors.md` covers where that comes from. The built Worker does not run locally, so headers read under `bun run dev` include what the dev server adds, and only a deployed stage shows what production sends.
 
 ## Checks
 
