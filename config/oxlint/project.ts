@@ -29,6 +29,7 @@ const EFFECT_LAYERS = [
   "src/entities/**/gateway/**",
   "src/pages/**/_gateway/**",
   "src/lib/**",
+  "src/features/**",
   ...ENTITY_LAYERS,
   "src/**/testing/**",
 ];
@@ -459,7 +460,7 @@ export default defineConfig({
       files: [
         "src/shared/gateway/**",
         "src/entities/**/gateway/**",
-        "src/lib/auth/sign-in/dev.ts",
+        "src/features/sign-in/dev.ts",
         "src/shared/testing/defect.ts",
       ],
       rules: {
@@ -510,7 +511,7 @@ export default defineConfig({
     {
       // Where the dev sign-in hands an Effect's result back to the sign-in
       // button, which awaits a Promise.
-      files: ["src/lib/auth/sign-in/dev.ts"],
+      files: ["src/features/sign-in/dev.ts"],
       rules: { "rules/no-effect-runtime-run": "off" },
     },
     {

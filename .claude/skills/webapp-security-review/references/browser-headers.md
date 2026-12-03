@@ -29,7 +29,7 @@ On 2026-12-03 `bun run dev` answered `/favicon.svg` and `/api/auth/get-session` 
 
 **Session-dependent answers are not stored by shared caches.** Right is `private` on everything a session decides, as the document and the avatar answer have, and `no-store` on documents, which carry the user's name and e-mail in the page data `src/middleware/02.current-user.ts` shares. `no-cache` still allows storing and only forces revalidation. Wrong is `public`, `s-maxage` or no `Cache-Control` on a response whose body depends on the cookie.
 
-**`Cross-Origin-Opener-Policy: same-origin` fits the sign-in flow.** It cuts the link between this page and a window it opens on another origin. Google sign-in here navigates the whole page, as the comment on `socialSignInOutcome` in `src/lib/auth/sign-in/outcome.ts` describes, so no popup relies on that link. A move to a popup-based sign-in revisits this header.
+**`Cross-Origin-Opener-Policy: same-origin` fits the sign-in flow.** It cuts the link between this page and a window it opens on another origin. Google sign-in here navigates the whole page, as the comment on `socialSignInOutcome` in `src/features/sign-in/outcome.ts` describes, so no popup relies on that link. A move to a popup-based sign-in revisits this header.
 
 **What is absent is absent on purpose.** `Strict-Transport-Security` is left to the zone, as the doc comment on `DOCUMENT_HEADERS` says, which is right only if the zone sends it; confirm with `curl -sI` against the deployed host, which is the user's to run. `Permissions-Policy` is not sent, and nothing in the repository records whether that was decided; the app uses no camera, microphone or geolocation. `X-XSS-Protection` is obsolete and adds nothing.
 

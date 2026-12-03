@@ -92,7 +92,7 @@ describe("layer-boundaries", () => {
     expect(context.report).not.toHaveBeenCalled();
   });
 
-  it.each(["@/lib/auth/better-auth", "@/lib/auth/sign-in"])(
+  it.each(["@/lib/auth/better-auth", "@/features/sign-in"])(
     "should allow the auth adapter %s when a route imports it",
     (specifier) => {
       // Arrange
