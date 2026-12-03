@@ -46,7 +46,7 @@ describe("layer-boundaries", () => {
   });
 
   it.each([
-    "/repo/src/shared/components/header/header.tsx",
+    "/repo/src/widgets/header/components/header.tsx",
     "/repo/src/pages/login/_components/sign-in-button.tsx",
     "/repo/src/shared/ui/button.tsx",
   ])(
@@ -67,7 +67,7 @@ describe("layer-boundaries", () => {
   it("should report when a component imports Cloudflare Workers directly", () => {
     // Arrange
     const context = makeLayerContext(
-      "/repo/src/shared/components/header/header.tsx"
+      "/repo/src/widgets/header/components/header.tsx"
     );
     const visitors = rule.create(context);
 
@@ -298,7 +298,7 @@ describe("layer-boundaries", () => {
     const visitors = rule.create(context);
 
     // Act
-    visitors.ImportDeclaration?.(importNode("@/shared/components/header"));
+    visitors.ImportDeclaration?.(importNode("@/widgets/header/components"));
 
     // Assert
     expect(context.report).toHaveBeenCalledOnce();
@@ -464,7 +464,7 @@ describe("layer-boundaries", () => {
   it("should report when a shared component imports a route's private directory", () => {
     // Arrange
     const context = makeLayerContext(
-      "/repo/src/shared/components/header/header.tsx"
+      "/repo/src/widgets/header/components/header.tsx"
     );
     const visitors = rule.create(context);
 
@@ -715,7 +715,7 @@ describe("layer-boundaries", () => {
   });
 
   const ROUTE = "/repo/src/pages/api/avatars.ts";
-  const COMPONENT = "/repo/src/shared/components/header/header.tsx";
+  const COMPONENT = "/repo/src/widgets/header/components/header.tsx";
   const ADAPTER = "/repo/src/lib/storage/r2.ts";
   const ENTITY = "/repo/src/shared/entities/user/index.ts";
   const GATEWAY = "/repo/src/entities/user/gateway/index.ts";
@@ -766,7 +766,7 @@ describe("layer-boundaries", () => {
     {
       filename: ADAPTER,
       message: "Adapters never import components.",
-      specifier: "@/shared/components/header/header",
+      specifier: "@/widgets/header/components/header",
     },
     { filename: ENTITY, message: ENTITY_RESOURCE, specifier: "void/db" },
     {
@@ -785,7 +785,7 @@ describe("layer-boundaries", () => {
       filename: ENTITY,
       message:
         "Entities import nothing from the layers above. A component reads entities, never the reverse.",
-      specifier: "@/shared/components/header/header",
+      specifier: "@/widgets/header/components/header",
     },
     {
       filename: ENTITY,
@@ -849,7 +849,7 @@ describe("layer-boundaries", () => {
       "a page component",
       "/repo/src/pages/profile/_components/profile-page.tsx",
     ],
-    ["a shared component", "/repo/src/shared/components/header/header.tsx"],
+    ["a shared component", "/repo/src/widgets/header/components/header.tsx"],
   ])(
     "should report a gateway value import when %s, which runs in the browser, makes one",
     (_label, filename) => {

@@ -30,7 +30,7 @@ rm -rf src/shared/gateway src/entities/user/model
 rm -f src/middleware/02.current-user.ts
 rm -rf src/pages/login src/pages/profile
 rm -f src/routes/api/avatars.ts
-rm -rf src/shared/components/header/auth-navigation src/shared/components/header/user-menu src/entities/user/components
+rm -rf src/widgets/header/components/auth-navigation src/widgets/header/components/user-menu src/entities/user/components
 rm -rf src/db
 rm -f src/lib/auth/testing/auth-server.ts src/entities/user/gateway/testing/users.ts src/lib/auth/testing/signed-cookie.ts src/shared/testing/local-bindings.ts config/vitest/cloudflare-workers-stub.ts
 rm -f src/lib/service-keys.test.ts
@@ -48,7 +48,7 @@ A test helper sits in the `testing/` directory of the slice that uses it, and `b
 ## 2. Fix what read the signed-in user
 
 - `src/pages/_components/root-layout.tsx`: delete the `useShared` import and the `const { currentUser } = useShared();` line, and render `<Header />` without props. Nothing shares data any more, because `02.current-user.ts` was the middleware that called `c.set("shared", …)` and declared its type.
-- `src/shared/components/header/header.tsx`: delete the `user` prop, the `UserWithEmail` and `AuthNavigation` imports, and the `<AuthNavigation user={user} />` element.
+- `src/widgets/header/components/header.tsx`: delete the `user` prop, the `UserWithEmail` and `AuthNavigation` imports, and the `<AuthNavigation user={user} />` element.
 - `src/pages/(home)/_components/home.content.ts` describes the stack in Japanese. Remove the rows for auth, data and file storage from `SPECS`, D1 and R2 from the Workers row's detail, and the Better Auth, Cloudflare D1 and Cloudflare R2 entries from `LINKS`. `home-page.tsx` beside it ends with a sentence pointing at `docs/DATABASE_SETUP.md`, which step 6 deletes: drop that clause.
 - `void.config.ts`'s `head.meta` description says the template wires Void's auth, D1 and R2. Rewrite it, and leave the rest of the file as it is.
 - `src/vite-env.d.ts` declares `VITE_GOOGLE_SIGN_IN` on `ImportMetaEnv`, which only `src/lib/auth/sign-in/` read. Delete it with its doc comment, and delete `ImportMetaEnv` with it where no member is left.

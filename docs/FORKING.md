@@ -68,7 +68,7 @@ Better Auth はリクエストの origin を base URL にするので、環境�
 - `src/entities/user/model/`
 
 削除したら、ヘッダーのユーザーメニューにある `/profile` へのリンク
-（`src/shared/components/header/user-menu/user-menu.tsx`）と、
+（`src/widgets/header/components/user-menu/user-menu.tsx`）と、
 `scripts/smoke/smoke.expected.ts` の `/profile` と `/api/avatars` の行も消す。
 `read.ts` に残った使われないエクスポートは `bun run dead-code` が報告するので、
 それも消す。認証自体を外す場合は `/remove-db` スキルの手順を確認する。
