@@ -88,6 +88,51 @@ describe("report-error", () => {
       });
     });
 
+    it("should drop the parameters when the failed query comes from another copy of Drizzle's error class", () => {
+      const error = new DrizzleQueryError(
+        UPDATE_QUERY,
+        PARAMS,
+        driverFailure()
+      );
+      Object.setPrototypeOf(error, Error.prototype);
+
+      expect(errorReport("user.updateName", error, [])).toStrictEqual({
+        event: "user.updateName",
+        message: `Failed query: ${UPDATE_QUERY}\nDriverFailed: D1_ERROR: probe`,
+        name: Option.some("DrizzleQueryError"),
+        operations: [],
+        stack: Option.some(DRIVER_STACK),
+      });
+    });
+
+    it("should copy the message when an Error carries SQL text but a message Drizzle did not write", () => {
+      const error = failureWithStack();
+      Object.defineProperty(error, "query", { value: UPDATE_QUERY });
+
+      expect(errorReport("user.updateName", error, [])).toStrictEqual({
+        event: "user.updateName",
+        message: "D1 failed",
+        name: Option.some("DriverFailed"),
+        operations: [],
+        stack: Option.some(STACK),
+      });
+    });
+
+    it("should copy the message when an Error's message opens as Drizzle's but it carries no SQL text", () => {
+      const error = failureWithStack();
+      Object.defineProperty(error, "message", {
+        value: `Failed query: ${UPDATE_QUERY}`,
+      });
+
+      expect(errorReport("user.updateName", error, [])).toStrictEqual({
+        event: "user.updateName",
+        message: `Failed query: ${UPDATE_QUERY}`,
+        name: Option.some("DriverFailed"),
+        operations: [],
+        stack: Option.some(STACK),
+      });
+    });
+
     it("should record absent fields when the Error carries them in shapes the record cannot hold", () => {
       const error = DriverFailed.make({ message: "placeholder" });
       Object.defineProperty(error, "message", { value: 42 });
