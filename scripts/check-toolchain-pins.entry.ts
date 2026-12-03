@@ -46,11 +46,7 @@ const floorVersionOf = (spec: string | undefined): string | undefined =>
   spec?.replace(/^\^/u, "");
 
 const { dependencies: bundled, version: bundledVersion } = vitePlus;
-const {
-  dependencies: declaredRuntime,
-  devDependencies: declared,
-  overrides,
-} = manifest;
+const { devDependencies: declared, overrides } = manifest;
 const VITE_PLUS = `vite-plus ${bundledVersion}`;
 const VOID = `void ${voidPackage.version}`;
 
@@ -111,8 +107,8 @@ const PINS: readonly Pin[] = [
   },
   {
     bundled: floorVersionOf(voidPackage.dependencies["drizzle-orm"]),
-    declared: exactVersionOf(declaredRuntime["drizzle-orm"]),
-    label: "dependencies.drizzle-orm",
+    declared: exactVersionOf(declared["drizzle-orm"]),
+    label: "devDependencies.drizzle-orm",
     source: VOID,
   },
   {
