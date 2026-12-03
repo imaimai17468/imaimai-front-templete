@@ -46,13 +46,13 @@ would have survived.
 - **integrity**: swallowed errors, missing failure paths, partial writes, inconsistent
   persisted state, missing boundary validation
 - **security**: each side of a boundary validates what reaches it, whatever the other side
-  claims to have checked. A `createServerFn` whose `.validator` lets through a field the
-  handler then acts on, a gateway operation that takes whose row it touches from its
+  claims to have checked. A page action whose `withValidator` schema lets through a field
+  the handler then acts on, a gateway operation that takes whose row it touches from its
   argument instead of from the session, a value out of a row or a URL parameter that
-  reaches `href`, `src`, `redirect()` or `dangerouslySetInnerHTML` unchecked, a secret or a
-  server-only import that a `*.fn.ts` carries into the browser bundle. A browser-side check
-  bounds nothing on its own, because the server function is callable directly. Severity
-  here is critical or major.
+  reaches `href`, `src`, `c.redirect()` or `dangerouslySetInnerHTML` unchecked, a secret or
+  a server-only module that a page or a component carries into the browser bundle. A
+  browser-side check bounds nothing on its own, because a page action and an API route are
+  callable directly. Severity here is critical or major.
 - **cleanup**: duplication, dead code, needless complexity, obvious performance problems,
   drift from surrounding conventions. `bun run check` reports formatting, import order and
   every lint rule, so raise none of those
@@ -188,9 +188,9 @@ Every surviving finding carries two more fields, because the parent applies what
 and commits, and nothing downstream judges the remedy.
 
 - `fix`: the concrete change, naming which file, what it should say instead, and why that
-  shape. "Validate the size server-side" is not a fix. "Add `avatarSizeRejection(file.size)`
-  to the schema `uploadAvatarFn` passes to `.validator`, sharing `MAX_AVATAR_BYTES` with
-  the client so the two cannot drift" is.
+  shape. "Validate the size server-side" is not a fix. "Add a `too-large` check to the
+  `AvatarFileSchema` that `ProfileFormSchema` hands the profile action's `withValidator`,
+  sharing `MAX_AVATAR_MEGABYTES` with the client so the two cannot drift" is.
 - `acceptance`: how the parent confirms it landed without re-running a review, given as a
   command or a specific observable in the code.
 
