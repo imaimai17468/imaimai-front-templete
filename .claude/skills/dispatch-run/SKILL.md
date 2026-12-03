@@ -48,6 +48,10 @@ Name `xhigh`, `max`, `fable` or `sonnet` only where the comparison under *Revisi
 
 To trial a line for a kind, dispatch that kind's next tickets on it until the line meets step 2's threshold.
 
+## Permission mode
+
+`permissions.defaultMode` in `~/.claude/settings.json` or in managed settings decides the permission mode (an interactive session with none set starts in auto mode), never this repository's `.claude/settings*.json`. Under auto mode a classifier decides each action in place of the user, in a dispatched worker as in the session that dispatched it (https://code.claude.com/docs/en/permission-modes and https://code.claude.com/docs/en/auto-mode-config). A `soft_deny` rule is cleared only by the user's own message naming the action it gates, and a dispatching session's prompt to a worker is not that message, so settle such an action with the user before dispatching and quote their words to each worker. `claude auto-mode defaults --label '<name>'` prints the three this repository's work meets. Self-Modification gates adding a permission, loosening a hook, or writing consent the user did not give under `.claude/` or in `CLAUDE.md`, and exempts a content edit the user asked for. Merge Without Review gates merging before a human approved. Git Destructive names the force push and remote-branch deletion that Commits & Pull Requests directs. An allow rule resolves before the classifier, and `.claude/settings.json` allowlists `Bash(gh pr merge --squash *)`, so the merge in the form `ticket-work` step 7 writes never reaches Merge Without Review.
+
 ## Bounding the dispatch
 
 `ticket-work`'s *Tickets and waves* sets the three bounds each dispatch keeps: free memory, the five-hour window, and three workers in flight. A worker peaks near 4 GB on this template (a Claude Code session, `bun run check` and a dev server together), and memory binds before cores do. A worker that finishes frees its share, which is why `free-gib` runs again before the next dispatch.
