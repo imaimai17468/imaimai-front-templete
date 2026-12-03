@@ -30,6 +30,7 @@ const EFFECT_LAYERS = [
   "src/lib/**",
   ...ENTITY_LAYERS,
   "src/test/**",
+  "src/**/testing/**",
 ];
 // Rules a module meets with `Schema` alone, so they reach every layer that
 // imports Effect, entities included.
