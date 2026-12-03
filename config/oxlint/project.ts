@@ -29,7 +29,6 @@ const EFFECT_LAYERS = [
   "src/pages/**/_gateway/**",
   "src/lib/**",
   ...ENTITY_LAYERS,
-  "src/test/**",
   "src/**/testing/**",
 ];
 // Rules a module meets with `Schema` alone, so they reach every layer that
@@ -284,7 +283,10 @@ export default defineConfig({
       },
     },
     {
-      files: ["src/test/setup.ts", "src/pages/profile/_components/render.tsx"],
+      files: [
+        "config/vitest/setup.ts",
+        "src/pages/profile/_components/render.tsx",
+      ],
       rules: {
         // vitest.config.mts sets no `globals`, so the import is what defines
         // `vi` and `onTestFinished` in these two.

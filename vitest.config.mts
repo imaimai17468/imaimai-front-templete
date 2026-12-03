@@ -29,7 +29,6 @@ export const coverageExclude = [
   // include の `*.ts` は picomatch の contains モードで照合されるので `.tsx`
   // にも当たる。コンポーネントはこの行で外れる。
   "src/**/*.tsx",
-  "src/test/**",
   "src/**/testing/**",
   `${COVERED_ROOTS}/**/*.entry.ts`,
   ".github/scripts/**/*.entry.ts",
@@ -54,7 +53,7 @@ export default defineConfig({
       "void/db": "void/_db",
       "cloudflare:workers": path.resolve(
         import.meta.dirname,
-        "src/test/cloudflare-workers-stub.ts"
+        "config/vitest/cloudflare-workers-stub.ts"
       ),
     },
   },
@@ -79,7 +78,7 @@ export default defineConfig({
       nodeTestSkillExclude,
       "src/shared/ui/**",
     ],
-    setupFiles: ["./src/test/setup.ts"],
+    setupFiles: ["./config/vitest/setup.ts"],
     coverage: {
       include: coverageInclude,
       exclude: coverageExclude,
