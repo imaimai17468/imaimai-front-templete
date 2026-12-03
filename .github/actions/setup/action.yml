@@ -13,12 +13,8 @@ runs:
       shell: bash
       run: bun install --frozen-lockfile
 
-    - name: Generate route tree
-      shell: bash
-      run: bun run generate-routes
-
     # tsconfig.json extends .void/tsconfig.json, which carries the types of
-    # `void/env`, `void/db` and `@schema`, so the type check needs it first.
+    # `void/env`, `void/db`, `@auth-schema` and the route types, so the type check needs it first.
     - name: Generate Void types
       shell: bash
       run: bun run generate-void

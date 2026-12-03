@@ -1,5 +1,4 @@
-import "@tanstack/react-start/server-only";
-import { Context, Effect, flow, Layer, Option, Schema } from "effect";
+import { Context, Effect, flow, Layer, Option, Schema, String } from "effect";
 import { CurrentSession } from "@/lib/auth/session/current-session";
 import { UserWithEmailSchema } from "@/shared/entities/user/user";
 import type { UserWithEmail } from "@/shared/entities/user/user";
@@ -150,14 +149,52 @@ export const readCurrentUser: Effect.Effect<
 
 const runCurrentUserHandler = makeRunHandler(CurrentUserReader.layer);
 
+// A page's props cross to the browser as data alone, where an `Option` would
+// arrive as a plain object without its methods, so a page receives nobody as
+// `null`.
+export const currentUserOrNull = (user: Option.Option<UserWithEmail>) =>
+  Option.getOrNull(user);
+
+/** The caller as a page receives them: their profile, or nobody. */
+export type CurrentUser = ReturnType<typeof currentUserOrNull>;
+
 /**
- * Reads the caller's own profile row and hands back a Promise.
- *
- * The Promise carries the nullable rather than the `Option`, because
- * `createServerFn` serializes this value and the receiver gets data alone. An
- * `Option` through `JSON.parse(JSON.stringify(...))` comes back as a plain
- * `{ _id: "Option", _tag: "None" }` whose `pipe` is `undefined`, so the type
- * would promise the receiver an `Option` it does not hold.
+ * The profile page's props for `currentUser`, or what `signedOut` answers
+ * when nobody is signed in.
  */
-export const getCurrentUser = () =>
-  runCurrentUserHandler(readCurrentUser.pipe(Effect.map(Option.getOrNull)));
+export const profilePageProps = <SignedOut>(
+  currentUser: CurrentUser,
+  signedOut: () => SignedOut
+): { readonly user: UserWithEmail } | SignedOut =>
+  Option.match(Option.fromNullishOr(currentUser), {
+    onNone: signedOut,
+    onSome: (user) => ({ user }),
+  });
+
+// An API route renders no header, so it has no use for who is signed in.
+const API_PATH_PREFIX = "/api/";
+
+/**
+ * Hands the caller to `share` before `next` runs, so the page `next` renders
+ * can read who is signed in. A request for an API route skips the read.
+ */
+export const shareCurrentUserThen = (
+  path: string,
+  share: (currentUser: CurrentUser) => void,
+  next: () => Promise<void>
+): Promise<void> => {
+  if (String.startsWith(API_PATH_PREFIX)(path)) {
+    return next();
+  }
+  return runCurrentUserHandler(
+    readCurrentUser.pipe(
+      Effect.map(currentUserOrNull),
+      Effect.tap((currentUser) =>
+        Effect.sync(() => {
+          share(currentUser);
+        })
+      ),
+      Effect.andThen(Effect.promise(next))
+    )
+  );
+};

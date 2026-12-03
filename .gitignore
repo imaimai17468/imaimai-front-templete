@@ -16,11 +16,9 @@
 # next.js (legacy — keep until all clones are clean)
 .next/
 
-# tanstack start (vite)
+# vite
 /dist
-.tanstack/
 .vite/
-src/routeTree.gen.ts
 
 # production
 /build

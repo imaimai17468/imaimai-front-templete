@@ -185,14 +185,14 @@
             "include": [
               "src/shared/gateway/**/*.ts",
               "src/shared/gateway/**/*.tsx",
-              "src/routes/**/-gateway/**/*.ts",
-              "src/routes/**/-gateway/**/*.tsx",
+              "src/pages/**/_gateway/**/*.ts",
+              "src/pages/**/_gateway/**/*.tsx",
               "src/lib/**/*.ts",
               "src/lib/**/*.tsx",
               "src/test/**/*.ts",
               "src/test/**/*.tsx",
               "src/shared/entities/**/*.test.ts",
-              "src/routes/**/-entities/**/*.test.ts"
+              "src/pages/**/_entities/**/*.test.ts"
             ],
             "options": {
               "diagnosticSeverity": {
@@ -395,8 +395,7 @@
     "incremental": true,
     "paths": {
       "@/*": ["./src/*"],
-      "@schema": ["./db/schema.ts"],
-      "@schema/*": ["./db/schema/*"],
+      "@auth-schema": ["./.void/better-auth-schema.ts"],
       "void/db": ["./.void/db.d.ts"]
     }
   },
@@ -406,8 +405,7 @@
     "**/*.tsx",
     ".claude/hooks/**/*.ts",
     ".claude/skills/dispatch-run/scripts/**/*.ts",
-    ".github/scripts/**/*.ts",
-    "src/routeTree.gen.ts"
+    ".github/scripts/**/*.ts"
   ],
   "exclude": ["node_modules"]
 }

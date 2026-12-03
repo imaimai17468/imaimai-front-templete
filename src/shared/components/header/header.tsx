@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link } from "@void/react";
 import type { UserWithEmail } from "@/shared/entities/user/user";
 import { AuthNavigation } from "./auth-navigation/auth-navigation.tsx";
 import { ModeToggle } from "./mode-toggle/mode-toggle.tsx";
@@ -7,7 +7,7 @@ export const Header = ({ user }: { readonly user: UserWithEmail | null }) => (
   <header className="sticky top-0 z-50 bg-background backdrop-blur-md supports-backdrop-filter:bg-transparent">
     <div className="flex items-center justify-between gap-3 p-6">
       <Link
-        to="/"
+        href="/"
         className="-mx-2 inline-flex min-h-11 min-w-0 items-center truncate rounded-md px-2 text-base font-medium tracking-tight focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:text-lg"
       >
         imaimai-front-templete

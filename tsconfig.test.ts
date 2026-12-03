@@ -83,7 +83,7 @@ describe("the Effect diagnostics in tsconfig.json", () => {
 // An entity may import only `Schema` from Effect, so the rules that ask for
 // the rest of Effect reach its tests alone.
 const effectNativeGlobs = (layer: string) =>
-  layer.includes("-entities") || layer.includes("/entities/")
+  layer.includes("/_entities/") || layer.includes("/entities/")
     ? [`${layer}/*.test.ts`]
     : [`${layer}/*.ts`, `${layer}/*.tsx`];
 

@@ -3,7 +3,6 @@ import { defineConfig } from "oxlint";
 import antiSlop from "ultracite/oxlint/anti-slop";
 import core from "ultracite/oxlint/core";
 import ultraciteReact from "ultracite/oxlint/react";
-import tanstack from "ultracite/oxlint/tanstack";
 import ultraciteVitest from "ultracite/oxlint/vitest";
 import { effectRules } from "./oxlint.effect.ts";
 import reactDoctor from "./oxlint.react-doctor.ts";
@@ -20,14 +19,14 @@ const FILES_VITEST_NEVER_LOADS = [CONFIG_FILES, ...SCRIPT_FILES];
 const CLI_ENTRYPOINTS = [...SCRIPT_FILES, ".claude/hooks/**"];
 
 /** The layers of `src/` that hold the entities, which import only `Schema`. */
-const ENTITY_LAYERS = ["src/shared/entities/**", "src/routes/**/-entities/**"];
+const ENTITY_LAYERS = ["src/shared/entities/**", "src/pages/**/_entities/**"];
 
 const ENTITY_TESTS = ENTITY_LAYERS.map((layer) => `${layer}/*.test.ts`);
 
 /** The layers of `src/` that import Effect. */
 export const EFFECT_LAYERS = [
   "src/shared/gateway/**",
-  "src/routes/**/-gateway/**",
+  "src/pages/**/_gateway/**",
   "src/lib/**",
   ...ENTITY_LAYERS,
   "src/test/**",
@@ -67,14 +66,7 @@ const EFFECT_CODE_RULES = {
 
 export default defineConfig({
   options: { typeAware: true, typeCheck: true },
-  extends: [
-    core,
-    ultraciteReact,
-    tanstack,
-    ultraciteVitest,
-    antiSlop,
-    reactDoctor,
-  ],
+  extends: [core, ultraciteReact, ultraciteVitest, antiSlop, reactDoctor],
   plugins: [
     "typescript",
     "unicorn",
@@ -88,9 +80,7 @@ export default defineConfig({
   jsPlugins: [
     "./tools/oxlint-plugins/style-rules.js",
     "./tools/oxlint-plugins/arch-rules.js",
-    "./tools/oxlint-plugins/start-rules.js",
     { name: "effect", specifier: "oxlint-plugin-effect/plugin" },
-    { name: "query", specifier: "@tanstack/eslint-plugin-query" },
     { name: "react-doctor", specifier: "oxlint-plugin-react-doctor" },
     { name: "tailwindcss", specifier: "oxlint-tailwindcss" },
     { name: "shadcn", specifier: "@shadcn/lint" },
@@ -182,18 +172,7 @@ export default defineConfig({
     "@typescript-eslint/no-deprecated": "error",
     "@typescript-eslint/no-confusing-void-expression": "error",
     "@typescript-eslint/no-mixed-enums": "error",
-    "@typescript-eslint/only-throw-error": [
-      "error",
-      {
-        allow: [
-          {
-            from: "package",
-            package: "@tanstack/router-core",
-            name: "Redirect",
-          },
-        ],
-      },
-    ],
+    "@typescript-eslint/only-throw-error": "error",
     "@typescript-eslint/prefer-promise-reject-errors": "error",
     "@typescript-eslint/prefer-nullish-coalescing": "error",
     "@typescript-eslint/promise-function-async": "error",
@@ -202,18 +181,11 @@ export default defineConfig({
     "@typescript-eslint/strict-void-return": "error",
     "unicorn/throw-new-error": "error",
     "import/no-cycle": "error",
-    // A stylesheet, a matcher registration and the marker
-    // `arch-rules/server-only-marker` asks for are all read for what loading
-    // them does, so they are the three specifiers with nothing to bind.
+    // A stylesheet and a matcher registration are both read for what loading
+    // them does, so they are the two specifiers with nothing to bind.
     "import/no-unassigned-import": [
       "error",
-      {
-        allow: [
-          "**/*.css",
-          "@tanstack/react-start/server-only",
-          "@testing-library/jest-dom/vitest",
-        ],
-      },
+      { allow: ["**/*.css", "@testing-library/jest-dom/vitest"] },
     ],
     "react/jsx-no-constructed-context-values": "error",
     "vitest/no-conditional-in-test": "error",
@@ -235,7 +207,6 @@ export default defineConfig({
     "shadcn/no-restyle": ["error", { allow: ["layout"] }],
     "shadcn/no-inline-styles": "error",
     "shadcn/require-static-classes": "error",
-    "arch-rules/server-only-marker": "error",
     "arch-rules/layer-boundaries": "error",
     "arch-rules/no-size-props": "error",
     "react/no-multi-comp": "error",
@@ -247,7 +218,6 @@ export default defineConfig({
     // `arch-rules/no-app-module-mock` limits mocking instead, to modules
     // outside the app.
     "anti-slop/no-module-mocking": "off",
-    "start-rules/no-rewritten-factory-in-handler": "error",
   },
   env: {
     builtin: true,
@@ -313,16 +283,19 @@ export default defineConfig({
       },
     },
     {
-      files: [
-        "src/test/setup.ts",
-        "src/routes/_authed/profile/-components/render.tsx",
-      ],
+      files: ["src/test/setup.ts", "src/pages/profile/_components/render.tsx"],
       rules: {
         // vitest.config.mts sets no `globals`, so the import is what defines
         // `vi` and `onTestFinished` in these two.
         "vitest/no-importing-vitest-globals": "off",
         "vitest/require-top-level-describe": "off",
       },
+    },
+    {
+      // Void reads a directory's page from `index.tsx` and its loader and
+      // actions from `index.server.ts`.
+      files: ["src/pages/**/index.tsx", "src/pages/**/index.server.ts"],
+      rules: { "rules/no-index-filename": "off" },
     },
     {
       files: ["**/*.d.ts"],
@@ -346,21 +319,6 @@ export default defineConfig({
         "@typescript-eslint/no-unsafe-return": "off",
         "@typescript-eslint/strict-boolean-expressions": "off",
         "@typescript-eslint/unbound-method": "off",
-      },
-    },
-    {
-      // TanStack Query's own rules, scoped to the layers that hold React and
-      // the query options: `scripts/` and `tools/` reach neither.
-      files: ["src/**"],
-      rules: {
-        "query/exhaustive-deps": "error",
-        "query/infinite-query-property-order": "error",
-        "query/mutation-property-order": "error",
-        "query/no-rest-destructuring": "error",
-        "query/no-unstable-deps": "error",
-        "query/no-void-query-fn": "error",
-        "query/prefer-query-options": "error",
-        "query/stable-query-client": "error",
       },
     },
     {
@@ -484,7 +442,7 @@ export default defineConfig({
       // The one dynamic import here loads react-grab in dev only, so binding
       // it to a name would keep the dev tool reachable from the production
       // bundle's module graph.
-      files: ["src/routes/__root.tsx"],
+      files: ["src/pages/_components/root-layout.tsx"],
       rules: { "effect/noDynamicImports": "off" },
     },
     {
@@ -557,7 +515,7 @@ export default defineConfig({
       rules: { "rules/prefer-non-unknown-decode": "off" },
     },
     {
-      files: ["src/routes/index/-components/code-block.tsx"],
+      files: ["src/pages/(home)/_components/code-block.tsx"],
       rules: {
         "jsx-a11y/no-noninteractive-tabindex": ["error", { tags: ["section"] }],
       },

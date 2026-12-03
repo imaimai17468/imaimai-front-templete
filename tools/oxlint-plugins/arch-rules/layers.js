@@ -1,15 +1,19 @@
 // A file's layer is the innermost role directory on its path, so one entry
-// reaches `src/shared/gateway/user/read.ts` and `src/routes/login/-gateway/read.ts`
-// alike. The `-` spellings are the same directories inside `src/routes/`, where
-// the prefix keeps the route generator from reading them as URL segments.
+// reaches `src/shared/gateway/user/read.ts` and `src/pages/login/_gateway/read.ts`
+// alike. The `_` spellings are the same directories inside `src/pages/`, where
+// the prefix keeps Void from reading them as pages.
 const ROLE_BY_SEGMENT = new Map([
-  ["-components", "component"],
-  ["-entities", "entity"],
-  ["-gateway", "gateway"],
+  ["_components", "component"],
+  ["_entities", "entity"],
+  ["_gateway", "gateway"],
   ["components", "component"],
   ["entities", "entity"],
   ["gateway", "gateway"],
 ]);
+
+// The directories Void reads by file name: pages, API routes and request
+// middleware.
+const ROUTE_ROOTS = ["src/pages", "src/routes", "src/middleware"];
 
 const roleOf = (segments) =>
   ROLE_BY_SEGMENT.get(
@@ -31,9 +35,19 @@ export const layerOf = (srcPath) => {
   if (srcPath.startsWith("src/lib/")) {
     return "adapter";
   }
+  // A page module Void ships to the browser, where its `.server` companion
+  // (`index.server.ts`, or `.tsx` and the other extensions Void reads) runs on
+  // the server alone.
+  if (srcPath.startsWith("src/pages/") && !srcPath.includes(".server.")) {
+    return "page";
+  }
   // The directory itself, because an import target can name it without a
-  // trailing segment (`@/routes`) and that target sits in the layer too.
-  if (srcPath === "src/routes" || srcPath.startsWith("src/routes/")) {
+  // trailing segment (`@/pages`) and that target sits in the layer too.
+  if (
+    ROUTE_ROOTS.some(
+      (root) => srcPath === root || srcPath.startsWith(`${root}/`)
+    )
+  ) {
     return "route";
   }
   return null;

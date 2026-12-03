@@ -1,5 +1,4 @@
-import "@tanstack/react-start/server-only";
-import { userTable } from "@schema";
+import { userTable } from "@auth-schema";
 import {
   Context,
   DateTime,

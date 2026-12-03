@@ -63,7 +63,7 @@ const arrow = { type: "ArrowFunctionExpression" };
 describe("route-imports-its-component", () => {
   it("should report when a route file declares the component it draws", () => {
     // Arrange
-    const context = makeLayerContext("/repo/src/routes/index/route.tsx");
+    const context = makeLayerContext("/repo/src/pages/index/route.tsx");
     const visitors = rule.create(context);
 
     // Act
@@ -75,7 +75,7 @@ describe("route-imports-its-component", () => {
 
   it("should name the component and its destination on the declaring statement when it reports a route file", () => {
     // Arrange
-    const context = makeLayerContext("/repo/src/routes/index/route.tsx");
+    const context = makeLayerContext("/repo/src/pages/index/route.tsx");
     const visitors = rule.create(context);
     const statement = arrowDeclaration("HomeComponent");
 
@@ -87,7 +87,7 @@ describe("route-imports-its-component", () => {
       [
         {
           message:
-            "A route file declares 'Route' and imports what it draws. Move 'HomeComponent' to a '-components/' directory beside this file and import it.",
+            "A page file re-exports the component it draws. Move 'HomeComponent' to a '_components/' directory beside this file and export it from there.",
           node: statement,
         },
       ],
@@ -96,7 +96,7 @@ describe("route-imports-its-component", () => {
 
   it("should report when the root route file declares its layout", () => {
     // Arrange
-    const context = makeLayerContext("/repo/src/routes/__root.tsx");
+    const context = makeLayerContext("/repo/src/pages/__root.tsx");
     const visitors = rule.create(context);
 
     // Act
@@ -108,7 +108,7 @@ describe("route-imports-its-component", () => {
 
   it("should not report when a route file declares Route alone", () => {
     // Arrange
-    const context = makeLayerContext("/repo/src/routes/index/route.tsx");
+    const context = makeLayerContext("/repo/src/pages/index/route.tsx");
     const visitors = rule.create(context);
 
     // Act
@@ -131,7 +131,7 @@ describe("route-imports-its-component", () => {
   it("should not report when the component sits in the route's private directory", () => {
     // Arrange
     const context = makeLayerContext(
-      "/repo/src/routes/index/-components/home-page.tsx"
+      "/repo/src/pages/index/_components/home-page.tsx"
     );
     const visitors = rule.create(context);
 
@@ -144,7 +144,7 @@ describe("route-imports-its-component", () => {
 
   it("should not report when a route file is a test", () => {
     // Arrange
-    const context = makeLayerContext("/repo/src/routes/api/-avatars.test.ts");
+    const context = makeLayerContext("/repo/src/pages/api/-avatars.test.ts");
     const visitors = rule.create(context);
 
     // Act
@@ -301,7 +301,7 @@ describe("route-imports-its-component", () => {
       statement: { type: "ClassDeclaration" },
     },
   ])("$name", ({ reports, statement }) => {
-    const context = makeLayerContext("/repo/src/routes/index/route.tsx");
+    const context = makeLayerContext("/repo/src/pages/index/route.tsx");
 
     rule.create(context).Program?.(moduleBody(statement));
 

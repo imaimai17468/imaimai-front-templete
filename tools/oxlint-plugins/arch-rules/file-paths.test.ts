@@ -4,10 +4,10 @@ import { isTestStem, srcPathOf, stripSourceExtension } from "./file-paths.js";
 describe(srcPathOf, () => {
   it("should return the path from src down when the file sits under src", () => {
     // Act
-    const srcPath = srcPathOf({ filename: "/repo/src/routes/login/route.tsx" });
+    const srcPath = srcPathOf({ filename: "/repo/src/pages/login/route.tsx" });
 
     // Assert
-    expect(srcPath).toBe("src/routes/login/route.tsx");
+    expect(srcPath).toBe("src/pages/login/route.tsx");
   });
 
   it("should return null when the file sits outside src", () => {
@@ -23,7 +23,7 @@ describe(srcPathOf, () => {
 
 describe(stripSourceExtension, () => {
   it.each([
-    ["src/routes/login/route.tsx", "src/routes/login/route"],
+    ["src/pages/login/route.tsx", "src/pages/login/route"],
     ["src/lib/env.ts", "src/lib/env"],
     ["src/shared/ui/button.jsx", "src/shared/ui/button"],
     ["tools/oxlint-plugins/arch-rules.js", "tools/oxlint-plugins/arch-rules"],
@@ -37,10 +37,10 @@ describe(stripSourceExtension, () => {
 
   it("should leave a path unchanged when it does not end in a source extension", () => {
     // Act
-    const stripped = stripSourceExtension("src/routes/api/messages.json");
+    const stripped = stripSourceExtension("src/pages/api/messages.json");
 
     // Assert
-    expect(stripped).toBe("src/routes/api/messages.json");
+    expect(stripped).toBe("src/pages/api/messages.json");
   });
 });
 

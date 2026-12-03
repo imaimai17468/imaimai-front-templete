@@ -19,10 +19,10 @@ const importNode = (specifier: ImportSource, importedNames: string[] = []) => ({
 });
 
 describe("layer-boundaries", () => {
-  it("should not report when a route imports a gateway via alias", () => {
+  it("should not report when a page's server file imports a gateway via alias", () => {
     // Arrange
     const context = makeLayerContext(
-      "/repo/src/routes/_authed/profile/route.tsx"
+      "/repo/src/pages/account/profile/index.server.ts"
     );
     const visitors = rule.create(context);
 
@@ -35,7 +35,7 @@ describe("layer-boundaries", () => {
 
   it("should report when a route imports a module inside the session directory", () => {
     // Arrange
-    const context = makeLayerContext("/repo/src/routes/login/route.tsx");
+    const context = makeLayerContext("/repo/src/pages/login/index.tsx");
     const visitors = rule.create(context);
 
     // Act
@@ -47,7 +47,7 @@ describe("layer-boundaries", () => {
 
   it.each([
     "/repo/src/shared/components/header/header.tsx",
-    "/repo/src/routes/login/-components/sign-in-button.tsx",
+    "/repo/src/pages/login/_components/sign-in-button.tsx",
     "/repo/src/shared/ui/button.tsx",
   ])(
     "should report when the component at %s imports the database client",
@@ -81,7 +81,7 @@ describe("layer-boundaries", () => {
   it("should not report when a component imports an entity", () => {
     // Arrange
     const context = makeLayerContext(
-      "/repo/src/routes/_authed/profile/-components/profile-page.tsx"
+      "/repo/src/pages/account/profile/_components/profile-page.tsx"
     );
     const visitors = rule.create(context);
 
@@ -96,7 +96,7 @@ describe("layer-boundaries", () => {
     "should allow the auth adapter %s when a route imports it",
     (specifier) => {
       // Arrange
-      const context = makeLayerContext("/repo/src/routes/login/route.tsx");
+      const context = makeLayerContext("/repo/src/pages/login/index.tsx");
       const visitors = rule.create(context);
 
       // Act
@@ -111,10 +111,10 @@ describe("layer-boundaries", () => {
     "@/lib/auth/session",
     "void/storage",
     "cloudflare:workers",
-    "@tanstack/react-start/server",
+    "void/auth",
   ])("should report when a route dynamically imports %s", (specifier) => {
     // Arrange
-    const context = makeLayerContext("/repo/src/routes/api/avatars.ts");
+    const context = makeLayerContext("/repo/src/pages/api/avatars.ts");
     const visitors = rule.create(context);
 
     // Act
@@ -126,14 +126,14 @@ describe("layer-boundaries", () => {
 
   it.each([
     "/repo/src/shared/gateway/user/read.fn.ts",
-    "/repo/src/routes/login/-gateway/read.ts",
+    "/repo/src/pages/login/_gateway/read.ts",
   ])("should report when the gateway at %s imports a route", (filename) => {
     // Arrange
     const context = makeLayerContext(filename);
     const visitors = rule.create(context);
 
     // Act
-    visitors.ImportDeclaration?.(importNode("@/routes/login/route"));
+    visitors.ImportDeclaration?.(importNode("@/pages/login/route"));
 
     // Assert
     expect(context.report).toHaveBeenCalledOnce();
@@ -215,7 +215,7 @@ describe("layer-boundaries", () => {
 
   it.each([
     "/repo/src/shared/entities/user/index.ts",
-    "/repo/src/routes/login/-entities/plan.ts",
+    "/repo/src/pages/login/_entities/plan.ts",
   ])("should report when the entity at %s imports a gateway", (filename) => {
     // Arrange
     const context = makeLayerContext(filename);
@@ -264,7 +264,7 @@ describe("layer-boundaries", () => {
     expect(context.report).toHaveBeenCalledOnce();
   });
 
-  it.each(["void/storage", "void/env", "@schema"])(
+  it.each(["void/storage", "void/env", "@auth-schema"])(
     "should report when an entity imports %s",
     (specifier) => {
       // Arrange
@@ -308,7 +308,7 @@ describe("layer-boundaries", () => {
   });
 
   it.each([
-    "@/routes/login/route",
+    "@/pages/login/route",
     "@/shared/gateway/user",
     "@/shared/ui/button",
   ])("should report when an adapter imports %s", (specifier) => {
@@ -364,7 +364,7 @@ describe("layer-boundaries", () => {
 
   it("should report when a route imports the session adapter via relative path", () => {
     // Arrange
-    const context = makeLayerContext("/repo/src/routes/login/route.tsx");
+    const context = makeLayerContext("/repo/src/pages/login/index.tsx");
     const visitors = rule.create(context);
 
     // Act
@@ -376,7 +376,7 @@ describe("layer-boundaries", () => {
 
   it("should report when a route imports a banned specifier carrying the coverage suffix", () => {
     // Arrange
-    const context = makeLayerContext("/repo/src/routes/api/avatars.ts");
+    const context = makeLayerContext("/repo/src/pages/api/avatars.ts");
     const visitors = rule.create(context);
 
     // Act
@@ -388,7 +388,7 @@ describe("layer-boundaries", () => {
 
   it("should not report when a route imports a module whose trailing segment is not a coverage suffix", () => {
     // Arrange
-    const context = makeLayerContext("/repo/src/routes/api/avatars.ts");
+    const context = makeLayerContext("/repo/src/pages/api/avatars.ts");
     const visitors = rule.create(context);
 
     // Act
@@ -400,7 +400,7 @@ describe("layer-boundaries", () => {
 
   it("should not report when a route imports a module under a directory whose name ends in the coverage suffix", () => {
     // Arrange
-    const context = makeLayerContext("/repo/src/routes/api/avatars.ts");
+    const context = makeLayerContext("/repo/src/pages/api/avatars.ts");
     const visitors = rule.create(context);
 
     // Act
@@ -412,7 +412,7 @@ describe("layer-boundaries", () => {
 
   it("should report when a route imports a banned relative specifier carrying the coverage suffix", () => {
     // Arrange
-    const context = makeLayerContext("/repo/src/routes/login/route.tsx");
+    const context = makeLayerContext("/repo/src/pages/login/index.tsx");
     const visitors = rule.create(context);
 
     // Act
@@ -424,12 +424,12 @@ describe("layer-boundaries", () => {
 
   it("should report when a route imports another route's private directory", () => {
     // Arrange
-    const context = makeLayerContext("/repo/src/routes/login/route.tsx");
+    const context = makeLayerContext("/repo/src/pages/login/index.tsx");
     const visitors = rule.create(context);
 
     // Act
     visitors.ImportDeclaration?.(
-      importNode("@/routes/index/-components/code-block/code-block")
+      importNode("@/pages/index/_components/code-block/code-block")
     );
 
     // Assert
@@ -438,12 +438,12 @@ describe("layer-boundaries", () => {
 
   it("should report when a layout route imports a nested route's private directory", () => {
     // Arrange
-    const context = makeLayerContext("/repo/src/routes/_authed/route.tsx");
+    const context = makeLayerContext("/repo/src/pages/account/layout.tsx");
     const visitors = rule.create(context);
 
     // Act
     visitors.ImportDeclaration?.(
-      importNode("@/routes/_authed/profile/-components/profile-page")
+      importNode("@/pages/account/profile/_components/profile-page")
     );
 
     // Assert
@@ -459,7 +459,7 @@ describe("layer-boundaries", () => {
 
     // Act
     visitors.ImportDeclaration?.(
-      importNode("@/routes/login/-components/sign-in-button")
+      importNode("@/pages/login/_components/sign-in-button")
     );
 
     // Assert
@@ -468,11 +468,11 @@ describe("layer-boundaries", () => {
 
   it("should not report when a route imports its own private directory", () => {
     // Arrange
-    const context = makeLayerContext("/repo/src/routes/login/route.tsx");
+    const context = makeLayerContext("/repo/src/pages/login/index.tsx");
     const visitors = rule.create(context);
 
     // Act
-    visitors.ImportDeclaration?.(importNode("./-components/sign-in-button"));
+    visitors.ImportDeclaration?.(importNode("./_components/sign-in-button"));
 
     // Assert
     expect(context.report).not.toHaveBeenCalled();
@@ -480,11 +480,11 @@ describe("layer-boundaries", () => {
 
   it("should not report when the root route imports the private directory beside it", () => {
     // Arrange
-    const context = makeLayerContext("/repo/src/routes/__root.tsx");
+    const context = makeLayerContext("/repo/src/pages/layout.tsx");
     const visitors = rule.create(context);
 
     // Act
-    visitors.ImportDeclaration?.(importNode("./-components/root-layout"));
+    visitors.ImportDeclaration?.(importNode("./_components/root-layout"));
 
     // Assert
     expect(context.report).not.toHaveBeenCalled();
@@ -492,11 +492,11 @@ describe("layer-boundaries", () => {
 
   it("should report when a nested route imports the root route's private directory", () => {
     // Arrange
-    const context = makeLayerContext("/repo/src/routes/login/route.tsx");
+    const context = makeLayerContext("/repo/src/pages/login/index.tsx");
     const visitors = rule.create(context);
 
     // Act
-    visitors.ImportDeclaration?.(importNode("@/routes/-components/not-found"));
+    visitors.ImportDeclaration?.(importNode("@/pages/_components/not-found"));
 
     // Assert
     expect(context.report).toHaveBeenCalledOnce();
@@ -504,22 +504,22 @@ describe("layer-boundaries", () => {
 
   it("should name the root route's own level when it reports a reach into it", () => {
     // Arrange
-    const context = makeLayerContext("/repo/src/routes/login/route.tsx");
+    const context = makeLayerContext("/repo/src/pages/login/index.tsx");
     const visitors = rule.create(context);
 
     // Act
-    visitors.ImportDeclaration?.(importNode("@/routes/-components/not-found"));
+    visitors.ImportDeclaration?.(importNode("@/pages/_components/not-found"));
 
     // Assert
     expect(context.report.mock.calls[0]?.[0].message).toBe(
-      "A `-` directory is private to the route files directly in `src/routes/`. A second route reaching this module makes it shared, so move it to `src/shared/`."
+      "A `_` directory is private to the route files directly in `src/pages/`. A second route reaching this module makes it shared, so move it to `src/shared/`."
     );
   });
 
   it("should not report when a module in the root route's private directory imports its sibling", () => {
     // Arrange
     const context = makeLayerContext(
-      "/repo/src/routes/-components/root-layout.tsx"
+      "/repo/src/pages/_components/root-layout.tsx"
     );
     const visitors = rule.create(context);
 
@@ -533,7 +533,7 @@ describe("layer-boundaries", () => {
   it("should not report when a module inside a private directory imports its sibling", () => {
     // Arrange
     const context = makeLayerContext(
-      "/repo/src/routes/_authed/profile/-components/profile-form/profile-form.tsx"
+      "/repo/src/pages/account/profile/_components/profile-form/profile-form.tsx"
     );
     const visitors = rule.create(context);
 
@@ -544,25 +544,25 @@ describe("layer-boundaries", () => {
     expect(context.report).not.toHaveBeenCalled();
   });
 
-  it("should not report when a route imports a dash-prefixed file beside it", () => {
+  it("should not report when a route imports an underscore-prefixed file beside it", () => {
     // Arrange
-    const context = makeLayerContext("/repo/src/routes/api/avatars.ts");
+    const context = makeLayerContext("/repo/src/pages/api/avatars.ts");
     const visitors = rule.create(context);
 
     // Act
-    visitors.ImportDeclaration?.(importNode("./-avatars.test"));
+    visitors.ImportDeclaration?.(importNode("./_avatars"));
 
     // Assert
     expect(context.report).not.toHaveBeenCalled();
   });
 
-  it("should not report when a route imports a dash-prefixed file of another route", () => {
+  it("should not report when a route imports an underscore-prefixed file of another route", () => {
     // Arrange
-    const context = makeLayerContext("/repo/src/routes/login/route.tsx");
+    const context = makeLayerContext("/repo/src/pages/login/index.tsx");
     const visitors = rule.create(context);
 
     // Act
-    visitors.ImportDeclaration?.(importNode("@/routes/api/-avatar-limits"));
+    visitors.ImportDeclaration?.(importNode("@/pages/api/_avatar-limits"));
 
     // Assert
     expect(context.report).not.toHaveBeenCalled();
@@ -571,13 +571,13 @@ describe("layer-boundaries", () => {
   it("should not report when a nested route imports its parent route's private directory", () => {
     // Arrange
     const context = makeLayerContext(
-      "/repo/src/routes/_authed/profile/settings/route.tsx"
+      "/repo/src/pages/account/profile/settings/index.tsx"
     );
     const visitors = rule.create(context);
 
     // Act
     visitors.ImportDeclaration?.(
-      importNode("@/routes/_authed/profile/-components/profile-page")
+      importNode("@/pages/account/profile/_components/profile-page")
     );
 
     // Assert
@@ -586,7 +586,7 @@ describe("layer-boundaries", () => {
 
   it("should not report when a route imports a sibling route via relative path", () => {
     // Arrange
-    const context = makeLayerContext("/repo/src/routes/login/route.tsx");
+    const context = makeLayerContext("/repo/src/pages/login/index.tsx");
     const visitors = rule.create(context);
 
     // Act
@@ -598,7 +598,7 @@ describe("layer-boundaries", () => {
 
   it("should not report when a relative path escapes the src directory", () => {
     // Arrange
-    const context = makeLayerContext("/repo/src/routes/login/route.tsx");
+    const context = makeLayerContext("/repo/src/pages/login/index.tsx");
     const visitors = rule.create(context);
 
     // Act
@@ -610,7 +610,7 @@ describe("layer-boundaries", () => {
 
   it("should not report when importing a bare package specifier", () => {
     // Arrange
-    const context = makeLayerContext("/repo/src/routes/login/route.tsx");
+    const context = makeLayerContext("/repo/src/pages/login/index.tsx");
     const visitors = rule.create(context);
 
     // Act
@@ -657,7 +657,7 @@ describe("layer-boundaries", () => {
 
   it("should report when a banned module is re-exported via export-from", () => {
     // Arrange
-    const context = makeLayerContext("/repo/src/routes/login/route.tsx");
+    const context = makeLayerContext("/repo/src/pages/login/index.tsx");
     const visitors = rule.create(context);
 
     // Act
@@ -669,7 +669,7 @@ describe("layer-boundaries", () => {
 
   it("should report when a banned module is re-exported via export-all", () => {
     // Arrange
-    const context = makeLayerContext("/repo/src/routes/login/route.tsx");
+    const context = makeLayerContext("/repo/src/pages/login/index.tsx");
     const visitors = rule.create(context);
 
     // Act
@@ -681,7 +681,7 @@ describe("layer-boundaries", () => {
 
   it("should not report when an export declaration has no source", () => {
     // Arrange
-    const context = makeLayerContext("/repo/src/routes/login/route.tsx");
+    const context = makeLayerContext("/repo/src/pages/login/index.tsx");
     const visitors = rule.create(context);
 
     // Act
@@ -693,7 +693,7 @@ describe("layer-boundaries", () => {
 
   it("should not report when the import source value is not a string", () => {
     // Arrange
-    const context = makeLayerContext("/repo/src/routes/login/route.tsx");
+    const context = makeLayerContext("/repo/src/pages/login/index.tsx");
     const visitors = rule.create(context);
 
     // Act
@@ -703,7 +703,7 @@ describe("layer-boundaries", () => {
     expect(context.report).not.toHaveBeenCalled();
   });
 
-  const ROUTE = "/repo/src/routes/api/avatars.ts";
+  const ROUTE = "/repo/src/pages/api/avatars.ts";
   const COMPONENT = "/repo/src/shared/components/header/header.tsx";
   const ADAPTER = "/repo/src/lib/storage/r2.ts";
   const ENTITY = "/repo/src/shared/entities/user/index.ts";
@@ -720,8 +720,8 @@ describe("layer-boundaries", () => {
     { filename: COMPONENT, message: SESSION, specifier: "@/lib/auth/session" },
     { filename: ROUTE, message: PERSISTENCE, specifier: "void/db" },
     { filename: ROUTE, message: PERSISTENCE, specifier: "void/storage" },
-    { filename: ROUTE, message: PERSISTENCE, specifier: "@schema" },
-    { filename: ROUTE, message: PERSISTENCE, specifier: "@schema/users" },
+    { filename: ROUTE, message: PERSISTENCE, specifier: "@auth-schema" },
+    { filename: ROUTE, message: PERSISTENCE, specifier: "@auth-schema/users" },
     {
       filename: ROUTE,
       message:
@@ -738,13 +738,13 @@ describe("layer-boundaries", () => {
       filename: ROUTE,
       message:
         "Routes and components must not resolve request context directly. Delegate to a gateway.",
-      specifier: "@tanstack/react-start/server",
+      specifier: "void/auth",
     },
     {
       filename: ADAPTER,
       message:
         "Adapters must not import routes. src/lib is read by the layers above it.",
-      specifier: "@/routes/login/route",
+      specifier: "@/pages/login/route",
     },
     {
       filename: ADAPTER,
@@ -762,7 +762,7 @@ describe("layer-boundaries", () => {
       filename: ENTITY,
       message:
         "Entities import nothing from the layers above. Routes are above entities.",
-      specifier: "@/routes/login/route",
+      specifier: "@/pages/login/route",
     },
     {
       filename: ENTITY,
@@ -785,7 +785,7 @@ describe("layer-boundaries", () => {
     {
       filename: GATEWAY,
       message: "Gateways must not import routes. Imports flow downward only.",
-      specifier: "@/routes/login/route",
+      specifier: "@/pages/login/route",
     },
     {
       filename: GATEWAY,
@@ -793,10 +793,10 @@ describe("layer-boundaries", () => {
       specifier: "@/shared/ui/button",
     },
     {
-      filename: "/repo/src/routes/login/route.tsx",
+      filename: "/repo/src/pages/login/index.tsx",
       message:
-        "A `-` directory is private to `src/routes/index/`. A second route reaching this module makes it shared, so move it to `src/shared/`.",
-      specifier: "@/routes/index/-components/code-block/code-block",
+        "A `_` directory is private to `src/pages/index/`. A second route reaching this module makes it shared, so move it to `src/shared/`.",
+      specifier: "@/pages/index/_components/code-block/code-block",
     },
   ])(
     "should report on the import the reason its ban gives when $filename imports $specifier",
@@ -813,4 +813,166 @@ describe("layer-boundaries", () => {
       expect(context.report).toHaveBeenCalledExactlyOnceWith({ message, node });
     }
   );
+
+  it.each([
+    ["a middleware file", "/repo/src/middleware/02.current-user.ts"],
+    ["an API route", "/repo/src/routes/api/avatars.ts"],
+  ])(
+    "should report persistence reached directly when %s imports it",
+    (_label, filename) => {
+      // Arrange
+      const context = makeLayerContext(filename);
+      const visitors = rule.create(context);
+
+      // Act
+      visitors.ImportDeclaration?.(importNode("void/db"));
+
+      // Assert
+      expect(context.report).toHaveBeenCalledOnce();
+    }
+  );
+
+  it.each([
+    ["a page", "/repo/src/pages/profile/index.tsx"],
+    [
+      "a page component",
+      "/repo/src/pages/profile/_components/profile-page.tsx",
+    ],
+    ["a shared component", "/repo/src/shared/components/header/header.tsx"],
+  ])(
+    "should report a gateway value import when %s, which runs in the browser, makes one",
+    (_label, filename) => {
+      // Arrange
+      const context = makeLayerContext(filename);
+      const visitors = rule.create(context);
+
+      // Act
+      visitors.ImportDeclaration?.(importNode("@/shared/gateway/user/read"));
+
+      // Assert
+      expect(context.report).toHaveBeenCalledOnce();
+    }
+  );
+
+  it("should not report when a page imports a gateway's types alone", () => {
+    // Arrange
+    const context = makeLayerContext("/repo/src/pages/profile/index.tsx");
+    const visitors = rule.create(context);
+
+    // Act
+    visitors.ImportDeclaration?.({
+      ...importNode("@/shared/gateway/user/read"),
+      importKind: "type",
+    });
+
+    // Assert
+    expect(context.report).not.toHaveBeenCalled();
+  });
+
+  it("should not report when a page re-exports a gateway's types alone", () => {
+    // Arrange
+    const context = makeLayerContext("/repo/src/pages/profile/index.tsx");
+    const visitors = rule.create(context);
+
+    // Act
+    visitors.ExportNamedDeclaration?.({
+      ...importNode("@/shared/gateway/user/read"),
+      exportKind: "type",
+    });
+
+    // Assert
+    expect(context.report).not.toHaveBeenCalled();
+  });
+
+  it("should tell a page why a gateway is out of its reach when it imports one", () => {
+    // Arrange
+    const context = makeLayerContext("/repo/src/pages/profile/index.tsx");
+    const visitors = rule.create(context);
+
+    // Act
+    visitors.ImportDeclaration?.(importNode("@/shared/gateway/user/read"));
+
+    // Assert
+    expect(context.report).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message:
+          "This module runs in the browser and a gateway runs only on the server. Reach it from the page's index.server.ts loader or action.",
+      })
+    );
+  });
+
+  it("should report when a page resolves the session itself", () => {
+    // Arrange
+    const context = makeLayerContext("/repo/src/pages/profile/index.tsx");
+    const visitors = rule.create(context);
+
+    // Act
+    visitors.ImportDeclaration?.(
+      importNode("@/lib/auth/session/current-session")
+    );
+
+    // Assert
+    expect(context.report).toHaveBeenCalledOnce();
+  });
+
+  it("should report when a gateway imports a route's types", () => {
+    // Arrange
+    const context = makeLayerContext("/repo/src/shared/gateway/user/read.ts");
+    const visitors = rule.create(context);
+
+    // Act
+    visitors.ImportDeclaration?.({
+      ...importNode("@/pages/profile/index.server"),
+      importKind: "type",
+    });
+
+    // Assert
+    expect(context.report).toHaveBeenCalledOnce();
+  });
+
+  it("should report when a page's entities import an adapter", () => {
+    // Arrange
+    const context = makeLayerContext(
+      "/repo/src/pages/login/_entities/login-search.ts"
+    );
+    const visitors = rule.create(context);
+
+    // Act
+    visitors.ImportDeclaration?.(importNode("@/lib/utils"));
+
+    // Assert
+    expect(context.report).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["index.server.ts", "/repo/src/pages/profile/index.server.ts"],
+    ["a JSX companion", "/repo/src/pages/profile/index.server.tsx"],
+  ])(
+    "should report persistence reached directly when %s imports it",
+    (_label, filename) => {
+      // Arrange
+      const context = makeLayerContext(filename);
+      const visitors = rule.create(context);
+
+      // Act
+      visitors.ImportDeclaration?.(importNode("void/db"));
+
+      // Assert
+      expect(context.report).toHaveBeenCalledOnce();
+    }
+  );
+
+  it("should report when a page's server file resolves the session itself", () => {
+    // Arrange
+    const context = makeLayerContext("/repo/src/pages/profile/index.server.ts");
+    const visitors = rule.create(context);
+
+    // Act
+    visitors.ImportDeclaration?.(
+      importNode("@/lib/auth/session/current-session")
+    );
+
+    // Assert
+    expect(context.report).toHaveBeenCalledOnce();
+  });
 });

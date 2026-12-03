@@ -1,16 +1,12 @@
-import "@tanstack/react-start/server-only";
-import { getRequest } from "@tanstack/react-start/server";
 import { Context, Effect, Layer, Option } from "effect";
-import { getAuth } from "../better-auth.ts";
+import { getSession } from "void/auth";
 import type { Caller } from "./caller.ts";
 import { pickCaller, pickUser } from "./caller.ts";
 
-const readCaller = (): Promise<Option.Option<Caller>> =>
-  getAuth()
-    .api.getSession({ headers: getRequest().headers })
-    .then((session) =>
-      Option.fromNullishOr(session).pipe(pickUser, pickCaller)
-    );
+// Void's auth middleware has already read the request's session cookie, and
+// `getSession` answers what it read for the request being handled.
+const readCaller = (): Option.Option<Caller> =>
+  Option.fromNullishOr(getSession()).pipe(pickUser, pickCaller);
 
 /**
  * The caller's session, as a service.
@@ -25,6 +21,6 @@ export class CurrentSession extends Context.Service<
 >()("my-app/lib/auth/session/current-session/CurrentSession") {
   static readonly layer = Layer.succeed(
     CurrentSession,
-    CurrentSession.of({ read: Effect.promise(readCaller) })
+    CurrentSession.of({ read: Effect.sync(readCaller) })
   );
 }

@@ -1,7 +1,5 @@
 import tailwindcss from "@tailwindcss/vite";
-import { devtools } from "@tanstack/devtools-vite";
-import { tanstackStart } from "@tanstack/react-start/plugin/vite";
-import react from "@vitejs/plugin-react";
+import { voidReact } from "@void/react/plugin";
 import { defineConfig } from "vite-plus";
 import { voidPlugin } from "void";
 import lint from "./oxlint.project.ts";
@@ -30,11 +28,10 @@ export default defineConfig({
       ".output",
       "dist",
       "build",
-      "src/routeTree.gen.ts",
       ".void",
       ".cloudflare",
       // `void db generate` writes these, and rewrites them on the next run.
-      "db/migrations",
+      "src/db/migrations",
       // The web-security-audit skill keeps its JSON schema and validators in
       // their own formatting rather than this project's.
       ".claude/skills/web-security-audit",
@@ -68,12 +65,10 @@ export default defineConfig({
     },
   },
   plugins: [
-    devtools(),
     voidPlugin(
       SMOKE_STATE_DIR === undefined ? {} : { persistTo: SMOKE_STATE_DIR }
     ),
-    tanstackStart(),
-    react(),
+    voidReact(),
     tailwindcss(),
   ],
 });

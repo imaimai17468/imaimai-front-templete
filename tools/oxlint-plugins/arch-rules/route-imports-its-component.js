@@ -18,7 +18,7 @@ const wrapperName = (callee) => {
  * Whether this initializer produces a component.
  *
  * `memo(() => …)` and `forwardRef(() => …)` are components, where every other
- * call is not, which is what keeps `Route = createFileRoute(...)(...)` out.
+ * call is not, which is what keeps a value built by a factory call out.
  */
 const isFunctionInit = (init) => {
   if (
@@ -73,17 +73,16 @@ const componentsDeclaredBy = (statement) => {
 };
 
 /**
- * A route file declares `Route` and imports the component it draws.
- *
- * `export const Route = createFileRoute(...)({...})` is a declarator whose
- * init is a `CallExpression`, so `Route` itself is never counted as one.
+ * A page file re-exports the component it draws, as
+ * `export { ProfilePage as default } from "./_components/profile-page.tsx"`,
+ * and declares none of its own.
  */
 const routeImportsItsComponent = {
   create(context) {
     const srcPath = srcPathOf(context);
     if (
       srcPath === null ||
-      layerOf(srcPath) !== "route" ||
+      layerOf(srcPath) !== "page" ||
       isTestStem(stripSourceExtension(srcPath))
     ) {
       return {};
@@ -93,7 +92,7 @@ const routeImportsItsComponent = {
         for (const statement of node.body) {
           for (const name of componentsDeclaredBy(statement)) {
             context.report({
-              message: `A route file declares 'Route' and imports what it draws. Move '${name}' to a '-components/' directory beside this file and import it.`,
+              message: `A page file re-exports the component it draws. Move '${name}' to a '_components/' directory beside this file and export it from there.`,
               node: statement,
             });
           }
