@@ -10,9 +10,9 @@ import {
 } from "effect";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { withRuntimeEnv } from "void/_env";
-import type projectEnv from "../env.ts";
+import type projectEnv from "../../env.ts";
 
-const MIGRATION_FILES = import.meta.glob<string>("../db/migrations/*.sql", {
+const MIGRATION_FILES = import.meta.glob<string>("../../db/migrations/*.sql", {
   eager: true,
   import: "default",
   query: "?raw",
@@ -73,7 +73,7 @@ export class LocalBindings extends Context.Service<
       effect: Effect.Effect<A, E, R>
     ) => Effect.Effect<A, E, R>;
   }
->()("my-app/test/local-bindings/LocalBindings") {
+>()("my-app/shared/testing/local-bindings/LocalBindings") {
   static readonly layer = Layer.effect(
     LocalBindings,
     Effect.gen(function* () {

@@ -5,8 +5,8 @@ import {
   MAX_AVATAR_MEGABYTES,
 } from "@/lib/storage/avatar-validation";
 import type { UserWithEmail } from "@/shared/entities/user/user";
-import { ABSENT_FIELD } from "@/test/absent-field";
-import { validateStandard } from "@/test/standard-schema";
+import { ABSENT_FIELD } from "@/shared/testing/absent-field";
+import { validateStandard } from "@/shared/testing/standard-schema";
 import { AvatarUploadFailed, AvatarWriter } from "./avatar/update.ts";
 import { CurrentUserReader } from "./read.ts";
 import type { CurrentUser } from "./read.ts";

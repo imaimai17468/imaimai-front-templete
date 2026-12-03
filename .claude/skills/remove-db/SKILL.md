@@ -32,7 +32,7 @@ rm -rf src/pages/login src/pages/profile
 rm -f src/routes/api/avatars.ts
 rm -rf src/shared/components/header/auth-navigation src/shared/components/header/user-menu src/shared/components/user-avatar
 rm -rf src/db
-rm -f src/lib/auth/testing/auth-server.ts src/shared/gateway/user/testing/users.ts src/lib/auth/testing/signed-cookie.ts src/test/local-bindings.ts src/test/cloudflare-workers-stub.ts
+rm -f src/lib/auth/testing/auth-server.ts src/shared/gateway/user/testing/users.ts src/lib/auth/testing/signed-cookie.ts src/shared/testing/local-bindings.ts src/test/cloudflare-workers-stub.ts
 rm -f src/lib/service-keys.test.ts
 ```
 
@@ -40,10 +40,10 @@ Four of these reach further than their names suggest:
 
 - `src/shared/gateway/` goes whole, not only `user/`. The modules beside `user/` (`runtime.ts` with `makeRunHandler`, `report-error.ts`, `rejection.ts`, `error-reports.ts`) are reached only from `user/` and from their own tests, and `report-error.ts` recognises Drizzle's `DrizzleQueryError` by its fields, which its test builds from `drizzle-orm/errors`. A fork that adds a server handler later can take them back from git history.
 - `src/env.ts` declares `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` and nothing else. `BETTER_AUTH_SECRET` is Void's to create on deploy (`guide/auth.md`, Behavior), so no other secret declaration is left to edit.
-- `src/test/local-bindings.ts` boots Miniflare with the migrations in `src/db/migrations/`, and `src/test/cloudflare-workers-stub.ts` exists for the `cloudflare:workers` alias step 3 removes from `vitest.config.mts`.
+- `src/shared/testing/local-bindings.ts` boots Miniflare with the migrations in `src/db/migrations/`, and `src/test/cloudflare-workers-stub.ts` exists for the `cloudflare:workers` alias step 3 removes from `vitest.config.mts`.
 - `src/lib/service-keys.test.ts` asserts that the gateway declares a `UserProfiles` service, then checks every service's key. With the gateway gone no module under `src/` declares a service, so its first case fails and the other two check nothing. `ticket-work` step 6 names this file, which step 7 below reconciles.
 
-`.fallowrc.jsonc` lists `src/test/**` as entry points, so `bun run dead-code` never reports a test helper that nothing imports. When these steps were last run, `src/test/absent-field.ts` and `src/test/standard-schema.ts` had no importer left. Every importer of `src/test/defect.ts` now sits under `src/lib/auth/` or `src/shared/gateway/`, so step 1 leaves it with none too. Grep `src/`, `scripts/` and `tools/` for each helper left in `src/test/` other than `setup.ts`, and delete the ones nothing imports.
+`.fallowrc.jsonc` lists `src/test/**` as entry points, so `bun run dead-code` never reports a test helper that nothing imports. When these steps were last run, `src/shared/testing/absent-field.ts` and `src/shared/testing/standard-schema.ts` had no importer left. Every importer of `src/shared/testing/defect.ts` now sits under `src/lib/auth/` or `src/shared/gateway/`, so step 1 leaves it with none too. Grep `src/`, `scripts/` and `tools/` for each helper left in `src/test/` other than `setup.ts`, and delete the ones nothing imports.
 
 ## 2. Fix what read the signed-in user
 
@@ -62,7 +62,7 @@ The residual grep in step 8 misses the header's `user` prop, `void.config.ts`'s 
 - `scripts/mutate/mutation-targets.test.ts`: delete the case naming `src/env.ts` as unmutated. `mutationTargets` reads `coverageExclude`, so the case fails once that entry goes. The other cases there name deleted paths as fixture strings and still pass.
 - `.fallowrc.jsonc`: remove `src/auth.ts` from `entry` and `src/env.ts` from `dynamicallyLoaded`, and the auth config and env schema from the comments above them.
 - `vite.config.ts`: remove `src/db/migrations` and its comment from the formatter's `ignorePatterns`. Keep `voidPlugin()` and its `persistTo`, which `bun run smoke` still uses to keep Void's local state in a directory of its own.
-- `config/oxlint/project.ts`: delete each override whose `files` lists only deleted files, and remove the deleted path from an override that lists it beside a file that stays. When these steps were last run, the first kind named `src/shared/gateway/report-error.ts`, `src/shared/gateway/user/avatar/bucket.ts`, `src/shared/gateway/runtime.ts`, `src/lib/auth/sign-in/dev.ts` and `src/shared/gateway/error-reports.ts`, and the second kind was `src/pages/profile/_components/render.tsx` beside `src/test/setup.ts` in the vitest-globals override, and `src/lib/auth/sign-in/dev.ts` in the `max-classes-per-file` override, where `src/test/defect.ts` also goes once that helper is deleted. Where an override's comment counts its files or gives a deleted path as its reason, reword it to match what is left. Keep every glob naming a layer (`src/shared/gateway/**`, `src/shared/entities/**`, `EFFECT_LAYERS`), because it governs the next module the fork puts in that layer.
+- `config/oxlint/project.ts`: delete each override whose `files` lists only deleted files, and remove the deleted path from an override that lists it beside a file that stays. When these steps were last run, the first kind named `src/shared/gateway/report-error.ts`, `src/shared/gateway/user/avatar/bucket.ts`, `src/shared/gateway/runtime.ts`, `src/lib/auth/sign-in/dev.ts` and `src/shared/gateway/error-reports.ts`, and the second kind was `src/pages/profile/_components/render.tsx` beside `src/test/setup.ts` in the vitest-globals override, and `src/lib/auth/sign-in/dev.ts` in the `max-classes-per-file` override, where `src/shared/testing/defect.ts` also goes once that helper is deleted. Where an override's comment counts its files or gives a deleted path as its reason, reword it to match what is left. Keep every glob naming a layer (`src/shared/gateway/**`, `src/shared/entities/**`, `EFFECT_LAYERS`), because it governs the next module the fork puts in that layer.
 - `scripts/check-toolchain-pins.entry.ts` checks that `devDependencies.drizzle-orm` equals the floor of Void's own `drizzle-orm` range, so the type check fails on it once step 5 removes the dependency. Remove that pin, `floorVersionOf`, the Void `package.json` import and `VOID`, then the Void clause in the header comment and in the final `console.log`. `bun run check:pins` prints `toolchain pins agree with vite-plus …` once it runs again.
 
 ## 4. Fix the smoke run
@@ -84,7 +84,7 @@ bun remove better-auth drizzle-orm
 
 Remove the `db:generate`, `db:migrate` and `db:studio` scripts. Keep everything else, `dev`, `deploy`, `generate-void` and `smoke` included, and keep `void`, which is the deployment rather than the database.
 
-Run `bun run generate-void` next, so the type check reads a `.void/` without the auth and D1 types, then `bun run dead-code`, and remove each dependency it reports as unused. When these steps were last run it reported `miniflare`, which only `src/test/local-bindings.ts` imported. Run it again after each removal, because a dependency only a deleted helper used, such as `@standard-schema/spec` after `src/test/standard-schema.ts` goes, may surface next.
+Run `bun run generate-void` next, so the type check reads a `.void/` without the auth and D1 types, then `bun run dead-code`, and remove each dependency it reports as unused. When these steps were last run it reported `miniflare`, which only `src/shared/testing/local-bindings.ts` imported. Run it again after each removal, because a dependency only a deleted helper used, such as `@standard-schema/spec` after `src/shared/testing/standard-schema.ts` goes, may surface next.
 
 ## 6. Local files
 

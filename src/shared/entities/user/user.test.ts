@@ -1,7 +1,7 @@
 import { DateTime, Option, Result, Schema, String } from "effect";
 import { describe, expect, it } from "vite-plus/test";
-import { ABSENT_FIELD } from "@/test/absent-field";
-import { validateStandard } from "@/test/standard-schema";
+import { ABSENT_FIELD } from "@/shared/testing/absent-field";
+import { validateStandard } from "@/shared/testing/standard-schema";
 import {
   displayName,
   UpdateAvatarSchema,

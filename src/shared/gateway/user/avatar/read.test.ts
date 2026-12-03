@@ -3,7 +3,7 @@ import { Effect, Layer, Option, Record } from "effect";
 import { CurrentSession } from "@/lib/auth/session/current-session";
 import { capturedReports } from "@/shared/gateway/error-reports";
 import { defectsToLog } from "@/shared/gateway/runtime";
-import { DriverFailed } from "@/test/defect";
+import { DriverFailed } from "@/shared/testing/defect";
 import { UserPersistenceError } from "../persistence.ts";
 import { AvatarBucket, AvatarObject } from "./bucket.ts";
 import {
