@@ -24,7 +24,7 @@ const ENTITY_LAYERS = ["src/shared/entities/**", "src/pages/**/_entities/**"];
 const ENTITY_TESTS = ENTITY_LAYERS.map((layer) => `${layer}/*.test.ts`);
 
 /** The layers of `src/` that import Effect. */
-export const EFFECT_LAYERS = [
+const EFFECT_LAYERS = [
   "src/shared/gateway/**",
   "src/pages/**/_gateway/**",
   "src/lib/**",
