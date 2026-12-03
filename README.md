@@ -10,7 +10,7 @@ bun run setup   # 依存、git hooks、生成ファイル、.env を用意する
 bun run dev     # http://my-app.localhost:1355 で開く
 ```
 
-`.env` には `scripts/setup/placeholders.dotenv` の仮の値が入ります。実際のサービスにつなぐ前に書き換えてください。`bun run dev` は Worker と D1・R2 をローカルで動かすので、Cloudflare のアカウントは要りません。
+`.env` には `scripts/setup/placeholders.dotenv` にある Google OAuth の仮の値が入ります。Google ログインを試す前に、本物の値に書き換えてください。`BETTER_AUTH_SECRET` は開発中は要りません（Void が開発用の固定値で署名します）。`bun run dev` は Worker と D1・R2 をローカルで動かすので、Cloudflare のアカウントは要りません。
 
 ## よく使うコマンド
 
@@ -63,12 +63,13 @@ src/
 
 ## 技術スタック
 
-- フレームワーク: [Void](https://void.cloud) の Void Pages と `@void/react`（React 19）。データはページの loader が読み、フォームは action へ送る
+- フレームワーク: [Void](https://void.cloud) の Void Pages と `@void/react`（React 19）。データはページの loader が読み、フォームは `useForm` で action へ送る
+- サーバー側の処理: [Effect](https://effect.website) v4（`gateway/` の認可とデータアクセス）
 - 言語: TypeScript 7.1（beta）。型を使う lint と型検査は [tsrs](https://github.com/oxc-project/tsrs) が受け持つ
 - スタイル: Tailwind CSS v4、shadcn/ui
 - 認証: Void が受け持つ Better Auth（Google OAuth。dev ビルドに限り、固定ユーザーでワンクリックログインできる）
-- データベース: Cloudflare D1、Drizzle ORM
+- データベース: Cloudflare D1（`void/db` 経由の Drizzle ORM）
 - ストレージ: Cloudflare R2
 - ホスティング: Cloudflare Workers（[Void](https://void.cloud) でデプロイ）
-- 検査とテスト: Vite+（oxlint・oxfmt）、Vitest
+- 検査とテスト: Vite+（oxlint・oxfmt）、Vitest（ファイルごとにブランチカバレッジ 100%）、Mootant（ミューテーションテスト）、fallow（使われていないコードの検出）、React Doctor
 - パッケージマネージャー: Bun
