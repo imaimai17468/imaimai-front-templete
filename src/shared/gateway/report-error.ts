@@ -1,4 +1,3 @@
-import { DrizzleQueryError } from "drizzle-orm/errors";
 import {
   Array,
   Console,
@@ -38,6 +37,23 @@ const encodeErrorReport = Schema.encodeEffect(ErrorReportSchema);
 // Drizzle's class leaves `name` at the inherited "Error".
 const FAILED_QUERY_NAME = "DrizzleQueryError";
 
+const FAILED_QUERY_PREFIX = "Failed query: ";
+
+/**
+ * Drizzle's `DrizzleQueryError` told by its fields rather than by its class,
+ * because a dev server can load Drizzle's error module twice, and an error
+ * thrown by one copy is no instance of the other copy's class.
+ */
+const FailedQuerySchema = Schema.Struct({
+  cause: Schema.optionalKey(Schema.Unknown),
+  message: Schema.String.check(Schema.isStartingWith(FAILED_QUERY_PREFIX)),
+  query: Schema.String,
+});
+
+type FailedQuery = typeof FailedQuerySchema.Type;
+
+const decodeFailedQuery = Schema.decodeUnknownOption(FailedQuerySchema);
+
 /**
  * A failed query as Workers Logs may keep it.
  *
@@ -47,7 +63,7 @@ const FAILED_QUERY_NAME = "DrizzleQueryError";
  */
 const failedQueryReport = (
   event: string,
-  error: DrizzleQueryError,
+  error: FailedQuery,
   operations: readonly string[]
 ): ErrorReport => {
   const driverError = Option.liftPredicate(error.cause, Predicate.isError);
@@ -57,7 +73,7 @@ const failedQueryReport = (
   );
   return {
     event,
-    message: `Failed query: ${error.query}${driverMessage}`,
+    message: `${FAILED_QUERY_PREFIX}${error.query}${driverMessage}`,
     name: Option.some(FAILED_QUERY_NAME),
     operations,
     stack: driverError.pipe(
@@ -73,8 +89,9 @@ export const errorReport = (
   cause: unknown,
   operations: readonly string[]
 ): ErrorReport => {
-  if (cause instanceof DrizzleQueryError) {
-    return failedQueryReport(event, cause, operations);
+  const failedQuery = decodeFailedQuery(cause);
+  if (Option.isSome(failedQuery)) {
+    return failedQueryReport(event, failedQuery.value, operations);
   }
   if (Predicate.isError(cause)) {
     return {

@@ -38,7 +38,7 @@ rm -f src/lib/service-keys.test.ts
 
 Four of these reach further than their names suggest:
 
-- `src/shared/gateway/` goes whole, not only `user/`. The modules beside `user/` (`runtime.ts` with `makeRunHandler`, `report-error.ts`, `rejection.ts`, `error-reports.ts`) are reached only from `user/` and from their own tests, and `report-error.ts` imports `DrizzleQueryError` from `drizzle-orm`. A fork that adds a server handler later can take them back from git history.
+- `src/shared/gateway/` goes whole, not only `user/`. The modules beside `user/` (`runtime.ts` with `makeRunHandler`, `report-error.ts`, `rejection.ts`, `error-reports.ts`) are reached only from `user/` and from their own tests, and `report-error.ts` recognises Drizzle's `DrizzleQueryError` by its fields, which its test builds from `drizzle-orm/errors`. A fork that adds a server handler later can take them back from git history.
 - `src/env.ts` declares `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` and nothing else. `BETTER_AUTH_SECRET` is Void's to create on deploy (`guide/auth.md`, Behavior), so no other secret declaration is left to edit.
 - `src/test/local-bindings.ts` boots Miniflare with the migrations in `src/db/migrations/`, and `src/test/cloudflare-workers-stub.ts` exists for the `cloudflare:workers` alias step 3 removes from `vitest.config.mts`.
 - `src/lib/service-keys.test.ts` asserts that the gateway declares a `UserProfiles` service, then checks every service's key. With the gateway gone no module under `src/` declares a service, so its first case fails and the other two check nothing. `ticket-work` step 6 names this file, which step 7 below reconciles.
