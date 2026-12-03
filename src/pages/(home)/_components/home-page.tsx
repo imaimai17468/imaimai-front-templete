@@ -9,7 +9,7 @@ export const HomePage = () => (
     <section className="flex flex-col gap-3">
       <PageTitle>imaimai-front-templete</PageTitle>
       <p className="max-w-prose text-muted-foreground">
-        TanStack Start を Cloudflare Workers
+        Void Pages を Cloudflare Workers
         で動かすフルスタックテンプレート。認証とデータベースとストレージは配線済みで、規約は文書だけでなく
         lint プラグインと git hook にも置いてある。
       </p>
