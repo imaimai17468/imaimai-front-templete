@@ -11,8 +11,8 @@ This Worker stores nothing on a disk it keeps. The "path" is an R2 object key in
 R2 has no directories to climb out of. Its documentation (Objects page, read 2026-09-30) describes a flat store in which `/` only groups keys by prefix, and it documents no normalization of `..`, so treat the key `a/../b` as a distinct object rather than `b` (not tried against R2 here; the pattern below refuses such a key before the bucket sees it). On R2 a traversal is a key that lands in another user's prefix, or on an object this app did not write, and ownership decides both, so the boundary below is the same one `access-control.md` names.
 
 - **Write.** `AvatarWriter.replace` (`src/shared/gateway/user/avatar/update.ts`) builds the key itself, as `<userId>/avatars/<uuid>.<ext>`, from the session's id, `AvatarKeyIds` and the MIME allow-list. The request supplies no part of it.
-- **Read.** `getAvatarResponse`, which `serveAvatar` runs for each request the Worker entry `src/server.entry.ts` hands it, passes the `key` query parameter to `AvatarReader.read` (`src/shared/gateway/user/avatar/read.ts`), which requires `isOwnAvatarKey(key, callerId)` before `AvatarBucket.get`.
-- **Delete.** The previous object's key comes from the `avatar_key` column, and `replace` requires `isOwnAvatarKey` on it before `AvatarBucket.remove`, because a stored value is still a source: whatever wrote the column could have written another user's key.
+- **Read.** `getAvatarResponse`, which `serveAvatar` runs for each `GET /api/avatars` that `src/routes/api/avatars.ts` hands it, passes the `key` query parameter to `AvatarReader.read` (`src/shared/gateway/user/avatar/read.ts`), which requires `isOwnAvatarKey(key, callerId)` before `AvatarBucket.get`.
+- **Delete.** The previous object's key comes from the `avatarKey` column, and `replace` requires `isOwnAvatarKey` on it before `AvatarBucket.remove`, because a stored value is still a source: whatever wrote the column could have written another user's key.
 
 `isOwnAvatarKey` (`src/lib/storage/avatar-validation.ts`) matches the whole key against one anchored pattern: an owner segment of `[A-Za-z0-9_-]+`, then exactly `avatar.<ext>` or `avatars/<uuid>.<ext>`, with an extension from the read allow-list, and then compares the owner segment with the caller's id for equality.
 
@@ -34,7 +34,7 @@ A filesystem does exist under `nodejs_compat`: with this repository's compatibil
 
 ## Reproduce locally
 
-Replay keys around one that exists, so a 404 has a meaning. On `bun run dev`, sign in, upload an avatar, copy the `key` from the avatar image's `src`, and decode it once to get `<userId>/avatars/<uuid>.<ext>`. With the same session cookie, request `/api/avatars?key=` followed by each variant below, URL-encoded as a whole. On 2026-09-30 these came back:
+Replay keys around one that exists, so a 404 has a meaning. On `bun run dev`, sign in, upload an avatar, copy the `key` from the avatar image's `src`, and decode it once to get `<userId>/avatars/<uuid>.<ext>`. With the same session cookie, request `/api/avatars?key=` followed by each variant below, URL-encoded as a whole. On 2026-09-30 these came back, and on 2026-12-03 each variant answered the same status again:
 
 | Key sent | Answer | What it means |
 | --- | --- | --- |
