@@ -125,8 +125,8 @@ const FILE_PATH_TOOLS = new Set([
 
 /**
  * A run of path characters ending in an extension. It reads
- * `Path("src/entities/user/index.ts")` inside a python heredoc and
- * `sed -n 1,20p src/routes/index.tsx` alike. A word it reads that names no
+ * `Path("src/shared/entities/user/user.ts")` inside a python heredoc and
+ * `sed -n 1,20p src/pages/login/index.tsx` alike. A word it reads that names no
  * file the command opens, such as a path quoted in a grep pattern, costs one
  * pointer line and nothing more.
  */

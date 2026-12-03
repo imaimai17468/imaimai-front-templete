@@ -1,17 +1,24 @@
 ---
-description: Reads and writes end to end — gateway module shape, the server-only marker, query options and keys, loaders, mutations, and what decodes a row
+description: Reads and writes end to end. What runs in the browser, how a page's loader and action, an API route and middleware hand a request to a gateway, gateway module shape, shared data, the signed-in guard, and what decodes a row
 paths: src/**/*.ts, src/**/*.tsx
 ---
 
 # Data Fetching
 
-AGENTS.md settles the layer order and that a `gateway/` directory is the authorization boundary. This file settles the shape inside one and how a component reaches it.
+AGENTS.md settles the layer order and that a `gateway/` directory is the authorization boundary. This file settles the shape inside one and how a request reaches it. Void's own account of loaders, actions and shared data is in `node_modules/void/docs/guide/pages-routing/`.
 
-## What the browser receives
+## What runs in the browser
 
-A `*.fn.ts` holds `createServerFn` declarations, their validators, and the `queryOptions` factories that address them. Nothing else. `.handler(...)` takes the gateway module's exported function itself, written to take the handler context's `{ data }`, as `.handler(updateProfile)` does. An arrow written there is reachable only by calling the server function, which in a test fails for want of the context Start's request handler sets up, so its mutants survive. The compiler ships that file to the browser with each handler argument rewritten into a `fetch`, so a service, a `ManagedRuntime`, or a D1 or R2 call written there lands in the client bundle. Put it in another module and let the `*.fn.ts` import it, because that import line is what the compiler deletes once the handler argument is gone.
+A page file and a component run in the browser as well as on the server, and a gateway runs on the server alone. `arch-rules/layer-boundaries` refuses a value import from a gateway in a page or a component, and passes a type import, which leaves nothing in the bundle. A page reaches the server through the `index.server.ts` beside it, whose `loader` answers the page's GET and whose `action` takes what its form posts. That file, an API route under `src/routes/`, and a middleware under `src/middleware/` are the route files AGENTS.md's Rules section names, and each reaches D1, R2, the session and the Worker's secrets only through a gateway, because `arch-rules/layer-boundaries` applies a page's import bans (`BROWSER_EXTERNAL_BANS` and `BROWSER_PATH_BANS`) to them.
 
-Every other module in a `gateway/` directory opens with `import "@tanstack/react-start/server-only"`. `arch-rules/server-only-marker` reports a module that does not, and the marker fails the build when a client module reaches a marked one. `createServerOnlyFn` around a handler argument does not do this: it replaces one function and leaves a class whose static initializer still references a server import, so the module graph survives. The `src/lib` adapters that reach a binding or the request carry the marker for the same reason.
+## Route files
+
+A route file reads the request, hands it to a gateway function where it needs one, and turns the answer into a response. `coverageExclude` in `vitest.config.mts` leaves the route files out of the coverage gate, and `scripts/mutate/mutation-targets.ts` out of mutation, because the `CloudContext` Void passes a handler cannot be built in a test without a cast. `bun run smoke` requests the rows of `scripts/smoke/smoke.expected.ts` against a dev server in their place, so no test and no mutant reaches a branch written in a route file. Put the branch in the gateway function instead, and pass that function the parts of `c` it needs as values or callbacks, never `c` itself: `profilePageProps(c.get("shared").currentUser, () => c.redirect("/login"))`, `submitProfile(body, { failed: (message) => c.text(message, 422), saved: (currentUser) => { c.set("shared", { currentUser }); } })`, `serveAvatar(c.req.raw)`. Those exclusions cover everything under `src/routes/` and `src/middleware/`, so a module an API route or a middleware needs besides itself is a gateway module under `src/shared/gateway/`, where the gate reaches it. A route the change adds, or whose answer it changes, gets its row in `scripts/smoke/smoke.expected.ts`.
+
+## Gateway functions
+
+- **An operation exports its Effect and the function that runs it.** The Effect has `never` in its error channel and turns each failure into the result its caller shows (`submitProfileResult`, `getAvatarResponse`), so a test drives it with test layers. The function beside it runs that Effect through a runner `makeRunHandler` in `src/shared/gateway/runtime.ts` builds, and returns the `Promise` the route file awaits (`submitProfile`, `serveAvatar`). `makeRunHandler`'s doc comment says what becomes of a defect.
+- **A layer captures nothing from one request.** A gateway module that runs an operation calls `makeRunHandler` at module scope, so its runtime is created once per module and builds its layer on the first request, and the Worker keeps that module between requests, so a layer built for one request serves the next. A service reads the request's session or input when its Effect runs, as `CurrentSession.read` calls `getSession()` inside `Effect.sync`.
 
 ## Gateway shape
 
@@ -23,34 +30,26 @@ Every other module in a `gateway/` directory opens with `import "@tanstack/react
 
 - **A service declaration and the real implementation live in the same file.** The service is the substitution point, so a test provides a different `Layer` and needs no binding.
 - **Name a service for the column or the object it reaches**: `UserNames`, `UserAvatarKeys`, `AvatarBucket`.
+- **A test of the session itself runs inside `authContext.run({ state, user }, ...)` from `void/auth`**, as `src/lib/auth/session/current-session.test.ts` does. Every other gateway test provides a `CurrentSession` layer instead.
 
 ## Rows
 
-A `Schema` decodes a row, rather than a hand-written mapping. Decoding is what turns a driver's `Date` into `DateTime.Utc` and its nullable columns into `Option`. `src/shared/entities/` owns the schema a value crosses the wire as; the row schema stays beside the query that produced it.
-
-## Query options
-
-- One `queryOptions` factory per read, in the `*.fn.ts` beside the server function it calls. Name it `<subject>QueryOptions`. `query/prefer-query-options` reports a `queryKey` and `queryFn` written inline at a call site.
-- The key is the gateway directory and the operation as kebab-case segments, one segment per level, with the request object last where the read takes one: `["user", "current"]`. Partial-key `invalidateQueries` is the point of the hierarchy, and a spelling nobody can predict makes it a silent no-op.
-- `queryFn` is `serverFnQuery(<server function>)` from `src/lib/query/server-fn-query.ts`, or `serverFnQueryWith(<server function>, data)` where the read takes input, which pass the context's `signal` to the server function, so a cancelled query cancels the request rather than leaving it running. Written inline, the arrow that forwards the signal is reachable only by calling the server function, which in a test fails for want of the context Start's request handler sets up, so its mutants survive.
-- Where the row is nullable, the factory sets no `select`, so every reader gets the `null` the server function sent. Its readers are route and component files, which take absence as the `null` TanStack Query hands them rather than as an `Option`.
-- The factory is the whole export. No `useCurrentUser` wrapper hook, because the call site picks between `useSuspenseQuery`, `useQuery` and a loader, and a wrapper picks for it.
+A `Schema` decodes a row, rather than a hand-written mapping. Decoding is what turns a driver's `Date` into `DateTime.Utc` and its nullable columns into `Option`. `src/shared/entities/` owns the schema a value crosses the wire as; the row schema stays beside the query that produced it. The auth tables come from Void's generated schema, imported from `@auth-schema`.
 
 ## Reading
 
-- A route loader calls `context.queryClient.query(options)`.
-- The component reads the same factory with `useSuspenseQuery`, so the loader has already filled the cache and the component does not suspend on its own.
-- `useQuery` does not run on the server. It fetches after hydration, so data that has to be in the SSR HTML goes through the loader and `useSuspenseQuery`.
-- Two independent reads in one component are one `useSuspenseQueries`. Two `useSuspenseQuery` calls side by side suspend on the first, so the second fetch starts only after the first resolves.
-- Where a component reads rows only to hand them to a child, the child calls the factory itself. The cache dedupes by key, so the request still goes out once and the child stops depending on which parent rendered it. Three or more query hooks in one component is where this shows; `useSuspenseQueries` covers the reads that component renders itself.
-- A read that should fail without taking the page down is `useQuery` + `isError` with an inline message.
+- **A page's data is its loader's return value**, which Void hands the page component as props.
+- **Props and shared data reach the browser serialized**, and an object with a prototype of its own, such as an Effect `Option`, cannot be sent (Void's `loaders.md` says so of a custom class instance), so a gateway hands a route file absence as `null` (`currentUserOrNull`) and every other value in the form its `src/shared/entities/` schema encodes.
+- **What every page reads comes from middleware as shared data.** `src/middleware/02.current-user.ts` reads the current user once per page request and sets it with `c.set("shared", ...)`, typed by the `CloudContextVariables` augmentation in that file. A layout or a page reads it with `useShared()` from `@void/react`, and a loader that needs the same value reads `c.get("shared")` rather than reading the row again.
 
 ## Writing
 
-- A write is `useMutation({ mutationFn })` at the call site, and the `mutationFn` is the exported function that performs it.
-- Invalidate in `onSuccess` by passing the same factory: `queryClient.invalidateQueries(currentUserQueryOptions())`. A write that leaves a row changed on any arm invalidates on every arm.
+- **A write is the page's `action`**, declared with `defineHandler.withValidator({ body })`, where `body` is the gateway's schema passed through `Schema.toStandardSchemaV1` (`ProfileFormSchema`). Void validates a JSON body and a multipart one alike before the handler runs, and the same schema types the `data` the call site sends.
+- **The form posts through `<form action>` and `useActionState`**, whose function calls `action("/profile", { data })` from `@void/react`.
+- **An action that succeeds returns nothing, and Void runs the loader again**, so the page renders the row as the write left it, and no cached read waits to be invalidated.
+- **A failure the form shows is answered as plain text with 422**, as `c.text(message, 422)` is, which `action()` returns as `result.error.message`. Void hands the call site only a few statuses (`categorizeActionError` in `node_modules/void/dist/pages/client.mjs` lists them) and throws the rest, 401, 403 and 5xx among them, to the error boundary. A body `withValidator` refuses is answered before the handler with Void's own message rather than the schema's, so the component checks the same limits before it sends.
 
-## The client and the guard
+## The signed-in guard and shared data after a write
 
-- The `QueryClient` is built inside `getRouter()` in `src/router.tsx`. Start builds a router per SSR request and the Worker keeps the module between them, so a client at module scope serves one reader's rows in the next reader's HTML.
-- A signed-in area is a pathless layout route (`src/routes/_authed/route.tsx`) whose `beforeLoad` reads the query and fails with `redirect`. That read is served from the cache while it is fresh, so on a client navigation the guard can act on a value up to `staleTime` old; the gateway authorizes every read and write, and this guard decides which page to show rather than what the caller may reach. It returns nothing into the route context: a context value is captured when `beforeLoad` runs and does not follow an invalidation, so a page reading the user from context shows the value it had before the last write.
+- **A page only a signed-in caller sees redirects from its loader**, through a gateway function that takes the redirect as a callback, as `profilePageProps` does with `() => c.redirect("/login")` when the shared `currentUser` is `null`. That redirect decides which page to show, and the gateway still authorizes every read and write, because a page action or an API route can be called without loading the page first.
+- **An action that changes a value shared data carries sets shared data again** with the value read after the write, as the profile action's `saved` arm does, because middleware does not run again before the page is sent and the header would otherwise show the value from before the write.
