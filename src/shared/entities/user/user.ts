@@ -36,11 +36,15 @@ export const UserWithEmailSchema = Schema.Struct({
 
 export type UserWithEmail = typeof UserWithEmailSchema.Encoded;
 
+export const MAX_NAME_LENGTH = 50;
+
 export const UpdateUserSchema = Schema.toStandardSchemaV1(
   Schema.Struct({
     name: Schema.String.check(
       Schema.isMinLength(1, { message: "Name is required" }),
-      Schema.isMaxLength(50, { message: "Name must be 50 characters or less" })
+      Schema.isMaxLength(MAX_NAME_LENGTH, {
+        message: `Name must be ${MAX_NAME_LENGTH} characters or less`,
+      })
     ),
   })
 );
