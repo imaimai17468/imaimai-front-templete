@@ -26,8 +26,9 @@ else
 fi
 
 run bun install --frozen-lockfile
-# `bun install` on bun 1.3.1 leaves the root package's `prepare` unrun, so the
-# git hooks it installs are written here instead.
+# Bun 1.3.1 leaves the root package's `prepare` unrun during `bun install`, and
+# where mise is absent the bun on PATH may be that old, so the git hooks are
+# written here whichever bun ran the install.
 run bun run prepare
 run bun run generate-void
 
