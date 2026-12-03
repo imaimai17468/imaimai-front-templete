@@ -6,7 +6,7 @@ An API endpoint is an HTTP request and response like a page, and a caller can se
 
 ## Where the decision lives here
 
-The API surface is three kinds of entrance, the first two listed by `git grep -n -E '^export const (loader|action|actions|GET|HEAD|POST|PUT|PATCH|DELETE) =' -- src/pages src/routes`:
+The API surface is three kinds of entrance, the first two listed by `git grep -n -E '^export (async )?(const|let|function) (loader|action|actions|GET|HEAD|POST|PUT|PATCH|DELETE)([^A-Za-z0-9_$]|$)' -- src/pages src/routes`:
 
 - A page's `index.server.ts`, whose `loader` answers the page's GET and whose `action` answers a POST, PUT, PATCH or DELETE to the same URL (`node_modules/void/docs/guide/pages-routing/actions-and-forms.md`). A request with `X-VoidPages: true`, `X-VoidPages-Version: 2` and `Accept: application/json`, which Void's client router sends, gets the page data as JSON rather than the document; `SKILL.md` says what an older version header gets instead. The profile page's `loader` and `action` in `src/pages/profile/index.server.ts` are the ones that reach user data, and the login page's `loader` reads only whether its `error` query parameter is present.
 - A route file under `src/routes/`, which exports one handler per HTTP method (`node_modules/void/docs/guide/server-routing.md`). `src/routes/api/avatars.ts` exports `GET`, which `serveAvatar` (`src/shared/gateway/user/avatar/read.ts`) answers with avatar bytes.
