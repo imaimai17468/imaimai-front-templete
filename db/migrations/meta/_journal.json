@@ -8,6 +8,13 @@
       "when": 1795190030348,
       "tag": "20261120155350_rainy_lenny_balinger",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796284518006,
+      "tag": "20261203075518_previous_chronomancer",
+      "breakpoints": true
     }
   ]
 }

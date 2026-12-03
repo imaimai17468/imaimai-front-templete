@@ -37,7 +37,7 @@ export class UserNames extends Context.Service<
   {
     readonly set: (
       userId: string,
-      name: Option.Option<string>,
+      name: string,
       updatedAt: DateTime.Utc
     ) => Effect.Effect<number, UserPersistenceError>;
   }
@@ -46,7 +46,7 @@ export class UserNames extends Context.Service<
     UserNames,
     UserNames.of({
       set: (userId, name, updatedAt) =>
-        writeUserRow(userId, { name: Option.getOrNull(name) }, updatedAt),
+        writeUserRow(userId, { name }, updatedAt),
     })
   );
 }
@@ -101,7 +101,7 @@ export class ProfileWriter extends Context.Service<
         const updatedAt = yield* DateTime.now;
         const wrote = yield* wroteOneRow(
           "user.updateName",
-          names.set(user.id, Option.some(data.name), updatedAt)
+          names.set(user.id, data.name, updatedAt)
         );
         if (!wrote) {
           return yield* UserNameUpdateFailed.make();

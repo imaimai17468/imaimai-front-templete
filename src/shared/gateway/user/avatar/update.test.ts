@@ -419,7 +419,7 @@ const validGif = () =>
 /**
  * A row and a bucket that the fakes read and write, so two uploads that both
  * read `OLD_KEY` before either writes meet the same compare-and-set a D1
- * `where avatar_key = ?` performs.
+ * `where avatarKey = ?` performs.
  */
 const makeSharedStore = () => {
   const fakes = makeFakes();

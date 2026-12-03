@@ -39,7 +39,7 @@ export const SIGN_IN_BURST = {
  * What the run reports where the burst's answers show the limiter off or
  * broken, or null where it limited as configured. Every answer within the limit
  * has to be below 500 and other than 429, and the one after it 429: a missing
- * `rate_limits` table answers 500 throughout, a table the adapter cannot read
+ * `rateLimit` table answers 500 throughout, a table the adapter cannot read
  * back answers 429 from the second request, and a limiter that is off never
  * answers 429.
  */

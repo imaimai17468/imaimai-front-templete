@@ -31,7 +31,7 @@ export const authOptions = ({
       // the client sent with Cloudflare's hop appended, and better-auth
       // resolves no IP from a multi-value header, so every such client would
       // share one rate-limit bucket. The same address fills
-      // `sessions.ip_address`.
+      // `session.ipAddress`.
       ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
       // better-auth falls back to NODE_ENV to decide the session cookie's
       // Secure flag when neither this option nor `baseURL` is set. The dev arm
@@ -43,7 +43,7 @@ export const authOptions = ({
     // /api/auth/sign-in/email は EMAIL_PASSWORD_DISABLED を、
     // /api/auth/sign-up/email は EMAIL_PASSWORD_SIGN_UP_DISABLED を返す。
     emailAndPassword: { autoSignIn: true, enabled: isDevBuild },
-    // `storage: "database"` counts in the `rate_limits` table, which every
+    // `storage: "database"` counts in the `rateLimit` table, which every
     // isolate reaches, where the default in-memory store counts only the
     // requests the one isolate holding it happens to receive.
     rateLimit: { enabled: true, storage: "database" },

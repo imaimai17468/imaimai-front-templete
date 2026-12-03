@@ -20,7 +20,7 @@ const encodeUserWithEmail = flow(
 );
 
 /**
- * A `users` row as this gateway reads it.
+ * A `user` row as this gateway reads it.
  *
  * Decoding is what turns D1's `Date` columns into `DateTime.Utc` and its
  * nullable columns into `Option`, so neither conversion is written by hand.
@@ -32,7 +32,7 @@ const ProfileRowSchema = Schema.Struct({
   createdAt: Schema.DateTimeUtcFromDate,
   id: Schema.String,
   image: Schema.OptionFromNullOr(Schema.String),
-  name: Schema.OptionFromNullOr(Schema.String),
+  name: Schema.String,
   updatedAt: Schema.DateTimeUtcFromDate,
 });
 
@@ -116,7 +116,7 @@ export class CurrentUserReader extends Context.Service<
           createdAt: row.createdAt,
           email: caller.value.email,
           id: row.id,
-          name: row.name,
+          name: Option.some(row.name),
           updatedAt: row.updatedAt,
         });
         return Option.some(user);

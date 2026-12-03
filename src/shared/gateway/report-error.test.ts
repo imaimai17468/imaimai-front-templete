@@ -21,7 +21,7 @@ const failureWithoutStack = (): DriverFailed => {
 };
 
 const UPDATE_QUERY =
-  'update "users" set "name" = ?, "updated_at" = ? where "users"."id" = ?';
+  'update "user" set "name" = ?, "updatedAt" = ? where "user"."id" = ?';
 const PARAMS = ["Probe Person Name", 0, "user-123"];
 const DRIVER_STACK = "DriverFailed: D1_ERROR: probe\n    at d1.ts:1:1";
 

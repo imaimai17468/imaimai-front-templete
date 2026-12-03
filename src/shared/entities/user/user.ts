@@ -68,8 +68,8 @@ const isShownName = Schema.is(Schema.NonEmptyString);
 /**
  * The name to show for a user.
  *
- * A row carries no name before the first profile save, and the form accepts a
- * blank submission as a clear, so both reach here and both fall back.
+ * A row can hold an empty name, and the form accepts a blank submission as a
+ * clear, so both reach here and both fall back.
  */
 export const displayName = (name: UserWithEmail["name"]): string => {
   if (isShownName(name)) {

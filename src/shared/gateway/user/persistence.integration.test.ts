@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { expect, layer } from "@effect/vitest";
-import { users } from "@schema";
+import { userTable } from "@schema";
 import { DrizzleQueryError } from "drizzle-orm/errors";
 import { DateTime, Effect, Option } from "effect";
 import { db, eq } from "void/db";
@@ -81,7 +81,7 @@ layer(LocalBindings.layer, { timeout: 30_000 })(
               "raced-user",
               { name: "After" },
               WRITTEN_AT,
-              eq(users.name, "Read earlier")
+              eq(userTable.name, "Read earlier")
             )
           );
           const stored = yield* within(storedName("raced-user"));
@@ -117,9 +117,10 @@ layer(LocalBindings.layer, { timeout: 30_000 })(
 
           const failure = yield* within(
             persistenceEffect(() =>
-              db.insert(users).values({
+              db.insert(userTable).values({
                 email: "first-holder@example.com",
                 id: "second-holder",
+                name: "Second holder",
               })
             )
           ).pipe(Effect.flip);
