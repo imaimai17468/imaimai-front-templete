@@ -24,25 +24,29 @@ bun run dev     # http://my-app.localhost:1355 で開く
 
 ## コードの置き場所
 
-`src/` では、モジュールを使う場所の近くに置きます。1 つのページだけが使うものはそのページの下に、2 か所以上で使うものは `src/shared/` に置きます。`src/shared/` は `pages/`・`routes/`・`middleware/` を import しません。これは自作の lint（`arch-rules/shared-boundaries`）が確かめます。
+`src/` では、モジュールを使う場所の近くに置きます。1 つのページだけが使うものはそのページの下に置きます。ページの外に置くものは、何を知っているかで 3 つに分けます。データの形は `src/entities/`、どのページにも属さない gateway は `src/gateway/`、業務を知らないものは `src/shared/` です。`pages/`・`routes/`・`middleware/` の外のモジュールは、この 3 つのディレクトリを import しません。`shared/` は `entities/` と `gateway/` を import しません。この 2 つは自作の lint（`arch-rules/no-route-root-imports` と `arch-rules/shared-imports-no-domain`）が確かめます。
 
 ```
 src/
 ├── pages/       # URL ごとのページ（Void Pages のファイルベースルーティング）
 │   ├── _components/   # レイアウト、ヘッダー、テーマ（ルートのレイアウトだけが使う）
 │   ├── login/
-│   │   └── _components/   # ログインページとサインインのボタン
+│   │   ├── _components/   # ログインページとサインインのボタン
+│   │   └── _lib/          # サインインの流れ（Effect を使う処理）
 │   └── profile/
 │       ├── _components/   # プロフィールのページとフォーム
-│       └── _gateway/      # フォームの保存（save-profile）
+│       ├── _entities/     # アバターの大きさの上限
+│       └── _gateway/      # ページに渡す値、フォームの保存、ユーザーとアバターの書き込み
 ├── routes/      # API ルート（/api/avatars など）
 ├── middleware/  # すべてのリクエストに掛けるミドルウェア
-├── shared/      # 2 か所以上で使うもの
-│   ├── entities/    # 型とスキーマ（user）
-│   ├── gateway/     # 認可と D1・R2 へのアクセス（user/）と、その実行の土台
+├── entities/    # データの形（user の型とスキーマ）
+├── gateway/     # どのページにも属さない読み書き
+│   ├── user/        # サインイン中のユーザーの読み取り、user テーブルと R2 へのアクセス、アバターのキーと形式の検証
+│   └── runtime.ts   # gateway を動かす土台
+├── shared/      # 業務を知らないもの
 │   ├── components/  # 自分で書いた部品（page-title、user-avatar）
 │   ├── ui/          # shadcn/ui の部品
-│   ├── lib/         # 外部とのつなぎ（認証のクライアントとサインインの流れ、アバターの検証など）
+│   ├── lib/         # 外部とのつなぎ（認証のクライアント、レスポンスヘッダーなど）
 │   └── testing/     # どこか 1 か所に属さないテスト用の道具
 ├── db/          # D1 のマイグレーション
 ├── auth.ts      # Void が受け持つ認証の設定
@@ -51,7 +55,14 @@ src/
 
 `pages/`、`routes/`、`middleware/`、`auth.ts`、`env.ts` の場所は Void が決めています。
 
-ページの中で `_` から始まるディレクトリ（`_components/` など）は URL にならず、そのページだけが使うものを置きます。`src/pages/` 直下の `_components/` だけは別で、同じ直下にあるレイアウトと `_not-found.tsx` が使います。2 つ目のページで使うことになったものは `src/shared/` へ移します。D1 と R2 に触るコードは、使うページが 1 つでも `src/shared/gateway/` に置きます。その中は、`components`（画面の部品）、`gateway`（認可とデータへのアクセス）、`entities`（型とスキーマ）の役割で分けます。テスト用の道具は、それを使うモジュールの隣の `testing/` に置きます。
+ページの中で `_` から始まるディレクトリは URL にならず、そのページだけが使うものを置きます。中は役割で分けます。
+
+- `_components/`：画面の部品
+- `_gateway/`：認可とデータの読み書き
+- `_entities/`：型とスキーマ
+- `_lib/`：Effect を使う処理
+
+`src/pages/` 直下の `_components/` だけは別で、同じ直下にあるレイアウトと `_not-found.tsx` が使います。2 つ目のページで使うことになったものは、何を知っているかに合わせて `entities/`・`gateway/`・`shared/` のどれかへ移します。テスト用の道具は、それを使うモジュールの隣の `testing/` に置きます。
 
 どこに何を置くかの決まりは、[AGENTS.md](./AGENTS.md) の Rules と `.claude/hooks/guidance/data-fetching.md` の Layers にあります。
 
