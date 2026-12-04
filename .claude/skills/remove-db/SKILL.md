@@ -29,6 +29,7 @@ rm -rf src/shared/lib/auth src/entities/user/lib
 rm -rf src/shared/gateway src/entities/user/model
 rm -f src/middleware/02.current-user.ts
 rm -rf src/pages/login src/pages/profile
+rm -rf src/features/sign-in src/features/sign-out
 rm -f src/routes/api/avatars.ts
 rm -rf src/widgets/header/components/auth-navigation src/widgets/header/components/user-menu src/entities/user/components
 rm -rf src/db
