@@ -101,7 +101,7 @@ export class ProfileWriter extends Context.Service<
           "user.updateName",
           names.set(user.id, data.name, updatedAt)
         );
-        if (!wrote) {
+        if (wrote !== "one-row") {
           return yield* UserNameUpdateFailed.make();
         }
         return yield* Effect.void;

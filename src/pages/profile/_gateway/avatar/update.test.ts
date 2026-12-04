@@ -13,6 +13,7 @@ import {
 } from "./update.ts";
 
 const AVATAR_UUID = "123e4567-e89b-42d3-a456-426614174000";
+const OTHER_UUID = "0f8fad5b-d9cb-469f-a165-70867728950e";
 const NEW_KEY = `user-1/avatars/${AVATAR_UUID}.png`;
 const NEW_URL = avatarUrlForKey(NEW_KEY);
 const OLD_KEY = "user-1/avatar.jpg";
@@ -292,8 +293,68 @@ describe("AvatarWriter.replace", () => {
     "should roll back the new object when the update touches zero rows",
     () =>
       Effect.gen(function* () {
-        const { remove, runOrFailure, setAvatarKey } = makeFakes();
+        const { findAvatarKey, remove, runOrFailure, setAvatarKey } =
+          makeFakes();
         setAvatarKey.mockReturnValue(Effect.succeed(0));
+
+        const result = yield* runOrFailure((writer) =>
+          writer.replace("user-1", validPng())
+        );
+        const reported = yield* capturedReports;
+
+        expect({
+          findCalls: findAvatarKey.mock.calls.length,
+          removeCalls: remove.mock.calls,
+          reported,
+          result,
+        }).toStrictEqual({
+          findCalls: 1,
+          removeCalls: [[NEW_KEY]],
+          reported: [
+            {
+              event: "user.setAvatarKey",
+              message: "expected 1 row, got 0",
+              name: "UnexpectedRowCount",
+              operations: ["AvatarWriter.replace", "wroteOneRow"],
+            },
+          ],
+          result: AvatarUploadFailed.make(),
+        });
+      })
+  );
+
+  it.effect(
+    "should keep the new avatar when the update fails after the row already took the new key",
+    () =>
+      Effect.gen(function* () {
+        const { findAvatarKey, remove, runOrFailure, setAvatarKey } =
+          makeFakes();
+        setAvatarKey.mockReturnValue(persistenceFailure("D1 failed"));
+        findAvatarKey
+          .mockReturnValueOnce(Effect.succeedSome(Option.some(OLD_KEY)))
+          .mockReturnValueOnce(Effect.succeedSome(Option.some(NEW_KEY)));
+
+        const result = yield* runOrFailure((writer) =>
+          writer.replace("user-1", validPng())
+        );
+
+        expect({ removeCalls: remove.mock.calls, result }).toStrictEqual({
+          removeCalls: [[OLD_KEY]],
+          result: { avatarUrl: NEW_URL, cleanup: "complete" },
+        });
+      })
+  );
+
+  it.effect(
+    "should keep the new object and report it when the update fails and the row cannot be read again",
+    () =>
+      Effect.gen(function* () {
+        const { findAvatarKey, remove, runOrFailure, setAvatarKey } =
+          makeFakes();
+        setAvatarKey.mockReturnValue(persistenceFailure("D1 failed"));
+        findAvatarKey
+          .mockReturnValueOnce(Effect.succeedSome(Option.some(OLD_KEY)))
+          .mockReturnValueOnce(persistenceFailure("D1 read failed"));
 
         const result = yield* runOrFailure((writer) =>
           writer.replace("user-1", validPng())
@@ -305,15 +366,98 @@ describe("AvatarWriter.replace", () => {
           reported,
           result,
         }).toStrictEqual({
-          removeCalls: [[NEW_KEY]],
+          removeCalls: [],
           reported: [
             {
               event: "user.setAvatarKey",
-              message: "expected 1 row, got 0",
-              name: "UnexpectedRowCount",
+              message: "D1 failed",
+              name: "DriverFailed",
               operations: ["AvatarWriter.replace", "wroteOneRow"],
             },
+            {
+              event: "user.rereadAvatarKey",
+              message: "D1 read failed",
+              name: "DriverFailed",
+              operations: ["AvatarWriter.replace"],
+            },
+            {
+              event: "user.setAvatarKey",
+              message: `${NEW_KEY} was kept, because the row may hold it rather than ${OLD_KEY}`,
+              name: "AvatarWriteUnsettled",
+              operations: ["AvatarWriter.replace"],
+            },
           ],
+          result: AvatarUploadFailed.make(),
+        });
+      })
+  );
+
+  it.effect(
+    "should name no previous key in the report when the row held none and cannot be read again",
+    () =>
+      Effect.gen(function* () {
+        const { findAvatarKey, runOrFailure, setAvatarKey } = makeFakes();
+        setAvatarKey.mockReturnValue(persistenceFailure("D1 failed"));
+        findAvatarKey
+          .mockReturnValueOnce(Effect.succeedSome(Option.none()))
+          .mockReturnValueOnce(persistenceFailure("D1 read failed"));
+
+        yield* runOrFailure((writer) => writer.replace("user-1", validPng()));
+        const reported = yield* capturedReports;
+
+        expect(
+          pipe(
+            reported,
+            Array.filter(({ name }) => name === "AvatarWriteUnsettled"),
+            Array.map(({ message }) => message)
+          )
+        ).toStrictEqual([
+          `${NEW_KEY} was kept, because the row may hold it rather than no key`,
+        ]);
+      })
+  );
+
+  it.effect(
+    "should remove the new object and the previous one when another upload replaced the row before the read-back",
+    () =>
+      Effect.gen(function* () {
+        const { findAvatarKey, remove, runOrFailure, setAvatarKey } =
+          makeFakes();
+        setAvatarKey.mockReturnValue(persistenceFailure("D1 failed"));
+        findAvatarKey
+          .mockReturnValueOnce(Effect.succeedSome(Option.some(OLD_KEY)))
+          .mockReturnValueOnce(
+            Effect.succeedSome(Option.some(`user-1/avatars/${OTHER_UUID}.png`))
+          );
+
+        const result = yield* runOrFailure((writer) =>
+          writer.replace("user-1", validPng())
+        );
+
+        expect({ removeCalls: remove.mock.calls, result }).toStrictEqual({
+          removeCalls: [[NEW_KEY], [OLD_KEY]],
+          result: AvatarUploadFailed.make(),
+        });
+      })
+  );
+
+  it.effect(
+    "should remove the new object and the previous one when the update fails and the row is gone",
+    () =>
+      Effect.gen(function* () {
+        const { findAvatarKey, remove, runOrFailure, setAvatarKey } =
+          makeFakes();
+        setAvatarKey.mockReturnValue(persistenceFailure("D1 failed"));
+        findAvatarKey
+          .mockReturnValueOnce(Effect.succeedSome(Option.some(OLD_KEY)))
+          .mockReturnValueOnce(Effect.succeedNone);
+
+        const result = yield* runOrFailure((writer) =>
+          writer.replace("user-1", validPng())
+        );
+
+        expect({ removeCalls: remove.mock.calls, result }).toStrictEqual({
+          removeCalls: [[NEW_KEY], [OLD_KEY]],
           result: AvatarUploadFailed.make(),
         });
       })

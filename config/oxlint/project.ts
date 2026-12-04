@@ -630,6 +630,12 @@ export default defineConfig({
       rules: { "rules/no-effect-runtime-run": "off" },
     },
     {
+      // Where an oracle's driver hands its run back to `oracleProperty`
+      // from `@tanstack/oracles`, which awaits a Promise.
+      files: ["src/gateway/testing/oracle-run.ts"],
+      rules: { "rules/no-effect-runtime-run": "off" },
+    },
+    {
       // TestConsole hands its captured lines over as `unknown`.
       files: ["src/gateway/testing/error-reports.ts"],
       rules: { "rules/prefer-non-unknown-decode": "off" },
