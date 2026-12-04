@@ -32,7 +32,7 @@ src/
 ├── routes/      # API ルート（/api/avatars など）
 ├── middleware/  # すべてのリクエストに掛けるミドルウェア
 ├── widgets/     # 業務の部品を組み合わせた大きな UI（header）
-├── features/    # ユーザーの操作（sign-in）
+├── features/    # ユーザーの操作（sign-in、sign-out）
 ├── entities/    # 業務の対象物（user）
 │   └── user/
 │       ├── model/       # 型とスキーマ
