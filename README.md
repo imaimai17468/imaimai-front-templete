@@ -24,27 +24,26 @@ bun run dev     # http://my-app.localhost:1355 で開く
 
 ## コードの置き場所
 
-`src/` は [Feature-Sliced Design](https://feature-sliced.design) の層に分けています。下の層ほど業務を知らず、モジュールは自分より下の層からしか import しません。`entities`、`features`、`widgets` は業務のまとまりごとの「スライス」に分かれていて、同じ層のスライス同士も import しません。この 2 つは自作の lint（`arch-rules/slice-boundaries`）が確かめます。
+`src/` では、モジュールを使う場所の近くに置きます。1 つのページだけが使うものはそのページの下に、2 か所以上で使うものは `src/shared/` に置きます。`src/shared/` は `pages/`・`routes/`・`middleware/` を import しません。これは自作の lint（`arch-rules/shared-boundaries`）が確かめます。
 
 ```
 src/
 ├── pages/       # URL ごとのページ（Void Pages のファイルベースルーティング）
+│   ├── _components/   # レイアウト、ヘッダー、テーマ（ルートのレイアウトだけが使う）
+│   ├── login/
+│   │   └── _components/   # ログインページとサインインのボタン
+│   └── profile/
+│       ├── _components/   # プロフィールのページとフォーム
+│       └── _gateway/      # フォームの保存（save-profile）
 ├── routes/      # API ルート（/api/avatars など）
 ├── middleware/  # すべてのリクエストに掛けるミドルウェア
-├── widgets/     # 業務の部品を組み合わせた大きな UI（header）
-├── features/    # ユーザーの操作（sign-in、sign-out）
-├── entities/    # 業務の対象物（user）
-│   └── user/
-│       ├── model/       # 型とスキーマ
-│       ├── gateway/     # 認可と D1・R2 へのアクセス（サーバーだけで動く）
-│       ├── components/  # 基本の UI（user-avatar）
-│       └── lib/         # 補助のコード（アバターの検証）
-├── shared/      # 業務を知らない土台
+├── shared/      # 2 か所以上で使うもの
+│   ├── entities/    # 型とスキーマ（user）
+│   ├── gateway/     # 認可と D1・R2 へのアクセス（user/）と、その実行の土台
+│   ├── components/  # 自分で書いた部品（page-title、user-avatar）
 │   ├── ui/          # shadcn/ui の部品
-│   ├── components/  # 自分で書いた汎用の部品
-│   ├── gateway/     # gateway の実行の土台とエラーの記録
-│   ├── lib/         # 外部とのつなぎ（認証のアダプタ、レスポンスヘッダーなど）
-│   └── testing/     # 領域を持たないテスト用の道具
+│   ├── lib/         # 外部とのつなぎ（認証のクライアントとサインインの流れ、アバターの検証など）
+│   └── testing/     # どこか 1 か所に属さないテスト用の道具
 ├── db/          # D1 のマイグレーション
 ├── auth.ts      # Void が受け持つ認証の設定
 └── env.ts       # Worker が読む環境変数の宣言
@@ -52,7 +51,7 @@ src/
 
 `pages/`、`routes/`、`middleware/`、`auth.ts`、`env.ts` の場所は Void が決めています。
 
-ページの中で `_` から始まるディレクトリ（`_components/` など）は URL にならず、そのディレクトリの下のページだけが使う部品を置きます。`src/pages/` 直下の `_components/` だけは別で、同じ直下にあるレイアウトと `_not-found.tsx` が使います。2 つ以上のページで使うものは、何を知っているかに合わせて下の層へ移します。テスト用の道具は、それを使うスライスの `testing/` に置きます。
+ページの中で `_` から始まるディレクトリ（`_components/` など）は URL にならず、そのページだけが使うものを置きます。`src/pages/` 直下の `_components/` だけは別で、同じ直下にあるレイアウトと `_not-found.tsx` が使います。2 つ目のページで使うことになったものは `src/shared/` へ移します。D1 と R2 に触るコードは、使うページが 1 つでも `src/shared/gateway/` に置きます。その中は、`components`（画面の部品）、`gateway`（認可とデータへのアクセス）、`entities`（型とスキーマ）の役割で分けます。テスト用の道具は、それを使うモジュールの隣の `testing/` に置きます。
 
 どこに何を置くかの決まりは、[AGENTS.md](./AGENTS.md) の Rules と `.claude/hooks/guidance/data-fetching.md` の Layers にあります。
 
