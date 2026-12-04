@@ -20,7 +20,7 @@ describe(wroteOneRow, () => {
               operations: ["wroteOneRow"],
             },
           ],
-          wrote: false,
+          wrote: "other-count",
         });
       })
   );

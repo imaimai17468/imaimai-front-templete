@@ -107,12 +107,16 @@ export const orNone = <A>(
   );
 
 /**
- * Whether the write touched the single row it addressed.
- *
- * A count other than one reaches Workers Logs under `event` as an
- * `UnexpectedRowCount`; a write that failed outright was already logged there
- * by `orNone`. Both answer `false`, because a caller that cannot tell them
- * apart still has to reject the write.
+ * How a write that addressed one row ended: it touched that row, it touched
+ * another count of rows, or it failed outright. Only a failure leaves open
+ * whether D1 applied it, because a count is D1's own answer.
+ */
+type RowWrite = "one-row" | "other-count" | "failed";
+
+/**
+ * How the write ended. A count other than one reaches Workers Logs under
+ * `event` as an `UnexpectedRowCount`; a write that failed outright was
+ * already logged there by `orNone`.
  */
 export const wroteOneRow = Effect.fn("wroteOneRow")(function* (
   event: string,
@@ -120,10 +124,10 @@ export const wroteOneRow = Effect.fn("wroteOneRow")(function* (
 ) {
   const rowsTouched = yield* orNone(event, write);
   if (Option.isNone(rowsTouched)) {
-    return false;
+    return "failed" satisfies RowWrite;
   }
   if (rowsTouched.value === 1) {
-    return true;
+    return "one-row" satisfies RowWrite;
   }
   yield* reportError(
     event,
@@ -131,7 +135,7 @@ export const wroteOneRow = Effect.fn("wroteOneRow")(function* (
       message: `expected 1 row, got ${String(rowsTouched.value)}`,
     })
   );
-  return false;
+  return "other-count" satisfies RowWrite;
 });
 
 /**

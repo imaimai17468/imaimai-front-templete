@@ -43,6 +43,39 @@ class AvatarObjectOrphaned extends Schema.TaggedError<
   { readonly brand: unique symbol }
 >()("AvatarObjectOrphaned", { message: Schema.String }) {}
 
+/** An uploaded object kept because the row may point at it after a write D1 reported failed. */
+class AvatarWriteUnsettled extends Schema.TaggedError<
+  AvatarWriteUnsettled,
+  { readonly brand: unique symbol }
+>()("AvatarWriteUnsettled", { message: Schema.String }) {}
+
+/**
+ * Where a key write left the row: holding the new key, holding something
+ * else or gone, or unknown because a failed write's read-back failed too.
+ */
+type KeyWriteOutcome = "written" | "not-written" | "unknown";
+
+/**
+ * Settles a key write from the row read back after it. A write D1 reported
+ * failed may still have been applied, so only the row says whether the new
+ * object is referenced.
+ */
+const settleMissedKeyWrite = (
+  reread: Option.Option<Option.Option<Option.Option<string>>>,
+  key: string
+): KeyWriteOutcome =>
+  Option.match(reread, {
+    onNone: (): KeyWriteOutcome => "unknown",
+    onSome: (row): KeyWriteOutcome =>
+      Option.match(
+        Option.filter(Option.flatten(row), (held) => held === key),
+        {
+          onNone: (): KeyWriteOutcome => "not-written",
+          onSome: (): KeyWriteOutcome => "written",
+        }
+      ),
+  });
+
 /** A stored key the cleanup refused, because it names no object of this owner's. */
 class AvatarKeyNotOwned extends Schema.TaggedError<
   AvatarKeyNotOwned,
@@ -113,12 +146,16 @@ export class UserAvatarKeys extends Context.Service<
 /**
  * Replaces a user's avatar object and the key their row points at.
  *
- * The previous object is removed only after the row update has reported one
- * touched row, so a failure between the two leaves an unreferenced object
- * rather than a row referencing a deleted one. The update applies only while
- * the row still holds the key this call read, so of two uploads that read the
- * same key one wins, and the other removes its own new object and answers
- * `AvatarUploadFailed` through the same rollback as any other missed write.
+ * The previous object is removed only once the row is known to hold the new
+ * key, either because the update reported one touched row or because reading
+ * the row back after a reported failure found the key, so a failure between
+ * the two leaves an unreferenced object rather than a row referencing a
+ * deleted one. The update applies only while the row still holds the key this
+ * call read, so of two uploads that read the same key one wins, and the other
+ * removes its own new object and answers `AvatarUploadFailed` through the same
+ * rollback as any other missed write. A write D1 reports failed may still have
+ * been applied, so where the read-back fails too the new object is kept, since
+ * removing it could leave the row referencing a deleted one.
  */
 export class AvatarWriter extends Context.Service<
   AvatarWriter,
@@ -180,25 +217,51 @@ export class AvatarWriter extends Context.Service<
           "user.setAvatarKey",
           keys.set(userId, previousKey, key, updatedAt)
         );
-        if (!wrote) {
-          const rolledBack = yield* succeeded(
-            "user.rollbackUpload",
-            bucket.remove(key)
-          );
-          yield* Match.value(rolledBack).pipe(
-            Match.when(true, () => Effect.void),
-            Match.when(false, () =>
-              reportError(
-                "user.rollbackUpload",
-                AvatarObjectOrphaned.make({
-                  message: `${key} was left in the bucket`,
-                })
-              )
-            ),
-            Match.exhaustive
-          );
-          return yield* AvatarUploadFailed.make();
-        }
+        const settled = yield* Match.value(wrote).pipe(
+          Match.when("one-row", () =>
+            Effect.succeed<KeyWriteOutcome>("written")
+          ),
+          Match.when("other-count", () =>
+            Effect.succeed<KeyWriteOutcome>("not-written")
+          ),
+          Match.when("failed", () =>
+            orNone("user.rereadAvatarKey", keys.find(userId)).pipe(
+              Effect.map((reread) => settleMissedKeyWrite(reread, key))
+            )
+          ),
+          Match.exhaustive
+        );
+        yield* Match.value(settled).pipe(
+          Match.when("written", () => Effect.void),
+          Match.when("unknown", () =>
+            reportError(
+              "user.setAvatarKey",
+              AvatarWriteUnsettled.make({
+                message: `${key} was kept, because the row may hold it rather than ${Option.getOrElse(previousKey, () => "no key")}`,
+              })
+            ).pipe(Effect.andThen(AvatarUploadFailed.make()))
+          ),
+          Match.when("not-written", () =>
+            succeeded("user.rollbackUpload", bucket.remove(key)).pipe(
+              Effect.flatMap((rolledBack) =>
+                Match.value(rolledBack).pipe(
+                  Match.when(true, () => Effect.void),
+                  Match.when(false, () =>
+                    reportError(
+                      "user.rollbackUpload",
+                      AvatarObjectOrphaned.make({
+                        message: `${key} was left in the bucket`,
+                      })
+                    )
+                  ),
+                  Match.exhaustive
+                )
+              ),
+              Effect.andThen(AvatarUploadFailed.make())
+            )
+          ),
+          Match.exhaustive
+        );
 
         if (Option.isNone(previousKey)) {
           return {
