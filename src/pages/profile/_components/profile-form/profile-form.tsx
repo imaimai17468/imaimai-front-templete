@@ -2,17 +2,17 @@ import { useForm } from "@void/react";
 import { Camera } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";
+import type { UserWithEmail } from "@/entities/user/user";
+import { displayName, MAX_NAME_LENGTH } from "@/entities/user/user";
 import { UserAvatar } from "@/shared/components/user-avatar/user-avatar";
-import type { UserWithEmail } from "@/shared/entities/user/user";
-import { displayName, MAX_NAME_LENGTH } from "@/shared/entities/user/user";
-import {
-  avatarSizeVerdict,
-  MAX_AVATAR_MEGABYTES,
-} from "@/shared/lib/avatar-validation";
-import type { AvatarSizeRejection } from "@/shared/lib/avatar-validation";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
+import {
+  avatarSizeVerdict,
+  MAX_AVATAR_MEGABYTES,
+} from "../../_entities/avatar-size.ts";
+import type { AvatarSizeRejection } from "../../_entities/avatar-size.ts";
 import { FieldError } from "./field-error.tsx";
 import { SubmitLabel } from "./submit-label.tsx";
 

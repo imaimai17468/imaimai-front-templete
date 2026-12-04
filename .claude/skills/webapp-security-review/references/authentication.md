@@ -14,7 +14,7 @@ Void manages the auth. `src/auth.ts` exports a `defineAuth` callback that spread
 - `plugins` holds only `accountIdentityIndex`, which declares a unique index on `account (providerId, accountId)` and adds no endpoint.
 - `env.ts` declares `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, and `node_modules/void/docs/guide/env-vars.md` says `void deploy` requires every required server key to exist remotely and the Worker validates the values again at startup. `googleCredentialsFrom` reads an absent pair as empty strings, because `void prepare` builds the auth schema outside the Worker, as its doc comment says. `BETTER_AUTH_SECRET` is not declared there: `node_modules/void/docs/guide/auth.md` says Void creates it on deploy where it is missing and reuses it after.
 
-The browser side is `src/shared/lib/auth/client.ts` and `src/shared/lib/auth/sign-in/`: `startGoogleSignIn` in `client.ts` sends `callbackURL: "/"` and `errorCallbackURL: "/login"`, and the dev arm in `dev.ts` signs in as `DEV_USER`, whose password sits in the source because `selectSignIn` in `sign-in.ts` folds that arm out of a production build.
+The browser side is `src/shared/lib/auth/client.ts` and `src/pages/login/_lib/`: `startGoogleSignIn` in `client.ts` sends `callbackURL: "/"` and `errorCallbackURL: "/login"`, and the dev arm in `dev.ts` signs in as `DEV_USER`, whose password sits in the source because `selectSignIn` in `sign-in.ts` folds that arm out of a production build.
 
 ## Checks
 

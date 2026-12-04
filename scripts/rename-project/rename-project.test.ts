@@ -13,7 +13,7 @@ const SERVICE = `>()("my-app/shared/gateway/user/read/UserProfiles") {`;
 const TEMPLATE: readonly TrackedFile[] = [
   { path: "package.json", text: MANIFEST },
   { path: "bun.lock", text: MANIFEST },
-  { path: "src/shared/gateway/user/read.ts", text: SERVICE },
+  { path: "src/gateway/user/read.ts", text: SERVICE },
   { path: "src/routes/index/-components/home-page.tsx", text: SERVICE },
   { path: "tools/oxlint-plugins/arch-rules/layers.js", text: SERVICE },
   { path: "docs/src/example.ts", text: SERVICE },
@@ -93,7 +93,7 @@ describe(planRename, () => {
       files: [
         expect.objectContaining({ path: "package.json" }),
         expect.objectContaining({ path: "bun.lock" }),
-        expect.objectContaining({ path: "src/shared/gateway/user/read.ts" }),
+        expect.objectContaining({ path: "src/gateway/user/read.ts" }),
         expect.objectContaining({
           path: "src/routes/index/-components/home-page.tsx",
         }),

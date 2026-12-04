@@ -104,7 +104,7 @@ const LAYER_RULES_BY_ROUTE = {
     paths: [
       {
         message:
-          "Entities import nothing from the layers above. A src/shared/lib adapter reads entities, never the reverse.",
+          "Entities import nothing from src/shared/lib. An entity holds only Schema.",
         target: "src/shared/lib",
       },
     ],
@@ -228,7 +228,7 @@ const layerBoundaries = {
         owner === ROUTES_ROOT
           ? `the route files directly in \`${owner}/\``
           : `\`${owner}/\``;
-      return `A \`_\` directory is private to ${scope}. A second route reaching this module makes it shared, so move it to \`src/shared/\`.`;
+      return `A \`_\` directory is private to ${scope}. A second route reaching this module makes it shared, so move it out of \`src/pages/\` into \`src/entities/\`, \`src/gateway/\` or \`src/shared/\`, whichever matches what it knows.`;
     };
 
     return importVisitorsOf(({ isTypeOnly, node, specifier }) => {

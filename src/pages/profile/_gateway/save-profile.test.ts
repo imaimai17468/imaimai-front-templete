@@ -1,20 +1,17 @@
 import { describe, expect, it, vi } from "@effect/vitest";
 import { Array, Effect, Layer, String, pipe } from "effect";
-import type { UserWithEmail } from "@/shared/entities/user/user";
-import {
-  AvatarUploadFailed,
-  AvatarWriter,
-} from "@/shared/gateway/user/avatar/update";
-import { CurrentUserReader } from "@/shared/gateway/user/read";
-import type { CurrentUser } from "@/shared/gateway/user/read";
-import { ProfileWriter, UserNames } from "@/shared/gateway/user/update";
+import type { UserWithEmail } from "@/entities/user/user";
+import { CurrentUserReader } from "@/gateway/user/read";
+import type { CurrentUser } from "@/gateway/user/read";
+import { ABSENT_FIELD } from "@/shared/testing/absent-field";
+import { validateStandard } from "@/shared/testing/standard-schema";
 import {
   MAX_AVATAR_BYTES,
   MAX_AVATAR_MEGABYTES,
-} from "@/shared/lib/avatar-validation";
-import { ABSENT_FIELD } from "@/shared/testing/absent-field";
-import { validateStandard } from "@/shared/testing/standard-schema";
+} from "../_entities/avatar-size.ts";
+import { AvatarUploadFailed, AvatarWriter } from "./avatar/update.ts";
 import { ProfileFormSchema, submitProfileResult } from "./save-profile.ts";
+import { ProfileWriter, UserNames } from "./update.ts";
 
 const pngFile = (byteLength: number) =>
   new File([new Uint8Array(byteLength)], "a.png", { type: "image/png" });

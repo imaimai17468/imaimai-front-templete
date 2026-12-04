@@ -1,6 +1,6 @@
 import { defineMiddleware } from "void";
-import type { UserWithEmail } from "@/shared/entities/user/user";
-import { shareCurrentUserThen } from "@/shared/gateway/user/read";
+import type { UserWithEmail } from "@/entities/user/user";
+import { shareCurrentUserThen } from "@/gateway/user/read";
 
 declare module "void" {
   interface CloudContextVariables {
