@@ -806,7 +806,7 @@ describe("layer-boundaries", () => {
     {
       filename: ENTITY,
       message:
-        "Entities import nothing from src/shared/lib. An entity holds only Schema.",
+        "Entities import nothing from src/shared/lib, which sits above them with the platform adapters.",
       specifier: "@/shared/lib/utils",
     },
     {
