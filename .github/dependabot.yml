@@ -14,6 +14,21 @@ updates:
     # 3 days when this key is absent.
     cooldown:
       default-days: 1
+    # These pins restate the versions vite-plus bundles, or the ones void
+    # depends on, and `bun run check:pins` fails on a pin that moves alone.
+    # They move with their owner: `vp migrate` re-pins the vite-plus side,
+    # and a void bump that changes Drizzle or the workers types names the new
+    # versions in its own check:pins failure.
+    ignore:
+      - dependency-name: "vite"
+      - dependency-name: "vitest"
+      - dependency-name: "@vitest/coverage-v8"
+      - dependency-name: "oxlint"
+      - dependency-name: "oxfmt"
+      - dependency-name: "tsrs"
+      - dependency-name: "typescript"
+      - dependency-name: "drizzle-orm"
+      - dependency-name: "@cloudflare/workers-types"
     groups:
       # @void/react pins the exact void version it was released with.
       void:
