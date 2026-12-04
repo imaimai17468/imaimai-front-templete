@@ -144,6 +144,131 @@ export class UserAvatarKeys extends Context.Service<
 }
 
 /**
+ * The writer `AvatarWriter.layerNoDeps` provides, over the bucket, the key
+ * ids and the row's key column it reads from the context.
+ */
+const avatarWriter = Effect.gen(function* () {
+  const bucket = yield* AvatarBucket;
+  const keyIds = yield* AvatarKeyIds;
+  const keys = yield* UserAvatarKeys;
+
+  const replace = Effect.fn("AvatarWriter.replace")(function* (
+    userId: string,
+    file: File
+  ) {
+    const contentMatches = yield* Effect.promise(() =>
+      avatarContentMatchesMime(file)
+    );
+    const fileExt = yield* Effect.fromOption(
+      Option.filter(avatarExtensionForMime(file.type), () => contentMatches),
+      () => AvatarTypeUnsupported.make()
+    );
+
+    const previousKey = yield* orNone(
+      "user.findAvatarKey",
+      keys.find(userId)
+    ).pipe(
+      Effect.map(Option.flatten),
+      Effect.flatMap(Effect.fromOption(() => AvatarUploadFailed.make()))
+    );
+    const keyId = yield* keyIds.next;
+    const key = `${userId}/avatars/${keyId}.${fileExt}`;
+
+    yield* succeeded("user.upload", bucket.put(key, file, file.type)).pipe(
+      Effect.filterOrFail(
+        (uploaded) => uploaded,
+        () => AvatarUploadFailed.make()
+      )
+    );
+    const publicUrl = avatarUrlForKey(key);
+
+    const updatedAt = yield* DateTime.now;
+    const wrote = yield* wroteOneRow(
+      "user.setAvatarKey",
+      keys.set(userId, previousKey, key, updatedAt)
+    );
+    const settled = yield* Match.value(wrote).pipe(
+      Match.when("one-row", () => Effect.succeed<KeyWriteOutcome>("written")),
+      Match.when("other-count", () =>
+        Effect.succeed<KeyWriteOutcome>("not-written")
+      ),
+      Match.when("failed", () =>
+        orNone("user.rereadAvatarKey", keys.find(userId)).pipe(
+          Effect.map((reread) => settleMissedKeyWrite(reread, key))
+        )
+      ),
+      Match.exhaustive
+    );
+    yield* Match.value(settled).pipe(
+      Match.when("written", () => Effect.void),
+      Match.when("unknown", () =>
+        reportError(
+          "user.setAvatarKey",
+          AvatarWriteUnsettled.make({
+            message: `${key} was kept, because the row may hold it rather than ${Option.getOrElse(previousKey, () => "no key")}`,
+          })
+        ).pipe(Effect.andThen(AvatarUploadFailed.make()))
+      ),
+      Match.when("not-written", () =>
+        succeeded("user.rollbackUpload", bucket.remove(key)).pipe(
+          Effect.flatMap((rolledBack) =>
+            Match.value(rolledBack).pipe(
+              Match.when(true, () => Effect.void),
+              Match.when(false, () =>
+                reportError(
+                  "user.rollbackUpload",
+                  AvatarObjectOrphaned.make({
+                    message: `${key} was left in the bucket`,
+                  })
+                )
+              ),
+              Match.exhaustive
+            )
+          ),
+          Effect.andThen(AvatarUploadFailed.make())
+        )
+      ),
+      Match.exhaustive
+    );
+
+    if (Option.isNone(previousKey)) {
+      return {
+        avatarUrl: publicUrl,
+        cleanup: "complete",
+      } satisfies AvatarUpdated;
+    }
+    // The column is the only value on this path the gateway did not
+    // build, so ownership is established here rather than assumed.
+    if (!isOwnAvatarKey(previousKey.value, userId)) {
+      yield* reportError(
+        "user.removePrevious",
+        AvatarKeyNotOwned.make({
+          message: `${previousKey.value} does not belong to ${userId}`,
+        })
+      );
+      return {
+        avatarUrl: publicUrl,
+        cleanup: "pending",
+      } satisfies AvatarUpdated;
+    }
+    const removedPrevious = yield* succeeded(
+      "user.removePrevious",
+      bucket.remove(previousKey.value)
+    );
+    return {
+      avatarUrl: publicUrl,
+      cleanup: Match.value(removedPrevious).pipe(
+        Match.when(true, (): AvatarUpdated["cleanup"] => "complete"),
+        Match.when(false, (): AvatarUpdated["cleanup"] => "pending"),
+        Match.exhaustive
+      ),
+    } satisfies AvatarUpdated;
+  });
+
+  return { replace };
+});
+
+/**
  * Replaces a user's avatar object and the key their row points at.
  *
  * The previous object is removed only once the row is known to hold the new
@@ -169,137 +294,7 @@ export class AvatarWriter extends Context.Service<
     >;
   }
 >()("my-app/pages/profile/_gateway/avatar/update/AvatarWriter") {
-  static readonly layerNoDeps = Layer.effect(
-    AvatarWriter,
-    Effect.gen(function* () {
-      const bucket = yield* AvatarBucket;
-      const keyIds = yield* AvatarKeyIds;
-      const keys = yield* UserAvatarKeys;
-
-      const replace = Effect.fn("AvatarWriter.replace")(function* (
-        userId: string,
-        file: File
-      ) {
-        const contentMatches = yield* Effect.promise(() =>
-          avatarContentMatchesMime(file)
-        );
-        const fileExt = Option.filter(
-          avatarExtensionForMime(file.type),
-          () => contentMatches
-        );
-        if (Option.isNone(fileExt)) {
-          return yield* AvatarTypeUnsupported.make();
-        }
-
-        const current = yield* orNone(
-          "user.findAvatarKey",
-          keys.find(userId)
-        ).pipe(Effect.map(Option.flatten));
-        if (Option.isNone(current)) {
-          return yield* AvatarUploadFailed.make();
-        }
-
-        const previousKey = current.value;
-        const keyId = yield* keyIds.next;
-        const key = `${userId}/avatars/${keyId}.${fileExt.value}`;
-
-        const uploaded = yield* succeeded(
-          "user.upload",
-          bucket.put(key, file, file.type)
-        );
-        if (!uploaded) {
-          return yield* AvatarUploadFailed.make();
-        }
-        const publicUrl = avatarUrlForKey(key);
-
-        const updatedAt = yield* DateTime.now;
-        const wrote = yield* wroteOneRow(
-          "user.setAvatarKey",
-          keys.set(userId, previousKey, key, updatedAt)
-        );
-        const settled = yield* Match.value(wrote).pipe(
-          Match.when("one-row", () =>
-            Effect.succeed<KeyWriteOutcome>("written")
-          ),
-          Match.when("other-count", () =>
-            Effect.succeed<KeyWriteOutcome>("not-written")
-          ),
-          Match.when("failed", () =>
-            orNone("user.rereadAvatarKey", keys.find(userId)).pipe(
-              Effect.map((reread) => settleMissedKeyWrite(reread, key))
-            )
-          ),
-          Match.exhaustive
-        );
-        yield* Match.value(settled).pipe(
-          Match.when("written", () => Effect.void),
-          Match.when("unknown", () =>
-            reportError(
-              "user.setAvatarKey",
-              AvatarWriteUnsettled.make({
-                message: `${key} was kept, because the row may hold it rather than ${Option.getOrElse(previousKey, () => "no key")}`,
-              })
-            ).pipe(Effect.andThen(AvatarUploadFailed.make()))
-          ),
-          Match.when("not-written", () =>
-            succeeded("user.rollbackUpload", bucket.remove(key)).pipe(
-              Effect.flatMap((rolledBack) =>
-                Match.value(rolledBack).pipe(
-                  Match.when(true, () => Effect.void),
-                  Match.when(false, () =>
-                    reportError(
-                      "user.rollbackUpload",
-                      AvatarObjectOrphaned.make({
-                        message: `${key} was left in the bucket`,
-                      })
-                    )
-                  ),
-                  Match.exhaustive
-                )
-              ),
-              Effect.andThen(AvatarUploadFailed.make())
-            )
-          ),
-          Match.exhaustive
-        );
-
-        if (Option.isNone(previousKey)) {
-          return {
-            avatarUrl: publicUrl,
-            cleanup: "complete",
-          } satisfies AvatarUpdated;
-        }
-        // The column is the only value on this path the gateway did not
-        // build, so ownership is established here rather than assumed.
-        if (!isOwnAvatarKey(previousKey.value, userId)) {
-          yield* reportError(
-            "user.removePrevious",
-            AvatarKeyNotOwned.make({
-              message: `${previousKey.value} does not belong to ${userId}`,
-            })
-          );
-          return {
-            avatarUrl: publicUrl,
-            cleanup: "pending",
-          } satisfies AvatarUpdated;
-        }
-        const removedPrevious = yield* succeeded(
-          "user.removePrevious",
-          bucket.remove(previousKey.value)
-        );
-        return {
-          avatarUrl: publicUrl,
-          cleanup: Match.value(removedPrevious).pipe(
-            Match.when(true, (): AvatarUpdated["cleanup"] => "complete"),
-            Match.when(false, (): AvatarUpdated["cleanup"] => "pending"),
-            Match.exhaustive
-          ),
-        } satisfies AvatarUpdated;
-      });
-
-      return AvatarWriter.of({ replace });
-    })
-  );
+  static readonly layerNoDeps = Layer.effect(AvatarWriter, avatarWriter);
 
   static readonly layer = AvatarWriter.layerNoDeps.pipe(
     Layer.provide(AvatarBucket.layer),
