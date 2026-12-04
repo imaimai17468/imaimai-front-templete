@@ -1,8 +1,8 @@
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { signIn } from "@/features/sign-in/model/sign-in";
 import { Button } from "@/shared/ui/button";
-import { signIn } from "../model/sign-in.ts";
 
 export const SignInButton = () => {
   const [pending, setPending] = useState(false);
