@@ -5,7 +5,6 @@ import {
   resolveImportTarget,
   srcPathOf,
   stripSourceExtension,
-  toModuleStem,
 } from "./file-paths.js";
 import type { ImportFound } from "./file-paths.js";
 
@@ -71,20 +70,6 @@ describe(isTestStem, () => {
     // Assert
     expect(isTest).toBeFalsy();
   });
-});
-
-describe(toModuleStem, () => {
-  it.each([
-    ["user.ts", "user"],
-    ["user.test.ts", "user"],
-    ["header.spec.tsx", "header"],
-    ["sign-in", "sign-in"],
-  ])(
-    "should strip the extension and test suffix when the name is %s",
-    (name, stem) => {
-      expect(toModuleStem(name)).toBe(stem);
-    }
-  );
 });
 
 describe(resolveImportTarget, () => {

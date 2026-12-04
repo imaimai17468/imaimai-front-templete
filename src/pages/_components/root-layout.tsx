@@ -1,9 +1,9 @@
 import { useShared } from "@void/react";
 import type { ReactNode } from "react";
-import { ThemeProvider } from "@/shared/components/theme-provider/theme-provider";
 import { Toaster } from "@/shared/ui/sonner";
 import { TooltipProvider } from "@/shared/ui/tooltip";
-import { Header } from "@/widgets/header/components/header";
+import { Header } from "./header/header.tsx";
+import { ThemeProvider } from "./theme-provider.tsx";
 import "@/styles.css";
 
 if (import.meta.env.DEV && !import.meta.env.SSR) {

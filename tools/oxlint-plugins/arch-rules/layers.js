@@ -1,5 +1,5 @@
 // A file's layer is the innermost role directory on its path, so one entry
-// reaches `src/entities/user/gateway/read.ts` and `src/pages/login/_gateway/read.ts`
+// reaches `src/shared/gateway/user/read.ts` and `src/pages/login/_gateway/read.ts`
 // alike. The `_` spellings are the same directories inside `src/pages/`, where
 // the prefix keeps Void from reading them as pages.
 const ROLE_BY_SEGMENT = new Map([
@@ -14,6 +14,16 @@ const ROLE_BY_SEGMENT = new Map([
 // The directories Void reads by file name: pages, API routes and request
 // middleware.
 const ROUTE_ROOTS = ["src/pages", "src/routes", "src/middleware"];
+
+/**
+ * The directory Void reads by file name that a `src/`-relative path sits in,
+ * or `null` outside them. The directory itself counts, because an import can
+ * name it without a trailing segment (`@/pages`).
+ */
+export const routeRootOf = (srcPath) =>
+  ROUTE_ROOTS.find(
+    (root) => srcPath === root || srcPath.startsWith(`${root}/`)
+  ) ?? null;
 
 const roleOf = (segments) =>
   ROLE_BY_SEGMENT.get(
@@ -41,13 +51,7 @@ export const layerOf = (srcPath) => {
   if (srcPath.startsWith("src/pages/") && !srcPath.includes(".server.")) {
     return "page";
   }
-  // The directory itself, because an import target can name it without a
-  // trailing segment (`@/pages`) and that target sits in the layer too.
-  if (
-    ROUTE_ROOTS.some(
-      (root) => srcPath === root || srcPath.startsWith(`${root}/`)
-    )
-  ) {
+  if (routeRootOf(srcPath) !== null) {
     return "route";
   }
   return null;

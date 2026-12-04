@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "@effect/vitest";
 import { Effect, Layer } from "effect";
-import { rejectionOf } from "@/shared/gateway/rejection";
+import { rejectionOf } from "@/shared/gateway/testing/rejection";
 import { DriverFailed } from "@/shared/testing/defect";
 import { makeRunHandler } from "./runtime.ts";
 

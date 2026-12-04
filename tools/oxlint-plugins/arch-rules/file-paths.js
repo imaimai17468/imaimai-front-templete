@@ -33,10 +33,6 @@ export const isTestStem = (stem) => TEST_STEM_SUFFIX.test(stem);
 // 変えないので、解決したパスから落とす。
 const COVERAGE_NAME_SUFFIX = /\.entry$/u;
 
-/** A file name with its source extension and its test suffix stripped. */
-export const toModuleStem = (fileName) =>
-  stripSourceExtension(fileName).replace(TEST_STEM_SUFFIX, "");
-
 /**
  * The `src/`-relative path an import specifier names from the module at
  * `importerSrcPath`, or `null` for a package specifier.

@@ -56,19 +56,19 @@ Better Auth はリクエストの origin を base URL にするので、環境�
 次を削除する。
 
 - `src/pages/profile/` と `src/routes/api/avatars.ts`
-- `src/entities/user/gateway/` の `save-profile.ts`・`update.ts`・`avatar/`
-- `src/entities/user/lib/`
+- `src/shared/gateway/user/` の `update.ts`・`update.test.ts`・`update.integration.test.ts`・`avatar/`
+- `src/shared/lib/avatar-validation.ts` とそのテスト
 
 認証を残すあいだは、次を残す。`src/middleware/02.current-user.ts` はサインイン中の
-ユーザーを `read.ts` から読み、ヘッダーはそのユーザーの型を `src/entities/user/model/`
+ユーザーを `read.ts` から読み、ヘッダーはそのユーザーの型を `src/shared/entities/user/`
 から読む。
 
-- `src/entities/user/gateway/` の `read.ts` と、それが import する `persistence.ts`・
+- `src/shared/gateway/user/` の `read.ts` と、それが import する `persistence.ts`・
   `avatar-url.ts`・`https-url.ts`
-- `src/entities/user/model/`
+- `src/shared/entities/user/`
 
 削除したら、ヘッダーのユーザーメニューにある `/profile` へのリンク
-（`src/widgets/header/components/user-menu/user-menu.tsx`）と、
+（`src/pages/_components/header/user-menu/user-menu.tsx`）と、
 `scripts/smoke/smoke.expected.ts` の `/profile` と `/api/avatars` の行も消す。
 `read.ts` に残った使われないエクスポートは `bun run dead-code` が報告するので、
 それも消す。認証自体を外す場合は `/remove-db` スキルの手順を確認する。

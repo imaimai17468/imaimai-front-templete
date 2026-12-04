@@ -5,7 +5,7 @@ import layerBoundaries from "./arch-rules/layer-boundaries.js";
 import noAppModuleMock from "./arch-rules/no-app-module-mock.js";
 import noSizeProps from "./arch-rules/no-size-props.js";
 import routeImportsItsComponent from "./arch-rules/route-imports-its-component.js";
-import sliceBoundaries from "./arch-rules/slice-boundaries.js";
+import sharedBoundaries from "./arch-rules/shared-boundaries.js";
 
 describe("arch-rules", () => {
   it("should expose each rule module under its rule key when the plugin named arch-rules is loaded", () => {
@@ -17,7 +17,7 @@ describe("arch-rules", () => {
         "no-app-module-mock": noAppModuleMock,
         "no-size-props": noSizeProps,
         "route-imports-its-component": routeImportsItsComponent,
-        "slice-boundaries": sliceBoundaries,
+        "shared-boundaries": sharedBoundaries,
       },
     });
   });
