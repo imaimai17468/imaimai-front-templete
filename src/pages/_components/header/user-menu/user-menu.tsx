@@ -1,8 +1,8 @@
 import { Link } from "@void/react";
 import { User as UserIcon } from "lucide-react";
+import { displayName } from "@/entities/user/user";
+import type { UserWithEmail } from "@/entities/user/user";
 import { UserAvatar } from "@/shared/components/user-avatar/user-avatar";
-import { displayName } from "@/shared/entities/user/user";
-import type { UserWithEmail } from "@/shared/entities/user/user";
 import {
   DropdownMenu,
   DropdownMenuContent,

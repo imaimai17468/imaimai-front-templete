@@ -1,26 +1,23 @@
 import { Effect, Layer, Option, Schema } from "effect";
-import { UpdateUserSchema } from "@/shared/entities/user/user";
-import { makeRunHandler } from "@/shared/gateway/runtime";
+import { UpdateUserSchema } from "@/entities/user/user";
+import { makeRunHandler } from "@/gateway/runtime";
 import {
   CurrentUserReader,
   currentUserOrNull,
   readCurrentUser,
-} from "@/shared/gateway/user/read";
-import type { CurrentUser } from "@/shared/gateway/user/read";
+} from "@/gateway/user/read";
+import type { CurrentUser } from "@/gateway/user/read";
+import {
+  avatarSizeVerdict,
+  MAX_AVATAR_MEGABYTES,
+} from "../_entities/avatar-size.ts";
+import type { AvatarSizeRejection } from "../_entities/avatar-size.ts";
 import {
   ProfileWriter,
   updateProfileResult,
   uploadAvatarResult,
-} from "@/shared/gateway/user/update";
-import type {
-  UpdateProfileResult,
-  UploadAvatarResult,
-} from "@/shared/gateway/user/update";
-import {
-  avatarSizeVerdict,
-  MAX_AVATAR_MEGABYTES,
-} from "@/shared/lib/avatar-validation";
-import type { AvatarSizeRejection } from "@/shared/lib/avatar-validation";
+} from "./update.ts";
+import type { UpdateProfileResult, UploadAvatarResult } from "./update.ts";
 
 const AVATAR_REJECTION_MESSAGES = {
   empty: "No file selected",

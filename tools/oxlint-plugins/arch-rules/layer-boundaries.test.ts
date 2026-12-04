@@ -531,7 +531,7 @@ describe("layer-boundaries", () => {
 
     // Assert
     expect(context.report.mock.calls[0]?.[0].message).toBe(
-      "A `_` directory is private to the route files directly in `src/pages/`. A second route reaching this module makes it shared, so move it to `src/shared/`."
+      "A `_` directory is private to the route files directly in `src/pages/`. A second route reaching this module makes it shared, so move it out of `src/pages/` into `src/entities/`, `src/gateway/` or `src/shared/`, whichever matches what it knows."
     );
   });
 
@@ -806,7 +806,7 @@ describe("layer-boundaries", () => {
     {
       filename: ENTITY,
       message:
-        "Entities import nothing from the layers above. A src/shared/lib adapter reads entities, never the reverse.",
+        "Entities import nothing from src/shared/lib. An entity holds only Schema.",
       specifier: "@/shared/lib/utils",
     },
     {
@@ -822,7 +822,7 @@ describe("layer-boundaries", () => {
     {
       filename: "/repo/src/pages/login/index.tsx",
       message:
-        "A `_` directory is private to `src/pages/index/`. A second route reaching this module makes it shared, so move it to `src/shared/`.",
+        "A `_` directory is private to `src/pages/index/`. A second route reaching this module makes it shared, so move it out of `src/pages/` into `src/entities/`, `src/gateway/` or `src/shared/`, whichever matches what it knows.",
       specifier: "@/pages/index/_components/code-block/code-block",
     },
   ])(

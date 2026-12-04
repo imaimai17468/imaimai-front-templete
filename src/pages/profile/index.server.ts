@@ -1,6 +1,6 @@
 import { defineHandler } from "void";
 import type { InferProps } from "void";
-import { profilePageProps } from "@/shared/gateway/user/read";
+import { profilePageProps } from "./_gateway/page-props.ts";
 import { ProfileFormSchema, submitProfile } from "./_gateway/save-profile.ts";
 
 // Middleware has already read who is signed in for this request.

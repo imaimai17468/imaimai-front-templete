@@ -1,5 +1,5 @@
 // A file's layer is the innermost role directory on its path, so one entry
-// reaches `src/shared/gateway/user/read.ts` and `src/pages/login/_gateway/read.ts`
+// reaches `src/gateway/user/read.ts` and `src/pages/login/_gateway/read.ts`
 // alike. The `_` spellings are the same directories inside `src/pages/`, where
 // the prefix keeps Void from reading them as pages.
 const ROLE_BY_SEGMENT = new Map([
