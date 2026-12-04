@@ -24,7 +24,7 @@ bun run dev     # http://my-app.localhost:1355 で開く
 
 ## コードの置き場所
 
-`src/` では、モジュールを使う場所の近くに置きます。1 つのページだけが使うものはそのページの下に置きます。ページの外に置くものは、何を知っているかで 3 つに分けます。データの形は `src/entities/`、どのページにも属さない gateway は `src/gateway/`、業務を知らないものは `src/shared/` です。`pages/`・`routes/`・`middleware/` の外のモジュールは、この 3 つのディレクトリを import しません。`shared/` は `entities/` と `gateway/` を import しません。この 2 つは自作の lint（`arch-rules/no-route-root-imports` と `arch-rules/shared-imports-no-domain`）が確かめます。
+`src/` では、モジュールを使う場所の近くに置きます。1 つのページだけが使うものはそのページの下に置きます。ページの外に置くものは、何を知っているかで 3 つに分けます。データの形と、入出力をしないその規則は `src/entities/`、どのページにも属さない gateway は `src/gateway/`、業務を知らないものは `src/shared/` です。`pages/`・`routes/`・`middleware/` の外のモジュールは、この 3 つのディレクトリを import しません。`shared/` は `entities/` と `gateway/` を import しません。この 2 つは自作の lint（`arch-rules/no-route-root-imports` と `arch-rules/shared-imports-no-domain`）が確かめます。
 
 ```
 src/
@@ -39,7 +39,7 @@ src/
 │       └── _gateway/      # ページに渡す値、フォームの保存、ユーザーとアバターの書き込み
 ├── routes/      # API ルート（/api/avatars など）
 ├── middleware/  # すべてのリクエストに掛けるミドルウェア
-├── entities/    # データの形（user の型とスキーマ）
+├── entities/    # データの形と、入出力をしないその規則（user の型とスキーマ）
 ├── gateway/     # どのページにも属さない読み書き
 │   ├── user/        # サインイン中のユーザーの読み取り、user テーブルと R2 へのアクセス、アバターのキーと形式の検証
 │   └── runtime.ts   # gateway を動かす土台
@@ -59,7 +59,7 @@ src/
 
 - `_components/`：画面の部品
 - `_gateway/`：認可とデータの読み書き
-- `_entities/`：型とスキーマ
+- `_entities/`：型とスキーマと、入出力をしないその規則
 - `_lib/`：Effect を使う処理
 
 `src/pages/` 直下の `_components/` だけは別で、同じ直下にあるレイアウトと `_not-found.tsx` が使います。2 つ目のページで使うことになったものは、何を知っているかに合わせて `entities/`・`gateway/`・`shared/` のどれかへ移します。テスト用の道具は、それを使うモジュールの隣の `testing/` に置きます。

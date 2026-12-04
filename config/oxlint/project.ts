@@ -18,7 +18,11 @@ const SCRIPT_FILES = [
 const FILES_VITEST_NEVER_LOADS = [CONFIG_FILES, ...SCRIPT_FILES];
 const CLI_ENTRYPOINTS = [...SCRIPT_FILES, ".claude/hooks/**"];
 
-/** The layers of `src/` that hold the entities, which import only `Schema`. */
+/**
+ * The layers of `src/` that hold the entities: the data's shape and the rules
+ * about it that run no input or output, so they import only Effect's value
+ * modules.
+ */
 const ENTITY_LAYERS = ["src/entities/**", "src/pages/**/_entities/**"];
 
 const ENTITY_TESTS = ENTITY_LAYERS.map((layer) => `${layer}/*.test.ts`);
@@ -32,22 +36,17 @@ const EFFECT_LAYERS = [
   ...ENTITY_LAYERS,
   "src/**/testing/**",
 ];
-// Rules a module meets with `Schema` alone, so they reach every layer that
-// imports Effect, entities included.
-const SCHEMA_RULES = {
+// The Effect idioms every layer that imports Effect follows, entities
+// included. `no-fetch`, `no-js-date` and `no-node-imports` overlap
+// `effect/noGlobals` and `effect/noNodeBuiltinImport`, so a file that needs one
+// of those globals turns off the rule from both plugins.
+const EFFECT_CODE_RULES = {
   "rules/no-sync-decode": "error",
   "rules/prefer-non-unknown-decode": "error",
   "rules/prefer-schema-format-validation": "error",
   "rules/require-tagged-data": "error",
   "rules/require-tagged-error": "error",
   "rules/require-top-level-decoder": "error",
-} satisfies DummyRuleMap;
-
-// Rules that ask for parts of Effect beyond `Schema`, so they reach only code
-// that may import all of it. `no-fetch`, `no-js-date` and `no-node-imports`
-// overlap `effect/noGlobals` and `effect/noNodeBuiltinImport`, so a file that
-// needs one of those globals turns off the rule from both plugins.
-const EFFECT_CODE_RULES = {
   "rules/force-array-empty": "error",
   "rules/force-iterable-empty": "error",
   "rules/force-predicate": "error",
@@ -378,9 +377,9 @@ export default defineConfig({
       },
     },
     {
-      // An entity is a `Schema`, so `Schema` is the one part of Effect it
-      // holds. Its tests read the decoded values, which carry `Option` and
-      // `DateTime`.
+      // An entity runs no input or output, so it reads Effect's value modules
+      // and none of the parts that build effects, services or layers. Its
+      // tests may read all of Effect.
       files: ENTITY_LAYERS,
       excludeFiles: ENTITY_TESTS,
       rules: {
@@ -389,17 +388,143 @@ export default defineConfig({
           {
             paths: [
               {
-                allowImportNames: ["Schema"],
-                message: "An entity holds only Effect's Schema.",
+                allowImportNames: [
+                  "Array",
+                  "BigDecimal",
+                  "Boolean",
+                  "Data",
+                  "DateTime",
+                  "Duration",
+                  "Equal",
+                  "Equivalence",
+                  "Function",
+                  "Iterable",
+                  "Match",
+                  "Number",
+                  "Option",
+                  "Order",
+                  "Predicate",
+                  "Record",
+                  "Result",
+                  "Schema",
+                  "String",
+                  "Struct",
+                  "Tuple",
+                  "flow",
+                  "identity",
+                  "pipe",
+                ],
+                message:
+                  "An entity runs no input or output, so it reads Effect's value modules alone.",
                 name: "effect",
               },
             ],
             patterns: [
               {
                 regex: "^(?:effect/.+|@effect/.+)$",
-                message: "An entity holds only Effect's Schema.",
+                message:
+                  "An entity runs no input or output, so it reads Effect's value modules alone.",
               },
             ],
+          },
+        ],
+        "no-restricted-properties": [
+          "error",
+          {
+            object: "DateTime",
+            property: "nowUnsafe",
+            message:
+              "An entity runs no input or output, and `DateTime.nowUnsafe` reads the clock. Take the value as an argument.",
+          },
+          {
+            object: "DateTime",
+            property: "isPastUnsafe",
+            message:
+              "An entity runs no input or output, and `DateTime.isPastUnsafe` reads the clock. Take the value as an argument.",
+          },
+          {
+            object: "DateTime",
+            property: "isFutureUnsafe",
+            message:
+              "An entity runs no input or output, and `DateTime.isFutureUnsafe` reads the clock. Take the value as an argument.",
+          },
+          {
+            object: "DateTime",
+            property: "zoneMakeLocal",
+            message:
+              "An entity runs no input or output, and `DateTime.zoneMakeLocal` reads the host's time zone. Take the value as an argument.",
+          },
+          {
+            object: "DateTime",
+            property: "now",
+            message:
+              "An entity runs no input or output, and `DateTime.now` builds an Effect that reads the clock. Take the value as an argument.",
+          },
+          {
+            object: "DateTime",
+            property: "nowInCurrentZone",
+            message:
+              "An entity runs no input or output, and `DateTime.nowInCurrentZone` builds an Effect that reads the clock. Take the value as an argument.",
+          },
+          {
+            object: "DateTime",
+            property: "setZoneCurrent",
+            message:
+              "An entity runs no input or output, and `DateTime.setZoneCurrent` builds an Effect. Take the value as an argument.",
+          },
+          {
+            object: "DateTime",
+            property: "withCurrentZone",
+            message:
+              "An entity runs no input or output, and `DateTime.withCurrentZone` builds an Effect. Take the value as an argument.",
+          },
+          {
+            object: "Schema",
+            property: "decodeEffect",
+            message:
+              "An entity runs no input or output, and `Schema.decodeEffect` builds an Effect. Take the value as an argument.",
+          },
+          {
+            object: "Schema",
+            property: "decodeUnknownEffect",
+            message:
+              "An entity runs no input or output, and `Schema.decodeUnknownEffect` builds an Effect. Take the value as an argument.",
+          },
+          {
+            object: "Schema",
+            property: "encodeEffect",
+            message:
+              "An entity runs no input or output, and `Schema.encodeEffect` builds an Effect. Take the value as an argument.",
+          },
+          {
+            object: "Schema",
+            property: "encodeUnknownEffect",
+            message:
+              "An entity runs no input or output, and `Schema.encodeUnknownEffect` builds an Effect. Take the value as an argument.",
+          },
+          {
+            object: "Schema",
+            property: "decodePromise",
+            message:
+              "An entity runs no input or output, and `Schema.decodePromise` builds a Promise. Take the value as an argument.",
+          },
+          {
+            object: "Schema",
+            property: "decodeUnknownPromise",
+            message:
+              "An entity runs no input or output, and `Schema.decodeUnknownPromise` builds a Promise. Take the value as an argument.",
+          },
+          {
+            object: "Schema",
+            property: "encodePromise",
+            message:
+              "An entity runs no input or output, and `Schema.encodePromise` builds a Promise. Take the value as an argument.",
+          },
+          {
+            object: "Schema",
+            property: "encodeUnknownPromise",
+            message:
+              "An entity runs no input or output, and `Schema.encodeUnknownPromise` builds a Promise. Take the value as an argument.",
           },
         ],
       },
@@ -490,17 +615,6 @@ export default defineConfig({
     },
     {
       files: [...EFFECT_LAYERS],
-      rules: SCHEMA_RULES,
-    },
-    {
-      // An entity may import only `Schema` from Effect, so it takes these
-      // in its tests alone.
-      files: [...EFFECT_LAYERS],
-      excludeFiles: ENTITY_LAYERS,
-      rules: EFFECT_CODE_RULES,
-    },
-    {
-      files: ENTITY_TESTS,
       rules: EFFECT_CODE_RULES,
     },
     {

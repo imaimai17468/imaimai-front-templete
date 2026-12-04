@@ -104,7 +104,7 @@ const LAYER_RULES_BY_ROUTE = {
     paths: [
       {
         message:
-          "Entities import nothing from src/shared/lib. An entity holds only Schema.",
+          "Entities import nothing from src/shared/lib, which sits above them with the platform adapters.",
         target: "src/shared/lib",
       },
     ],
