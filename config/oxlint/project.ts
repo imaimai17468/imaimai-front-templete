@@ -462,7 +462,7 @@ export default defineConfig({
       files: [
         "src/shared/gateway/**",
         "src/entities/**/gateway/**",
-        "src/features/sign-in/dev.ts",
+        "src/features/sign-in/model/dev.ts",
         "src/shared/testing/defect.ts",
       ],
       rules: {
@@ -513,7 +513,7 @@ export default defineConfig({
     {
       // Where the dev sign-in hands an Effect's result back to the sign-in
       // button, which awaits a Promise.
-      files: ["src/features/sign-in/dev.ts"],
+      files: ["src/features/sign-in/model/dev.ts"],
       rules: { "rules/no-effect-runtime-run": "off" },
     },
     {

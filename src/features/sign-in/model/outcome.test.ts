@@ -1,12 +1,12 @@
 import { Option } from "effect";
 import { describe, expect, it } from "vite-plus/test";
+import type { AuthClientFailure } from "@/shared/lib/auth/client";
 import { DriverFailed } from "@/shared/testing/defect";
-import type { SignInFailure } from "./outcome.ts";
 import { signInThrewOutcome, socialSignInOutcome } from "./outcome.ts";
 
 describe(socialSignInOutcome, () => {
   it("should report a redirect when the provider call carries no failure", () => {
-    const failure = Option.none<SignInFailure>();
+    const failure = Option.none<AuthClientFailure>();
 
     const outcome = socialSignInOutcome(failure);
 
@@ -25,7 +25,7 @@ describe(socialSignInOutcome, () => {
   });
 
   it("should name the sign-in when the failure carries no message", () => {
-    const failure = Option.some<SignInFailure>({ message: Option.none() });
+    const failure = Option.some<AuthClientFailure>({ message: Option.none() });
 
     const outcome = socialSignInOutcome(failure);
 

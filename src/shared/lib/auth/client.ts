@@ -1,16 +1,20 @@
 import { Option } from "effect";
 import { createAuthClient } from "void/client";
-import type { SignInFailure } from "./outcome.ts";
 
 // Built here rather than taken from `void/client`'s ready-made `auth`, so the
 // client is created when this module is, against the `fetch` in place then.
 const authClient = createAuthClient();
 
+/** A failure the auth client reported, and the message it did or did not carry. */
+export interface AuthClientFailure {
+  readonly message: Option.Option<string>;
+}
+
 type AuthClientError = Awaited<ReturnType<typeof authClient.signOut>>["error"];
 
 const reportedFailure = (
   error: AuthClientError
-): Option.Option<SignInFailure> =>
+): Option.Option<AuthClientFailure> =>
   Option.fromNullOr(error).pipe(
     Option.map(({ message }) => ({ message: Option.fromUndefinedOr(message) }))
   );

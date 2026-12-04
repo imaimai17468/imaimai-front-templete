@@ -2,7 +2,7 @@ import {
   signInWithEmail,
   signUpWithEmail,
   startGoogleSignIn,
-} from "./client.ts";
+} from "@/shared/lib/auth/client";
 import { createDevSignIn, DEV_USER } from "./dev.ts";
 import type { SignIn } from "./outcome.ts";
 import { signInThrewOutcome, socialSignInOutcome } from "./outcome.ts";
@@ -59,5 +59,3 @@ export const signIn: SignIn = createSignIn({
   signUpWithEmail,
   startGoogleSignIn,
 });
-
-export { endSession as signOut } from "./client.ts";

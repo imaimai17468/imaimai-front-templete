@@ -1,5 +1,6 @@
 import { Effect, Option, Predicate, Schema } from "effect";
-import type { SignInFailure, SignInOutcome } from "./outcome.ts";
+import type { AuthClientFailure } from "@/shared/lib/auth/client";
+import type { SignInOutcome } from "./outcome.ts";
 
 /** The account a dev build signs in as, so a local session needs no Google credentials. */
 export interface DevUser {
@@ -15,8 +16,8 @@ export const DEV_USER: DevUser = {
 };
 
 export interface DevSignInDeps {
-  readonly signIn: (user: DevUser) => Promise<Option.Option<SignInFailure>>;
-  readonly signUp: (user: DevUser) => Promise<Option.Option<SignInFailure>>;
+  readonly signIn: (user: DevUser) => Promise<Option.Option<AuthClientFailure>>;
+  readonly signUp: (user: DevUser) => Promise<Option.Option<AuthClientFailure>>;
 }
 
 /** A rejection from the auth client, which carries no `failed` message of its own. */
@@ -30,7 +31,7 @@ const RECOVERY =
 
 const SIGN_UP_FALLBACK_MESSAGE = "sign-up failed";
 
-const attempt = (run: () => Promise<Option.Option<SignInFailure>>) =>
+const attempt = (run: () => Promise<Option.Option<AuthClientFailure>>) =>
   Effect.tryPromise({
     catch: (cause) => DevSignInThrew.make({ cause }),
     try: run,

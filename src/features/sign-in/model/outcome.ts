@@ -1,4 +1,5 @@
 import { Option, Predicate } from "effect";
+import type { AuthClientFailure } from "@/shared/lib/auth/client";
 
 /**
  * How one sign-in attempt ended: the client is already navigating to the
@@ -15,18 +16,13 @@ export type SignIn = () => Promise<SignInOutcome>;
 
 const FALLBACK_MESSAGE = "sign-in failed";
 
-/** A failure the auth client reported, and the message it did or did not carry. */
-export interface SignInFailure {
-  readonly message: Option.Option<string>;
-}
-
 /**
  * Better Auth's redirect fetch plugin assigns `window.location.href` from the
  * provider URL inside its own `onSuccess` hook, so a social sign-in that
  * reports no failure has already started leaving the page.
  */
 export const socialSignInOutcome = (
-  failure: Option.Option<SignInFailure>
+  failure: Option.Option<AuthClientFailure>
 ): SignInOutcome =>
   Option.match(failure, {
     onNone: (): SignInOutcome => ({ kind: "redirecting" }),

@@ -1,9 +1,9 @@
 import { Link } from "@void/react";
-import { LogOut, User as UserIcon } from "lucide-react";
+import { User as UserIcon } from "lucide-react";
 import { UserAvatar } from "@/entities/user/components/user-avatar";
 import { displayName } from "@/entities/user/model/user";
 import type { UserWithEmail } from "@/entities/user/model/user";
-import { signOut } from "@/features/sign-in/sign-in";
+import { SignOutItem } from "@/features/sign-out/components/sign-out-item";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,11 +12,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
-
-const handleSignOut = (): Promise<void> =>
-  signOut().then(() => {
-    window.location.reload();
-  });
 
 export const UserMenu = ({ user }: { readonly user: UserWithEmail }) => {
   const name = displayName(user.name);
@@ -52,16 +47,7 @@ export const UserMenu = ({ user }: { readonly user: UserWithEmail }) => {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem
-          variant="destructive"
-          className="cursor-pointer"
-          onClick={() => {
-            void handleSignOut();
-          }}
-        >
-          <LogOut className="size-4" />
-          <span>Log out</span>
-        </DropdownMenuItem>
+        <SignOutItem />
       </DropdownMenuContent>
     </DropdownMenu>
   );
