@@ -30,9 +30,12 @@
  * Law A2 (unreferenced objects): for every history, an object other than the
  * one the row names stays in the bucket only where its removal failed or was
  * withheld and the writer reported it: `AvatarObjectOrphaned` for a failed
- * rollback, a `user.removePrevious` failure with `cleanup: "pending"` for the
- * previous object, `AvatarWriteUnsettled` for a write whose read-back failed,
- * and `AvatarKeyNotOwned` for a previous key outside the user's prefix.
+ * rollback, a `user.removePrevious` failure for the previous object (with
+ * `cleanup: "pending"` where the call's write landed), `AvatarWriteUnsettled`
+ * for a write whose read-back failed, and `AvatarKeyNotOwned` for a previous
+ * key outside the user's prefix. The previous-object reports count on both
+ * paths that remove it: a write that landed, and one overtaken before its
+ * read-back.
  *
  * Law A3 (one winner): for every history, of the calls that read the same
  * previous key, at most one moves the row, and each other answers
@@ -47,7 +50,9 @@
  * call that reads no row, or whose upload fails, answers `AvatarUploadFailed`
  * and writes no key; a missed write removes the new object; a landed write
  * removes the user's own previous object and answers the new object's URL,
- * with `cleanup: "pending"` where the previous object stayed.
+ * with `cleanup: "pending"` where the previous object stayed; and a write
+ * overtaken before its read-back removes both the new object and the user's
+ * own previous object, and answers `AvatarUploadFailed`.
  *
  * Every law also requires each call to answer with a value its type declares,
  * since a law about what a call reported cannot hold for a call that died.
@@ -363,10 +368,18 @@ const missed = (facts: CallFacts): boolean =>
     (facts.reread === "previous" || facts.reread === "overtaken"));
 
 /**
+ * Whether the call's failed write was read back holding a third key, so the
+ * row references neither its new object nor the one it read.
+ */
+const overtaken = (facts: CallFacts): boolean =>
+  facts.set === "failed" && facts.reread === "overtaken";
+
+/**
  * The operations a call owes, in order, from what each earlier one returned:
  * read the row, upload, write the key over the key read, read the row back
- * after a failed write, then remove the new object when the write missed, or
- * the previous object when the write landed and the object is the user's own.
+ * after a failed write, then remove the new object when the write missed, and
+ * the previous object, where it is the user's own, when the write landed or
+ * was overtaken.
  */
 const owedOperations = (
   call: Call,
@@ -389,12 +402,17 @@ const owedOperations = (
     `set ${newKey} over ${describeKey(facts.read)}`,
   ];
   const settledBy = choose(facts.set === "failed", [...wrote, "find"], wrote);
-  if (missed(facts)) {
-    return [...settledBy, `remove ${newKey}`];
-  }
-  const removedPrevious = Option.filter(ownPrevious(facts.read), () =>
-    landed(facts)
+  const removedPrevious = Option.filter(
+    ownPrevious(facts.read),
+    () => landed(facts) || overtaken(facts)
   );
+  if (missed(facts)) {
+    return [
+      ...settledBy,
+      `remove ${newKey}`,
+      ...Option.toArray(removedPrevious).map((key) => `remove ${key}`),
+    ];
+  }
   return [
     ...settledBy,
     ...Option.toArray(removedPrevious).map((key) => `remove ${key}`),
@@ -1042,10 +1060,11 @@ const reportsLeftover = (
         facts.reread === "failed" &&
         (facts.putKey === key || (readIt(facts) && !takenOver)) &&
         named("user.setAvatarKey", "AvatarWriteUnsettled")) ||
-      (landed(facts) &&
+      ((landed(facts) || overtaken(facts)) &&
         readIt(facts) &&
         named("user.removePrevious", "AvatarKeyNotOwned")) ||
-      (readIt(facts) && answeredPending(call) && removalFailed(call))
+      (readIt(facts) && answeredPending(call) && removalFailed(call)) ||
+      (overtaken(facts) && readIt(facts) && removalFailed(call))
   );
 };
 
@@ -1218,7 +1237,7 @@ const callStates = (
     [madeAny && call.find === "fails", "first read fails"],
     [!madeAny, "file rejected"],
     [
-      landed(facts) &&
+      (landed(facts) || overtaken(facts)) &&
         Option.exists(keyOf(facts.read), (key) => !key.startsWith(OWN_PREFIX)),
       "previous key not owned",
     ],
@@ -1371,6 +1390,32 @@ const constructed = [
       "write overtaken before its read-back",
     ],
     name: "a write applied but reported failed is overtaken before its read-back",
+  },
+  {
+    build: (): History => ({
+      calls: [one({}), one({ previous: "fails", set: "applied-fails" })],
+      row: "own",
+      schedule: [3, 1, 3, 0, 3, 3],
+    }),
+    enters: [
+      "write applied but reported failed",
+      "write overtaken before its read-back",
+      "previous removal fails",
+    ],
+    name: "an overtaken write whose previous object cannot be removed",
+  },
+  {
+    build: (): History => ({
+      calls: [one({}), one({ set: "applied-fails" })],
+      row: "foreign",
+      schedule: [3, 1, 3, 0, 3, 3],
+    }),
+    enters: [
+      "write applied but reported failed",
+      "write overtaken before its read-back",
+      "previous key not owned",
+    ],
+    name: "an overtaken write whose previous key is not the user's",
   },
   {
     build: (): History => ({

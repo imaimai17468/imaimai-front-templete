@@ -3,6 +3,7 @@ import {
   Context,
   DateTime,
   Effect,
+  Equal,
   Layer,
   Match,
   Option,
@@ -50,29 +51,37 @@ class AvatarWriteUnsettled extends Schema.TaggedError<
 >()("AvatarWriteUnsettled", { message: Schema.String }) {}
 
 /**
- * Where a key write left the row: holding the new key, holding something
- * else or gone, or unknown because a failed write's read-back failed too.
+ * Where a key write left the row: holding the new key; still holding the key
+ * read before it; holding neither, because another upload replaced the row
+ * after this write; or unknown, because a failed write's read-back failed too.
  */
-type KeyWriteOutcome = "written" | "not-written" | "unknown";
+type KeyWriteOutcome = "written" | "not-written" | "neither-held" | "unknown";
 
 /**
  * Settles a key write from the row read back after it. A write D1 reported
  * failed may still have been applied, so only the row says whether the new
- * object is referenced.
+ * object is referenced. A row holding neither the new key nor the one read
+ * before references neither object, whether or not this write landed first,
+ * and a row that is gone holds no key.
  */
 const settleMissedKeyWrite = (
   reread: Option.Option<Option.Option<Option.Option<string>>>,
-  key: string
+  key: string,
+  previousKey: Option.Option<string>
 ): KeyWriteOutcome =>
   Option.match(reread, {
     onNone: (): KeyWriteOutcome => "unknown",
     onSome: (row): KeyWriteOutcome =>
-      Option.match(
-        Option.filter(Option.flatten(row), (held) => held === key),
-        {
-          onNone: (): KeyWriteOutcome => "not-written",
-          onSome: (): KeyWriteOutcome => "written",
-        }
+      Match.value(Option.flatten(row)).pipe(
+        Match.when(
+          (held) => Option.contains(held, key),
+          (): KeyWriteOutcome => "written"
+        ),
+        Match.when(
+          (held) => Equal.equals(held, previousKey),
+          (): KeyWriteOutcome => "not-written"
+        ),
+        Match.orElse((): KeyWriteOutcome => "neither-held")
       ),
   });
 
@@ -152,6 +161,62 @@ const avatarWriter = Effect.gen(function* () {
   const keyIds = yield* AvatarKeyIds;
   const keys = yield* UserAvatarKeys;
 
+  /** Removes an upload the row does not reference, reporting it when it stays. */
+  const rollbackUpload = (key: string): Effect.Effect<void> =>
+    succeeded("user.rollbackUpload", bucket.remove(key)).pipe(
+      Effect.flatMap((rolledBack) =>
+        Match.value(rolledBack).pipe(
+          Match.when(true, () => Effect.void),
+          Match.when(false, () =>
+            reportError(
+              "user.rollbackUpload",
+              AvatarObjectOrphaned.make({
+                message: `${key} was left in the bucket`,
+              })
+            )
+          ),
+          Match.exhaustive
+        )
+      )
+    );
+
+  /**
+   * Removes the object the row held before, once the row no longer holds it,
+   * and answers whether the cleanup completed.
+   */
+  const removePrevious = (
+    userId: string,
+    previousKey: Option.Option<string>
+  ): Effect.Effect<AvatarUpdated["cleanup"]> =>
+    Option.match(previousKey, {
+      onNone: () => Effect.succeed<AvatarUpdated["cleanup"]>("complete"),
+      // The column is the only value on this path the gateway did not
+      // build, so ownership is established here rather than assumed.
+      onSome: (previous) =>
+        Match.value(isOwnAvatarKey(previous, userId)).pipe(
+          Match.when(false, () =>
+            reportError(
+              "user.removePrevious",
+              AvatarKeyNotOwned.make({
+                message: `${previous} does not belong to ${userId}`,
+              })
+            ).pipe(Effect.as<AvatarUpdated["cleanup"]>("pending"))
+          ),
+          Match.when(true, () =>
+            succeeded("user.removePrevious", bucket.remove(previous)).pipe(
+              Effect.map((removed): AvatarUpdated["cleanup"] =>
+                Match.value(removed).pipe(
+                  Match.when(true, (): AvatarUpdated["cleanup"] => "complete"),
+                  Match.when(false, (): AvatarUpdated["cleanup"] => "pending"),
+                  Match.exhaustive
+                )
+              )
+            )
+          ),
+          Match.exhaustive
+        ),
+    });
+
   const replace = Effect.fn("AvatarWriter.replace")(function* (
     userId: string,
     file: File
@@ -194,7 +259,7 @@ const avatarWriter = Effect.gen(function* () {
       ),
       Match.when("failed", () =>
         orNone("user.rereadAvatarKey", keys.find(userId)).pipe(
-          Effect.map((reread) => settleMissedKeyWrite(reread, key))
+          Effect.map((reread) => settleMissedKeyWrite(reread, key, previousKey))
         )
       ),
       Match.exhaustive
@@ -210,59 +275,19 @@ const avatarWriter = Effect.gen(function* () {
         ).pipe(Effect.andThen(AvatarUploadFailed.make()))
       ),
       Match.when("not-written", () =>
-        succeeded("user.rollbackUpload", bucket.remove(key)).pipe(
-          Effect.flatMap((rolledBack) =>
-            Match.value(rolledBack).pipe(
-              Match.when(true, () => Effect.void),
-              Match.when(false, () =>
-                reportError(
-                  "user.rollbackUpload",
-                  AvatarObjectOrphaned.make({
-                    message: `${key} was left in the bucket`,
-                  })
-                )
-              ),
-              Match.exhaustive
-            )
-          ),
+        rollbackUpload(key).pipe(Effect.andThen(AvatarUploadFailed.make()))
+      ),
+      Match.when("neither-held", () =>
+        rollbackUpload(key).pipe(
+          Effect.andThen(removePrevious(userId, previousKey)),
           Effect.andThen(AvatarUploadFailed.make())
         )
       ),
       Match.exhaustive
     );
 
-    if (Option.isNone(previousKey)) {
-      return {
-        avatarUrl: publicUrl,
-        cleanup: "complete",
-      } satisfies AvatarUpdated;
-    }
-    // The column is the only value on this path the gateway did not
-    // build, so ownership is established here rather than assumed.
-    if (!isOwnAvatarKey(previousKey.value, userId)) {
-      yield* reportError(
-        "user.removePrevious",
-        AvatarKeyNotOwned.make({
-          message: `${previousKey.value} does not belong to ${userId}`,
-        })
-      );
-      return {
-        avatarUrl: publicUrl,
-        cleanup: "pending",
-      } satisfies AvatarUpdated;
-    }
-    const removedPrevious = yield* succeeded(
-      "user.removePrevious",
-      bucket.remove(previousKey.value)
-    );
-    return {
-      avatarUrl: publicUrl,
-      cleanup: Match.value(removedPrevious).pipe(
-        Match.when(true, (): AvatarUpdated["cleanup"] => "complete"),
-        Match.when(false, (): AvatarUpdated["cleanup"] => "pending"),
-        Match.exhaustive
-      ),
-    } satisfies AvatarUpdated;
+    const cleanup = yield* removePrevious(userId, previousKey);
+    return { avatarUrl: publicUrl, cleanup } satisfies AvatarUpdated;
   });
 
   return { replace };
@@ -280,7 +305,12 @@ const avatarWriter = Effect.gen(function* () {
  * removes its own new object and answers `AvatarUploadFailed` through the same
  * rollback as any other missed write. A write D1 reports failed may still have
  * been applied, so where the read-back fails too the new object is kept, since
- * removing it could leave the row referencing a deleted one.
+ * removing it could leave the row referencing a deleted one. Where the
+ * read-back finds the row holding neither key, because another upload replaced
+ * it after this write or the row is gone, it references neither the new object
+ * nor the previous one, so both are removed: the previous one may have no
+ * other remover, because the upload that replaced it read this call's key
+ * instead.
  */
 export class AvatarWriter extends Context.Service<
   AvatarWriter,
