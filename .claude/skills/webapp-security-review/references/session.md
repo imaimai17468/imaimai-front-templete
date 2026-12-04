@@ -10,7 +10,7 @@ The session is a row in the D1 `session` table (`.void/better-auth-schema.ts`), 
 
 - `authOptions` in `src/shared/lib/auth/options.ts` sets the cookie's `Secure` flag through `advanced.useSecureCookies: !isDevBuild`, which `src/auth.ts` passes as `import.meta.env.DEV`, and the lifetime through `session.expiresIn` (7 days) and `session.updateAge` (1 day).
 - `CurrentSession` in `src/shared/lib/auth/session/current-session.ts` reads `getSession()` from `void/auth`, which answers what the middleware read for the request being handled, and `pickCaller` in `caller.ts` keeps only `id` and `email`. Every gateway boundary reads the caller through it. Void drops the cookie before that read on an unsafe request from an untrusted `Origin`, which `csrf.md` covers.
-- Sign-out is `endSession` in `src/shared/lib/auth/client.ts`, the `signOut` of the auth client `createAuthClient` from `void/client` builds there, which the Log out item of the header's user menu (`SignOutItem` in `src/features/sign-out/components/sign-out-item.tsx`) calls before reloading the page. It posts to `/api/auth/sign-out`, which deletes the row and expires the cookies.
+- Sign-out is `endSession` in `src/shared/lib/auth/client.ts`, the `signOut` of the auth client `createAuthClient` from `void/client` builds there, which the Log out item of the header's user menu (`SignOutItem` in `src/pages/_components/header/user-menu/sign-out-item.tsx`) calls before reloading the page. It posts to `/api/auth/sign-out`, which deletes the row and expires the cookies.
 
 ## Checks
 

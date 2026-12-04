@@ -127,7 +127,7 @@ const PATH_CHARACTER_BUT_SLASH = String.raw`\w.$\{\}@~\[\]\-`;
 
 /**
  * A run of path characters ending in an extension. It reads
- * `Path("src/entities/user/model/user.ts")` inside a python heredoc and
+ * `Path("src/shared/entities/user/user.ts")` inside a python heredoc and
  * `sed -n 1,20p src/pages/login/index.tsx` alike. A parenthesised segment, the
  * spelling of a Void Pages route group, is read only as a whole segment, opening
  * the path or following a `/` and followed by one, so

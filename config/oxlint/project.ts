@@ -19,18 +19,15 @@ const FILES_VITEST_NEVER_LOADS = [CONFIG_FILES, ...SCRIPT_FILES];
 const CLI_ENTRYPOINTS = [...SCRIPT_FILES, ".claude/hooks/**"];
 
 /** The layers of `src/` that hold the entities, which import only `Schema`. */
-const ENTITY_LAYERS = ["src/entities/**/model/**", "src/pages/**/_entities/**"];
+const ENTITY_LAYERS = ["src/shared/entities/**", "src/pages/**/_entities/**"];
 
 const ENTITY_TESTS = ENTITY_LAYERS.map((layer) => `${layer}/*.test.ts`);
 
 /** The layers of `src/` that import Effect. */
 const EFFECT_LAYERS = [
   "src/shared/gateway/**",
-  "src/entities/**/gateway/**",
-  "src/entities/**/lib/**",
   "src/pages/**/_gateway/**",
   "src/shared/lib/**",
-  "src/features/**",
   ...ENTITY_LAYERS,
   "src/**/testing/**",
 ];
@@ -214,7 +211,7 @@ export default defineConfig({
     "arch-rules/no-size-props": "error",
     "react/no-multi-comp": "error",
     "arch-rules/route-imports-its-component": "error",
-    "arch-rules/slice-boundaries": "error",
+    "arch-rules/shared-boundaries": "error",
     "arch-rules/component-file-naming": "error",
     "arch-rules/no-app-module-mock": "error",
     // It reports `vi.mock` where `vi` is a global or comes from "vitest"; this
@@ -442,7 +439,7 @@ export default defineConfig({
       // the avatar directory's: it holds the R2 binding and is the single
       // place `crypto` is read. Effect's `Random` reaches the same global for
       // its seed, so no layer removes it.
-      files: ["src/entities/user/gateway/avatar/bucket.ts"],
+      files: ["src/shared/gateway/user/avatar/bucket.ts"],
       rules: { "effect/noGlobals": "off" },
     },
     {
@@ -461,8 +458,7 @@ export default defineConfig({
       // `extends` clause, which then does not compile.
       files: [
         "src/shared/gateway/**",
-        "src/entities/**/gateway/**",
-        "src/features/sign-in/model/dev.ts",
+        "src/shared/lib/auth/sign-in/dev.ts",
         "src/shared/testing/defect.ts",
       ],
       rules: {
@@ -513,12 +509,12 @@ export default defineConfig({
     {
       // Where the dev sign-in hands an Effect's result back to the sign-in
       // button, which awaits a Promise.
-      files: ["src/features/sign-in/model/dev.ts"],
+      files: ["src/shared/lib/auth/sign-in/dev.ts"],
       rules: { "rules/no-effect-runtime-run": "off" },
     },
     {
       // TestConsole hands its captured lines over as `unknown`.
-      files: ["src/shared/gateway/error-reports.ts"],
+      files: ["src/shared/gateway/testing/error-reports.ts"],
       rules: { "rules/prefer-non-unknown-decode": "off" },
     },
     {

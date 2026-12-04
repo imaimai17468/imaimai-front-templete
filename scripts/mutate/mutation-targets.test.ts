@@ -3,7 +3,7 @@ import { mutateCommand, mutationTargets } from "./mutation-targets.ts";
 
 describe(mutationTargets, () => {
   it.each([
-    "src/entities/user/gateway/read.ts",
+    "src/shared/gateway/user/read.ts",
     "scripts/rename-project/rename-project.ts",
     "scripts/smoke/smoke.ts",
     "tools/oxlint-plugins/arch-rules/layers.js",
@@ -17,7 +17,7 @@ describe(mutationTargets, () => {
   );
 
   it.each([
-    ["a test", "src/entities/user/gateway/read.test.ts"],
+    ["a test", "src/shared/gateway/user/read.test.ts"],
     [
       "a test under .github",
       ".github/scripts/mutation-gate/mutation-gate.test.ts",
@@ -56,11 +56,11 @@ describe(mutateCommand, () => {
   it("should mutate the named mutated files and pass the flags through when the command names files", () => {
     expect(
       mutateCommand(
-        ["--json", "src/entities/user/gateway/read.ts", "db/schema.ts"],
+        ["--json", "src/shared/gateway/user/read.ts", "db/schema.ts"],
         TRACKED
       )
     ).toStrictEqual({
-      args: ["run", "src/entities/user/gateway/read.ts", "--json"],
+      args: ["run", "src/shared/gateway/user/read.ts", "--json"],
       kind: "run",
     });
   });

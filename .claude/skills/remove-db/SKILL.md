@@ -25,15 +25,16 @@ What else stays: the root layout and the header (without the account menu), `src
 
 ```bash
 rm -f src/auth.ts src/auth.test.ts src/env.ts
-rm -rf src/shared/lib/auth src/entities/user/lib
-rm -rf src/shared/gateway src/entities/user/model
+rm -rf src/shared/lib/auth
+rm -f src/shared/lib/avatar-validation.ts src/shared/lib/avatar-validation.test.ts
+rm -rf src/shared/gateway src/shared/entities/user
 rm -f src/middleware/02.current-user.ts
 rm -rf src/pages/login src/pages/profile
-rm -rf src/features/sign-in src/features/sign-out
 rm -f src/routes/api/avatars.ts
-rm -rf src/widgets/header/components/auth-navigation src/widgets/header/components/user-menu src/entities/user/components
+rm -f src/pages/_components/header/auth-navigation.tsx
+rm -rf src/pages/_components/header/user-menu src/shared/components/user-avatar
 rm -rf src/db
-rm -f src/shared/lib/auth/testing/auth-server.ts src/entities/user/gateway/testing/users.ts src/shared/lib/auth/testing/signed-cookie.ts src/shared/testing/local-bindings.ts config/vitest/cloudflare-workers-stub.ts
+rm -f src/shared/lib/auth/testing/auth-server.ts src/shared/gateway/user/testing/users.ts src/shared/lib/auth/testing/signed-cookie.ts src/shared/testing/local-bindings.ts config/vitest/cloudflare-workers-stub.ts
 rm -f src/shared/lib/service-keys.test.ts
 ```
 
@@ -44,15 +45,15 @@ Four of these reach further than their names suggest:
 - `src/shared/testing/local-bindings.ts` boots Miniflare with the migrations in `src/db/migrations/`, and `config/vitest/cloudflare-workers-stub.ts` exists for the `cloudflare:workers` alias step 3 removes from `vitest.config.mts`.
 - `src/shared/lib/service-keys.test.ts` asserts that the gateway declares a `UserProfiles` service, then checks every service's key. With the gateway gone no module under `src/` declares a service, so its first case fails and the other two check nothing. `ticket-work` step 6 names this file, which step 7 below reconciles.
 
-A test helper sits in the `testing/` directory of the slice that uses it, and `bun run dead-code` reports one that nothing imports. When these steps were last run, `src/shared/testing/absent-field.ts` and `src/shared/testing/standard-schema.ts` had no importer left. Every importer of `src/shared/testing/defect.ts` now sits under `src/shared/lib/auth/` or `src/shared/gateway/`, so step 1 leaves it with none too. Run `bun run dead-code` after step 1 and delete each helper under a `testing/` directory it reports.
+A test helper sits in a `testing/` directory beside the modules it serves, and `bun run dead-code` reports one that nothing imports. When these steps were last run, `src/shared/testing/absent-field.ts` and `src/shared/testing/standard-schema.ts` had no importer left. Every importer of `src/shared/testing/defect.ts` now sits under `src/shared/lib/auth/` or `src/shared/gateway/`, so step 1 leaves it with none too. Run `bun run dead-code` after step 1 and delete each helper under a `testing/` directory it reports.
 
 ## 2. Fix what read the signed-in user
 
 - `src/pages/_components/root-layout.tsx`: delete the `useShared` import and the `const { currentUser } = useShared();` line, and render `<Header />` without props. Nothing shares data any more, because `02.current-user.ts` was the middleware that called `c.set("shared", …)` and declared its type.
-- `src/widgets/header/components/header.tsx`: delete the `user` prop, the `UserWithEmail` and `AuthNavigation` imports, and the `<AuthNavigation user={user} />` element.
+- `src/pages/_components/header/header.tsx`: delete the `user` prop, the `UserWithEmail` and `AuthNavigation` imports, and the `<AuthNavigation user={user} />` element.
 - `src/pages/(home)/_components/home.content.ts` describes the stack in Japanese. Remove the rows for auth, data and file storage from `SPECS`, D1 and R2 from the Workers row's detail, and the Better Auth, Cloudflare D1 and Cloudflare R2 entries from `LINKS`. `home-page.tsx` beside it ends with a sentence pointing at `docs/DATABASE_SETUP.md`, which step 6 deletes: drop that clause.
 - `void.config.ts`'s `head.meta` description says the template wires Void's auth, D1 and R2. Rewrite it, and leave the rest of the file as it is.
-- `src/vite-env.d.ts` declares `VITE_GOOGLE_SIGN_IN` on `ImportMetaEnv`, which only `src/features/sign-in/` read. Delete it with its doc comment, and delete `ImportMetaEnv` with it where no member is left.
+- `src/vite-env.d.ts` declares `VITE_GOOGLE_SIGN_IN` on `ImportMetaEnv`, which only `src/shared/lib/auth/sign-in/` read. Delete it with its doc comment, and delete `ImportMetaEnv` with it where no member is left.
 
 The residual grep in step 8 misses the header's `user` prop, `void.config.ts`'s description and the Japanese rows of `SPECS`, because none of them holds one of its literals.
 
@@ -63,7 +64,7 @@ The residual grep in step 8 misses the header's `user` prop, `void.config.ts`'s 
 - `scripts/mutate/mutation-targets.test.ts`: delete the case naming `src/env.ts` as unmutated. `mutationTargets` reads `coverageExclude`, so the case fails once that entry goes. The other cases there name deleted paths as fixture strings and still pass.
 - `.fallowrc.jsonc`: remove `src/auth.ts` from `entry` and `src/env.ts` from `dynamicallyLoaded`, and the auth config and env schema from the comments above them.
 - `vite.config.ts`: remove `src/db/migrations` and its comment from the formatter's `ignorePatterns`. Keep `voidPlugin()` and its `persistTo`, which `bun run smoke` still uses to keep Void's local state in a directory of its own.
-- `config/oxlint/project.ts`: delete each override whose `files` lists only deleted files, and remove the deleted path from an override that lists it beside a file that stays. When these steps were last run, the first kind named `src/shared/gateway/report-error.ts`, `src/entities/user/gateway/avatar/bucket.ts`, `src/shared/gateway/runtime.ts`, `src/features/sign-in/model/dev.ts` and `src/shared/gateway/error-reports.ts`, and the second kind was `src/pages/profile/_components/render.tsx` beside `config/vitest/setup.ts` in the vitest-globals override, and `src/features/sign-in/model/dev.ts` in the `max-classes-per-file` override, where `src/shared/testing/defect.ts` also goes once that helper is deleted. Where an override's comment counts its files or gives a deleted path as its reason, reword it to match what is left. Keep every glob naming a layer (`src/shared/gateway/**`, `src/entities/**/model/**`, `EFFECT_LAYERS`), because it governs the next module the fork puts in that layer.
+- `config/oxlint/project.ts`: delete each override whose `files` lists only deleted files, and remove the deleted path from an override that lists it beside a file that stays. When these steps were last run, the first kind named `src/shared/gateway/report-error.ts`, `src/shared/gateway/user/avatar/bucket.ts`, `src/shared/gateway/runtime.ts`, `src/shared/lib/auth/sign-in/dev.ts` and `src/shared/gateway/testing/error-reports.ts`, and the second kind was `src/pages/profile/_components/render.tsx` beside `config/vitest/setup.ts` in the vitest-globals override, and `src/shared/lib/auth/sign-in/dev.ts` in the `max-classes-per-file` override, where `src/shared/testing/defect.ts` also goes once that helper is deleted. Where an override's comment counts its files or gives a deleted path as its reason, reword it to match what is left. Keep every glob naming a layer (`src/shared/gateway/**`, `src/shared/entities/**`, `EFFECT_LAYERS`), because it governs the next module the fork puts in that layer.
 - `scripts/check-toolchain-pins.entry.ts` checks that `devDependencies.drizzle-orm` equals the floor of Void's own `drizzle-orm` range, so the type check fails on it once step 5 removes the dependency. Remove that pin, `floorVersionOf`, the Void `package.json` import and `VOID`, then the Void clause in the header comment and in the final `console.log`. `bun run check:pins` prints `toolchain pins agree with vite-plus …` once it runs again.
 
 ## 4. Fix the smoke run
