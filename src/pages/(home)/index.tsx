@@ -1,1 +1,1 @@
-export { HomePage as default } from "./_components/home-page.tsx";
+export { HomePage as default } from "@/features/home/home-page.tsx";
