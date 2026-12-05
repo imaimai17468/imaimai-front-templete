@@ -88,7 +88,7 @@ const makeFakes = () => {
   const replaceAvatar = vi.fn<AvatarWriter["Service"]["replace"]>();
   setName.mockReturnValue(Effect.succeed(1));
   replaceAvatar.mockReturnValue(
-    Effect.succeed({ avatarUrl: "/api/avatars?key=new", cleanup: "complete" })
+    Effect.succeed({ avatarUrl: "/api/avatars?key=new", cleanup: "scheduled" })
   );
   const reader = Layer.succeed(
     CurrentUserReader,

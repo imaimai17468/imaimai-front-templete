@@ -353,12 +353,13 @@ export default defineConfig({
     {
       // Effect stays inside a feature's plain and server modules, the data
       // access, the domain and `src/shared/{lib,infrastructure}/`, so the
-      // files that render, route and answer requests import none of it. They
-      // take absence as the `null` or `undefined` that React props, router
-      // context and query results carry, which `effect/noNullish` would
-      // otherwise send back to `Option`. The scope is all of `src/` minus
-      // those layers, so a new directory falls under it without an edit.
-      files: ["src/**"],
+      // files that render, route, answer requests and define Workflows import
+      // none of it. They take absence as the `null` or `undefined` that React
+      // props, router context and query results carry, which
+      // `effect/noNullish` would otherwise send back to `Option`. The scope is
+      // all of `src/` minus those layers, so a new directory falls under it
+      // without an edit, and `workflows/`, which Void reads at the root.
+      files: ["src/**", "workflows/**"],
       excludeFiles: [...EFFECT_LAYERS],
       rules: {
         "effect/noNullish": "off",
@@ -623,6 +624,13 @@ export default defineConfig({
       // Where the request handler hands an Effect's result back to the
       // framework as a Promise.
       files: ["src/shared/infrastructure/runtime.ts"],
+      rules: { "rules/no-effect-runtime-run": "off" },
+    },
+    {
+      // Where the avatar-cleanup Workflow hands an Effect's result back to
+      // Cloudflare, which awaits a Promise from the Workflow's run and from
+      // each step's callback.
+      files: ["src/features/profile/avatar-cleanup-workflow.server.ts"],
       rules: { "rules/no-effect-runtime-run": "off" },
     },
     {

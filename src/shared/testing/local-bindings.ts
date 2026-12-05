@@ -9,8 +9,8 @@ import {
   pipe,
 } from "effect";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
-import { withRuntimeEnv } from "void/_env";
 import type projectEnv from "../../env.ts";
+import { withinRuntimeEnv } from "./runtime-env.ts";
 
 const MIGRATION_FILES = import.meta.glob<string>("../../db/migrations/*.sql", {
   eager: true,
@@ -62,9 +62,7 @@ const startMiniflare = Effect.acquireRelease(
  * A local D1, migrated from `db/migrations/`, a local R2, and the secrets
  * Better Auth reads.
  *
- * `within` hands the bindings to one run through Void's request env, an
- * `AsyncLocalStorage`, so nothing is left installed once the run ends and a
- * file that runs later in the same worker finds no binding.
+ * `within` hands the bindings to one run, as `withinRuntimeEnv` does.
  */
 export class LocalBindings extends Context.Service<
   LocalBindings,
@@ -95,17 +93,7 @@ export class LocalBindings extends Context.Service<
       const env = { ...LOCAL_SECRETS, DB: database, STORAGE: bucket };
 
       return LocalBindings.of({
-        within: <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-          Effect.context<R>().pipe(
-            Effect.flatMap((context) =>
-              Effect.promise((signal) =>
-                withRuntimeEnv(env, () =>
-                  Effect.runPromiseExitWith(context)(effect, { signal })
-                )
-              )
-            ),
-            Effect.flatten
-          ),
+        within: withinRuntimeEnv(env),
       });
     })
   );
