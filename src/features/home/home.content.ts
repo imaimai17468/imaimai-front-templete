@@ -71,7 +71,7 @@ export const SPECS: readonly Spec[] = [
       },
       {
         detail:
-          "機能を import できるのは、その機能自身のモジュールと src/pages・src/routes・src/middleware だけ。別の機能や src/domain・src/data・src/shared から機能を import すると feature-boundaries が落とす",
+          "src/ の中で機能を import できるのは、その機能自身のモジュールと src/pages・src/routes・src/middleware だけ。別の機能や src/domain・src/data・src/shared から機能を import すると feature-boundaries が落とす",
         term: "機能の境界",
       },
       {
