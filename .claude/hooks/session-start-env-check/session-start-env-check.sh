@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SessionStart hook: environment validation.
 #
-# The enforcement stack assumes tools that not every machine has (mise, node).
+# The enforcement stack assumes tools that not every machine has (jq, bun, node).
 # Gates that silently skip a missing dependency create sessions whose guarantees
 # differ by machine with no signal. This hook makes the degrade visible at
 # session start.
@@ -30,27 +30,13 @@ SETUP=()
 CREATED=()
 
 command -v jq >/dev/null 2>&1 || GATE+=("jq (the env-file Bash guard lets every command through, the Stop gate cannot block, and scoped guidance does not point at a rule again after compaction; the permissions.deny rules in .claude/settings.json still apply)")
-command -v bun >/dev/null 2>&1 || GATE+=("bun (the env-file Bash guard lets every command through, scoped guidance points at no rule, and the Stop quality gate and lefthook's pre-commit/pre-push checks cannot run)")
-# `mise`, not `actionlint` or `shellcheck`: lefthook runs both static checks
-# through `mise exec --` and skips each on a missing mise, so mise is the
-# condition that decides whether they run. mise.toml pins the versions it
-# resolves.
-if command -v mise >/dev/null 2>&1; then
-  if ! ( cd "$TREE" 2>/dev/null && mise exec -- actionlint --version >/dev/null 2>&1 ); then
-    GATE+=("mise tools not ready — actionlint unavailable via mise exec (fix: mise install; if paranoid mode: mise trust mise.toml)")
-  fi
-else
-  GATE+=("mise not on PATH (lefthook pre-push skips the GitHub Actions workflow check and the shellcheck run; install: https://mise.jdx.dev/, then mise install)")
-fi
-# The installed hooks, not the binary: `bun run setup` writes them through
-# `lefthook install`, and a tree whose hooks are absent runs no pre-commit check
-# while every binary above is present. Resolved through git because in a linked
-# worktree `.git` is a file and the hooks live in the main checkout's
-# .git/hooks. `--git-path` answers relative to the checkout when the hooks are
-# inside it, so the test runs there.
-( cd "$TREE" 2>/dev/null && [ -f "$(git rev-parse --git-path hooks/pre-commit 2>/dev/null)" ] ) || GATE+=("lefthook hooks not installed — pre-commit/pre-push run nothing (fix: bun run setup)")
+command -v bun >/dev/null 2>&1 || GATE+=("bun (the env-file Bash guard lets every command through, scoped guidance points at no rule, and the Stop quality gate and the Vite+ pre-commit/pre-push hooks cannot run)")
+# The installed hooks, not the binary: `core.hooksPath` is shared by every
+# worktree and resolved against each one's root, so a worktree without its own
+# `.vite-hooks/_/pre-commit` runs no hook while every binary above is present.
+( cd "$TREE" 2>/dev/null && [ "$(git config --get core.hooksPath)" = ".vite-hooks/_" ] && [ -f .vite-hooks/_/pre-commit ] ) || GATE+=("Vite+ git hooks not installed — pre-commit/pre-push run nothing (fix: bun run setup)")
 # A fresh worktree has no node_modules until someone installs; the Stop gate
-# and lefthook both fail without it.
+# and the git hooks both fail without it.
 [ -d "$TREE/node_modules" ] || GATE+=("node_modules absent — fresh checkout or worktree (fix: bun run setup)")
 # The void CLI checks the same floor when it starts and exits naming it, and
 # `bun run setup`, the `bun run db:*` scripts and `bun run deploy` start it.

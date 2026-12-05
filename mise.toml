@@ -2,7 +2,6 @@
 node = "26.13.0"
 bun = "1.3.14"
 actionlint = "1.7.12"
-# The only source of the binary `bun run check:shell` runs, which reaches it
-# through `mise exec`. Deleting this line turns that check off on every machine
-# that has no shellcheck of its own.
+# The shellcheck `bun run check:shell` runs: CI's mise-action puts it on PATH,
+# and `mise exec -- bun run check:shell` reaches it locally.
 shellcheck = "0.11.0"

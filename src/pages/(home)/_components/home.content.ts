@@ -66,11 +66,11 @@ export const SPECS: readonly Spec[] = [
       },
       {
         detail:
-          "staged なファイルに oxlint --type-aware と oxfmt --check（lefthook）",
+          "staged なファイルに oxlint --type-aware と oxfmt --check（vp staged）",
         term: "コミット前",
       },
       {
-        detail: "bun run check と bun run typecheck（lefthook）",
+        detail: "bun run check（Vite+ の git フック）",
         term: "push 前",
       },
       {
@@ -84,7 +84,7 @@ export const SPECS: readonly Spec[] = [
       },
       {
         detail:
-          "fallow が pre-push と CI でコードの複製を検出する。関数単位の near-miss も含み、リネームした写しに届く",
+          "fallow が CI でコードの複製を検出する。関数単位の near-miss も含み、リネームした写しに届く",
         term: "重複",
       },
       {
@@ -143,7 +143,6 @@ export const LINKS: readonly ReferenceLink[] = [
   { href: "https://oxc.rs/docs/guide/usage/linter", name: "oxlint" },
   { href: "https://oxc.rs/docs/guide/usage/formatter", name: "oxfmt" },
   { href: "https://github.com/millionco/react-doctor", name: "react-doctor" },
-  { href: "https://github.com/evilmartians/lefthook", name: "lefthook" },
   { href: "https://docs.fallow.tools/", name: "fallow" },
   { href: "https://vitest.dev/", name: "Vitest" },
   { href: "https://mise.jdx.dev/", name: "mise" },
