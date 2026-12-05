@@ -1,5 +1,5 @@
 import { Effect, Option, Predicate, Schema } from "effect";
-import type { AuthClientFailure } from "@/shared/lib/auth/client";
+import type { AuthClientFailure } from "@/shared/infrastructure/auth/client";
 import type { SignInOutcome } from "./outcome.ts";
 
 /** The account a dev build signs in as, so a local session needs no Google credentials. */

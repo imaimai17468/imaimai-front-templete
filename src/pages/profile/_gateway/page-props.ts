@@ -1,6 +1,6 @@
 import { Option } from "effect";
-import type { UserWithEmail } from "@/entities/user/user";
-import type { CurrentUser } from "@/gateway/user/read";
+import type { CurrentUser } from "@/data/user/read";
+import type { UserWithEmail } from "@/domain/user";
 
 /**
  * The profile page's props for `currentUser`, or what `signedOut` answers

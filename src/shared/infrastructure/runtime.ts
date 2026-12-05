@@ -10,8 +10,11 @@ import {
   Result,
   Schema,
 } from "effect";
-import { operationNames, reportDefect } from "@/gateway/report-error";
-import type { DefectToLog } from "@/gateway/report-error";
+import {
+  operationNames,
+  reportDefect,
+} from "@/shared/infrastructure/report-error";
+import type { DefectToLog } from "@/shared/infrastructure/report-error";
 
 // Passed to every runtime `makeRunHandler` builds, so a layer two of them
 // reach is built once and the later runtime takes that instance. A map per

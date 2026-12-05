@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from "@effect/vitest";
 import { getAuthTables } from "better-auth/db";
 import { Array, Effect, Option, pipe, String } from "effect";
-import type { MemoryAuth } from "@/shared/lib/auth/testing/auth-server";
+import type { MemoryAuth } from "@/shared/infrastructure/auth/testing/auth-server";
 import {
   AUTH_SERVER_SECRET,
   buildMemoryAuth,
   cookieHeaderFrom,
-} from "@/shared/lib/auth/testing/auth-server";
-import { isCookieSignedWith } from "@/shared/lib/auth/testing/signed-cookie";
+} from "@/shared/infrastructure/auth/testing/auth-server";
+import { isCookieSignedWith } from "@/shared/infrastructure/auth/testing/signed-cookie";
 import { authOptions, googleCredentialsFrom } from "./options.ts";
 
 interface SignInAttempt {

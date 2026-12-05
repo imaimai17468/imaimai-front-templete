@@ -1,6 +1,6 @@
 import { Option } from "effect";
 import { describe, expect, it } from "vite-plus/test";
-import type { AuthClientFailure } from "@/shared/lib/auth/client";
+import type { AuthClientFailure } from "@/shared/infrastructure/auth/client";
 import { DriverFailed } from "@/shared/testing/defect";
 import { signInThrewOutcome, socialSignInOutcome } from "./outcome.ts";
 

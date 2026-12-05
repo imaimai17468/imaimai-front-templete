@@ -1,5 +1,5 @@
 import { LogOut } from "lucide-react";
-import { endSession } from "@/shared/lib/auth/client";
+import { endSession } from "@/shared/infrastructure/auth/client";
 import { DropdownMenuItem } from "@/shared/ui/dropdown-menu";
 
 const handleSignOut = (): Promise<void> =>

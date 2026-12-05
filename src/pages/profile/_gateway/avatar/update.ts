@@ -11,22 +11,22 @@ import {
 } from "effect";
 import { eq, isNull } from "void/db";
 import type { SQL } from "void/db";
-import { reportError } from "@/gateway/report-error";
-import { avatarUrlForKey } from "@/gateway/user/avatar-url";
+import { avatarUrlForKey } from "@/data/user/avatar-url";
 import {
   avatarContentMatchesMime,
   avatarExtensionForMime,
   isOwnAvatarKey,
-} from "@/gateway/user/avatar/avatar-key";
-import { AvatarBucket, AvatarKeyIds } from "@/gateway/user/avatar/bucket";
+} from "@/data/user/avatar/avatar-key";
+import { AvatarBucket, AvatarKeyIds } from "@/data/user/avatar/bucket";
 import {
   orNone,
   readUserRow,
   succeeded,
   writeUserRow,
   wroteOneRow,
-} from "@/gateway/user/persistence";
-import type { UserPersistenceError } from "@/gateway/user/persistence";
+} from "@/data/user/persistence";
+import type { UserPersistenceError } from "@/data/user/persistence";
+import { reportError } from "@/shared/infrastructure/report-error";
 
 export class AvatarTypeUnsupported extends Schema.TaggedError<
   AvatarTypeUnsupported,

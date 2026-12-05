@@ -1,5 +1,5 @@
-import type { UserWithEmail } from "@/entities/user/user";
-import { PageTitle } from "@/shared/components/page-title/page-title";
+import type { UserWithEmail } from "@/domain/user";
+import { PageTitle } from "@/shared/ui/page-title/page-title";
 import { ProfileForm } from "./profile-form/profile-form.tsx";
 import { formatRegisteredOn } from "./registered-on.ts";
 import { SectionCard } from "./section-card.tsx";

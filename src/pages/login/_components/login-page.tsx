@@ -1,6 +1,6 @@
 import { AlertTriangle } from "lucide-react";
-import { PageTitle } from "@/shared/components/page-title/page-title";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
+import { PageTitle } from "@/shared/ui/page-title/page-title";
 import { SignInButton } from "./sign-in-button.tsx";
 
 export const LoginPage = ({

@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "@effect/vitest";
 import { DateTime, Effect, Layer, Option, Array, pipe } from "effect";
-import { capturedReports } from "@/gateway/testing/error-reports";
-import { avatarUrlForKey } from "@/gateway/user/avatar-url";
-import { AvatarBucket, AvatarKeyIds } from "@/gateway/user/avatar/bucket";
-import { UserPersistenceError } from "@/gateway/user/persistence";
+import { avatarUrlForKey } from "@/data/user/avatar-url";
+import { AvatarBucket, AvatarKeyIds } from "@/data/user/avatar/bucket";
+import { UserPersistenceError } from "@/data/user/persistence";
 import { DriverFailed } from "@/shared/testing/defect";
+import { capturedReports } from "@/shared/testing/error-reports";
 import {
   AvatarTypeUnsupported,
   AvatarUploadFailed,

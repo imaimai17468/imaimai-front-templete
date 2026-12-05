@@ -1,5 +1,5 @@
 import { Link } from "@void/react";
-import type { UserWithEmail } from "@/entities/user/user";
+import type { UserWithEmail } from "@/domain/user";
 import { Button } from "@/shared/ui/button";
 import { UserMenu } from "./user-menu/user-menu.tsx";
 

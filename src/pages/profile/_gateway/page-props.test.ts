@@ -2,8 +2,8 @@
 
 import { describe, expect, it } from "@effect/vitest";
 import { Option } from "effect";
-import type { UserWithEmail } from "@/entities/user/user";
-import { currentUserOrNull } from "@/gateway/user/read";
+import { currentUserOrNull } from "@/data/user/read";
+import type { UserWithEmail } from "@/domain/user";
 import { ABSENT_FIELD } from "@/shared/testing/absent-field";
 import { profilePageProps } from "./page-props.ts";
 

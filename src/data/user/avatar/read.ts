@@ -1,6 +1,6 @@
 import { Context, Effect, Layer, Option, Schema } from "effect";
-import { makeRunHandler } from "@/gateway/runtime";
-import { CurrentSession } from "@/shared/lib/auth/session/current-session";
+import { CurrentSession } from "@/shared/infrastructure/auth/session/current-session";
+import { makeRunHandler } from "@/shared/infrastructure/runtime";
 import { orNone } from "../persistence.ts";
 import { isOwnAvatarKey } from "./avatar-key.ts";
 import { AvatarBucket } from "./bucket.ts";
@@ -47,7 +47,7 @@ export class AvatarReader extends Context.Service<
       AvatarInvalidKey | AvatarNotFound | AvatarReadFailed | AvatarUnauthorized
     >;
   }
->()("my-app/gateway/user/avatar/read/AvatarReader") {
+>()("my-app/data/user/avatar/read/AvatarReader") {
   static readonly layerNoDeps = Layer.effect(
     AvatarReader,
     Effect.gen(function* () {

@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "@effect/vitest";
 import { Array, Effect, Layer, String, pipe } from "effect";
-import type { UserWithEmail } from "@/entities/user/user";
-import { CurrentUserReader } from "@/gateway/user/read";
-import type { CurrentUser } from "@/gateway/user/read";
+import { CurrentUserReader } from "@/data/user/read";
+import type { CurrentUser } from "@/data/user/read";
+import type { UserWithEmail } from "@/domain/user";
 import { ABSENT_FIELD } from "@/shared/testing/absent-field";
 import { validateStandard } from "@/shared/testing/standard-schema";
 import {
