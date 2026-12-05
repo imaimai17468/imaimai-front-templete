@@ -1,4 +1,5 @@
 import componentFileNaming from "./arch-rules/component-file-naming.js";
+import featureBoundaries from "./arch-rules/feature-boundaries.js";
 import layerBoundaries from "./arch-rules/layer-boundaries.js";
 import noAppModuleMock from "./arch-rules/no-app-module-mock.js";
 import noRouteRootImports from "./arch-rules/no-route-root-imports.js";
@@ -10,6 +11,7 @@ const plugin = {
   meta: { name: "arch-rules" },
   rules: {
     "component-file-naming": componentFileNaming,
+    "feature-boundaries": featureBoundaries,
     "layer-boundaries": layerBoundaries,
     "no-app-module-mock": noAppModuleMock,
     "no-route-root-imports": noRouteRootImports,

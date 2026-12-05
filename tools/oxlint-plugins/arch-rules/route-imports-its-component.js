@@ -92,7 +92,7 @@ const routeImportsItsComponent = {
         for (const statement of node.body) {
           for (const name of componentsDeclaredBy(statement)) {
             context.report({
-              message: `A page file re-exports the component it draws. Move '${name}' to a '_components/' directory beside this file and export it from there.`,
+              message: `A page file re-exports the component it draws. Move '${name}' into its feature under 'src/features/' and export it from there.`,
               node: statement,
             });
           }

@@ -11,6 +11,29 @@ const ROLE_BY_SEGMENT = new Map([
   ["gateway", "gateway"],
 ]);
 
+// The layers named by a directory directly under `src/`: the data's shape and
+// its rules, and the reads and writes no single feature owns.
+const ROLE_BY_ROOT = new Map([
+  ["src/domain", "entity"],
+  ["src/data", "gateway"],
+]);
+
+const FEATURES_ROOT = "src/features";
+
+// A module inside a feature that runs on the server alone, which the import
+// path names with or without its extension.
+const SERVER_MODULE = /\.server(?:\.|$)/u;
+
+const isUnder = (srcPath, root) =>
+  srcPath === root || srcPath.startsWith(`${root}/`);
+
+/**
+ * The feature a `src/`-relative path sits in, as the directory name directly
+ * under `src/features/`, or `null` outside them.
+ */
+export const featureOf = (srcPath) =>
+  srcPath.startsWith(`${FEATURES_ROOT}/`) ? srcPath.split("/")[2] : null;
+
 // The directories Void reads by file name: pages, API routes and request
 // middleware.
 const ROUTE_ROOTS = ["src/pages", "src/routes", "src/middleware"];
@@ -36,19 +59,34 @@ export const layerOf = (srcPath) => {
   if (role !== null) {
     return role;
   }
+  const rootRole = [...ROLE_BY_ROOT].find(([root]) => isUnder(srcPath, root));
+  if (rootRole !== undefined) {
+    return rootRole[1];
+  }
+  // A feature is flat, so its modules are told apart by name: a server module,
+  // a component, and a plain module that both of them may read.
+  if (featureOf(srcPath) !== null) {
+    if (SERVER_MODULE.test(srcPath)) {
+      return "gateway";
+    }
+    return srcPath.endsWith(".tsx") ? "component" : "module";
+  }
   // shadcn CLI output. `components.json` writes to this one path, so the
   // exception is anchored to it rather than to the segment name, which would
   // also take a `ui/` directory somewhere else out of its own layer.
   if (srcPath.startsWith("src/shared/ui/")) {
     return "component";
   }
-  if (srcPath.startsWith("src/shared/lib/")) {
+  if (
+    srcPath.startsWith("src/shared/lib/") ||
+    srcPath.startsWith("src/shared/infrastructure/")
+  ) {
     return "adapter";
   }
   // A page module Void ships to the browser, where its `.server` companion
   // (`index.server.ts`, or `.tsx` and the other extensions Void reads) runs on
   // the server alone.
-  if (srcPath.startsWith("src/pages/") && !srcPath.includes(".server.")) {
+  if (srcPath.startsWith("src/pages/") && !SERVER_MODULE.test(srcPath)) {
     return "page";
   }
   if (routeRootOf(srcPath) !== null) {

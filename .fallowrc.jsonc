@@ -14,7 +14,7 @@
     "src/auth.ts",
     "scripts/**/*.{ts,js}",
     ".github/scripts/**/*.ts",
-    "src/shared/ui/**/*.{ts,tsx}",
+    "src/shared/ui/*.{ts,tsx}",
     "src/shared/lib/utils.ts",
   ],
   // Vendored skill payloads: nothing in this repository imports them, and the
@@ -60,9 +60,9 @@
     // of 50 left a row shape copied between modules unreported. This one
     // reaches it.
     "minTokens": 20,
-    // shadcn writes this directory, so a clone removed here comes back with the
-    // next `shadcn add`.
-    "ignore": ["src/shared/ui/**"],
+    // shadcn writes the files directly in src/shared/ui/, so a clone removed
+    // there comes back with the next `shadcn add`.
+    "ignore": ["src/shared/ui/*.{ts,tsx}"],
     // src/ reports no clone group at all, so this rejects the first one that
     // appears: the smallest group `minLines` allows still covers a larger share
     // of src/ than this. It is not 0 because 0 turns the ceiling off, and

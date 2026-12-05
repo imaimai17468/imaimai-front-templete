@@ -64,19 +64,18 @@ export default defineConfig({
     // Restores every spy before each test, which is what a per-file
     // `afterEach(() => vi.restoreAllMocks())` did in the two suites that had
     // one, and now covers the suites that did not. It does not reach timers or
-    // the DOM: `src/pages/profile/_components/render.tsx` and `tooltip.test.tsx` register their own
-    // teardown per call, which holds whichever way `isolate` is set.
+    // the DOM.
     restoreMocks: true,
     // `isolate: false` shares a worker between files, so an `import.meta.env`
     // stub a test leaves behind reaches the files that run after it.
     unstubEnvs: true,
-    // `src/shared/ui/` is shadcn CLI output, so a test there reaches
+    // The files directly in `src/shared/ui/` are shadcn CLI output, so a test there reaches
     // Radix's behaviour and `cn`, which `src/shared/lib/utils.test.ts` covers.
     exclude: [
       ...defaultExclude,
       ".claude/worktrees/**",
       nodeTestSkillExclude,
-      "src/shared/ui/**",
+      "src/shared/ui/*.{ts,tsx}",
     ],
     setupFiles: ["./config/vitest/setup.ts"],
     coverage: {

@@ -18,6 +18,23 @@ const importNode = (specifier: ImportSource, importedNames: string[] = []) => ({
   })),
 });
 
+/** How many reports a file's single import draws. */
+const reportCount = (filename: string, specifier: string, typeOnly = false) => {
+  const context = makeLayerContext(filename);
+  rule.create(context).ImportDeclaration?.({
+    ...importNode(specifier),
+    importKind: typeOnly ? "type" : "value",
+  });
+  return context.report.mock.calls.length;
+};
+
+/** The messages a file's single import draws. */
+const messagesFor = (filename: string, specifier: string) => {
+  const context = makeLayerContext(filename);
+  rule.create(context).ImportDeclaration?.(importNode(specifier));
+  return context.report.mock.calls.map(([{ message }]) => message);
+};
+
 describe("layer-boundaries", () => {
   it("should not report when a page's server file imports a gateway via alias", () => {
     // Arrange
@@ -531,7 +548,7 @@ describe("layer-boundaries", () => {
 
     // Assert
     expect(context.report.mock.calls[0]?.[0].message).toBe(
-      "A `_` directory is private to the route files directly in `src/pages/`. A second route reaching this module makes it shared, so move it out of `src/pages/` into `src/entities/`, `src/gateway/` or `src/shared/`, whichever matches what it knows."
+      "A `_` directory is private to the route files directly in `src/pages/`. A second route reaching this module makes it shared, so move it out of `src/pages/` into `src/features/`, `src/domain/`, `src/data/` or `src/shared/`, whichever matches what it knows."
     );
   });
 
@@ -822,7 +839,7 @@ describe("layer-boundaries", () => {
     {
       filename: "/repo/src/pages/login/index.tsx",
       message:
-        "A `_` directory is private to `src/pages/index/`. A second route reaching this module makes it shared, so move it out of `src/pages/` into `src/entities/`, `src/gateway/` or `src/shared/`, whichever matches what it knows.",
+        "A `_` directory is private to `src/pages/index/`. A second route reaching this module makes it shared, so move it out of `src/pages/` into `src/features/`, `src/domain/`, `src/data/` or `src/shared/`, whichever matches what it knows.",
       specifier: "@/pages/index/_components/code-block/code-block",
     },
   ])(
@@ -1001,5 +1018,218 @@ describe("layer-boundaries", () => {
 
     // Assert
     expect(context.report).toHaveBeenCalledOnce();
+  });
+
+  describe("the layers named by a directory under src", () => {
+    it.each([
+      ["a plain module of its own feature", "./avatar-size.ts", 0],
+      ["a component of its own feature", "./profile-form.tsx", 1],
+    ])(
+      "should count the reports when a feature's server module imports %s",
+      (_label, specifier, count) => {
+        expect(
+          reportCount(
+            "/repo/src/features/profile/save-profile.server.ts",
+            specifier
+          )
+        ).toBe(count);
+      }
+    );
+
+    it.each([
+      ["a value of the data layer", "@/data/user/read", 1],
+      ["the request runtime", "@/shared/infrastructure/runtime", 1],
+      ["a server resource", "void/db", 1],
+      ["a domain model", "@/domain/user", 0],
+    ])(
+      "should count the reports when a feature's plain module imports %s",
+      (_label, specifier, count) => {
+        expect(
+          reportCount("/repo/src/features/login/outcome.ts", specifier)
+        ).toBe(count);
+      }
+    );
+
+    it.each([
+      [
+        "a feature's component",
+        "/repo/src/features/profile/profile-form.tsx",
+        "@/shared/infrastructure/runtime",
+        1,
+      ],
+      [
+        "a feature's component",
+        "/repo/src/features/profile/profile-form.tsx",
+        "@/shared/infrastructure/report-error",
+        1,
+      ],
+      [
+        "a feature's component",
+        "/repo/src/features/login/sign-in-button.tsx",
+        "@/shared/infrastructure/auth/client",
+        0,
+      ],
+      [
+        "a page",
+        "/repo/src/pages/profile/index.tsx",
+        "@/shared/infrastructure/runtime",
+        1,
+      ],
+      [
+        "a page's server file",
+        "/repo/src/pages/profile/index.server.ts",
+        "@/shared/infrastructure/runtime",
+        0,
+      ],
+    ])(
+      "should count the reports when %s at %s imports %s",
+      (_label, filename, specifier, count) => {
+        expect(reportCount(filename, specifier)).toBe(count);
+      }
+    );
+
+    it.each([
+      "@/shared/infrastructure/report-error",
+      "@/shared/infrastructure/runtime",
+    ])(
+      "should tell a component to use a server module when it imports %s",
+      (specifier) => {
+        expect(
+          messagesFor("/repo/src/features/profile/profile-form.tsx", specifier)
+        ).toStrictEqual([
+          "This module runs in the browser, and the request runtime and the error report run only on the server. Reach them from a server module.",
+        ]);
+      }
+    );
+
+    it("should tell a route to delegate when it resolves the session through the infrastructure", () => {
+      expect(
+        messagesFor(
+          "/repo/src/pages/login/index.tsx",
+          "@/shared/infrastructure/auth/session/caller"
+        )
+      ).toStrictEqual([
+        "Routes and components must not resolve request authentication. Delegate to a gateway.",
+      ]);
+    });
+
+    it("should name the infrastructure when a domain model imports it", () => {
+      expect(
+        messagesFor(
+          "/repo/src/domain/user.ts",
+          "@/shared/infrastructure/runtime"
+        )
+      ).toStrictEqual([
+        "Entities import nothing from src/shared/infrastructure, which connects to what runs outside the app.",
+      ]);
+    });
+
+    it("should not report when a feature's component imports a module whose name only starts with server", () => {
+      expect(
+        reportCount(
+          "/repo/src/features/profile/profile-form.tsx",
+          "./profile.serverless.ts"
+        )
+      ).toBe(0);
+    });
+
+    it.each([
+      [
+        "a feature's component",
+        "/repo/src/features/profile/profile-form.tsx",
+        "void/db",
+      ],
+      [
+        "a feature's plain module",
+        "/repo/src/features/login/outcome.ts",
+        "void/storage",
+      ],
+      ["a domain model", "/repo/src/domain/user.ts", "void/db"],
+    ])(
+      "should report when %s imports a server resource",
+      (_label, filename, specifier) => {
+        expect(reportCount(filename, specifier)).toBe(1);
+      }
+    );
+
+    it.each([
+      ["a value of a feature's server module", "./save-profile.server.ts"],
+      [
+        "a feature's server module named without its extension",
+        "./save-profile.server",
+      ],
+      ["a value of the data layer", "@/data/user/read"],
+      ["the data layer's directory", "@/data"],
+      [
+        "the session through the infrastructure",
+        "@/shared/infrastructure/auth/session/caller",
+      ],
+    ])(
+      "should report when a feature's component imports %s",
+      (_label, specifier) => {
+        expect(
+          reportCount("/repo/src/features/profile/profile-form.tsx", specifier)
+        ).toBe(1);
+      }
+    );
+
+    it("should not report when a feature's component imports a data type", () => {
+      expect(
+        reportCount(
+          "/repo/src/features/profile/profile-form.tsx",
+          "@/data/user/read",
+          true
+        )
+      ).toBe(0);
+    });
+
+    it.each([
+      ["a server resource", "void/db"],
+      ["the data layer", "@/data/user/read"],
+      ["a domain model", "@/domain/user"],
+    ])(
+      "should not report when a feature's server module imports %s",
+      (_label, specifier) => {
+        expect(
+          reportCount(
+            "/repo/src/features/profile/save-profile.server.ts",
+            specifier
+          )
+        ).toBe(0);
+      }
+    );
+
+    it.each([
+      ["the data layer", "@/data/user/read"],
+      ["a feature's component", "@/features/profile/profile-form.tsx"],
+      ["the infrastructure", "@/shared/infrastructure/runtime"],
+    ])("should report when a domain model imports %s", (_label, specifier) => {
+      expect(reportCount("/repo/src/domain/user.ts", specifier)).toBe(1);
+    });
+
+    it.each([
+      ["a page", "@/pages/profile/index.tsx"],
+      ["a feature's component", "@/features/profile/profile-form.tsx"],
+    ])("should report when the data layer imports %s", (_label, specifier) => {
+      expect(reportCount("/repo/src/data/user/read.ts", specifier)).toBe(1);
+    });
+
+    it("should report when the infrastructure imports the data layer", () => {
+      expect(
+        reportCount(
+          "/repo/src/shared/infrastructure/runtime.ts",
+          "@/data/user/read"
+        )
+      ).toBe(1);
+    });
+
+    it("should report when a route resolves the session through the infrastructure", () => {
+      expect(
+        reportCount(
+          "/repo/src/pages/login/index.tsx",
+          "@/shared/infrastructure/auth/session/caller"
+        )
+      ).toBe(1);
+    });
   });
 });

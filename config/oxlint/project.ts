@@ -23,12 +23,21 @@ const CLI_ENTRYPOINTS = [...SCRIPT_FILES, ".claude/hooks/**"];
  * about it that run no input or output, so they import only Effect's value
  * modules.
  */
-const ENTITY_LAYERS = ["src/entities/**", "src/pages/**/_entities/**"];
+const ENTITY_LAYERS = [
+  "src/domain/**",
+  "src/entities/**",
+  "src/pages/**/_entities/**",
+];
 
 const ENTITY_TESTS = ENTITY_LAYERS.map((layer) => `${layer}/*.test.ts`);
 
 /** The layers of `src/` that import Effect. */
 const EFFECT_LAYERS = [
+  "src/data/**",
+  "src/shared/infrastructure/**",
+  // A feature's plain modules and its `*.server.ts` modules follow the Effect
+  // rules whether or not they import Effect; its components never do.
+  "src/features/**/*.ts",
   "src/gateway/**",
   "src/pages/**/_gateway/**",
   "src/shared/lib/**",
@@ -208,6 +217,7 @@ export default defineConfig({
     "shadcn/no-inline-styles": "error",
     "shadcn/require-static-classes": "error",
     "arch-rules/layer-boundaries": "error",
+    "arch-rules/feature-boundaries": "error",
     "arch-rules/no-size-props": "error",
     "react/no-multi-comp": "error",
     "arch-rules/route-imports-its-component": "error",
@@ -278,7 +288,10 @@ export default defineConfig({
       // A catch clause's value is unknown by the language. This module is
       // the boundary that turns it into a structured Workers Logs object,
       // and console.error is the sink that object is written to.
-      files: ["src/gateway/report-error.ts"],
+      files: [
+        "src/gateway/report-error.ts",
+        "src/shared/infrastructure/report-error.ts",
+      ],
       rules: {
         "anti-slop/no-unknown-parameters": "off",
         "no-console": "off",
@@ -287,6 +300,7 @@ export default defineConfig({
     {
       files: [
         "config/vitest/setup.ts",
+        "src/features/profile/render.tsx",
         "src/pages/profile/_components/render.tsx",
       ],
       rules: {
@@ -352,7 +366,8 @@ export default defineConfig({
       } satisfies DummyRuleMap,
     },
     {
-      // Effect stays inside the gateway, `src/shared/lib/` and the entities, so the
+      // Effect stays inside a feature's plain and server modules, the data
+      // access, the domain and `src/shared/{lib,infrastructure}/`, so the
       // files that render, route and answer requests import none of it. They
       // take absence as the `null` or `undefined` that React props, router
       // context and query results carry, which `effect/noNullish` would
@@ -369,7 +384,7 @@ export default defineConfig({
               {
                 regex: "^(?:effect|effect/.+|@effect/.+)$",
                 message:
-                  "Effect stays in the gateway, src/shared/lib/ and the entities. Take the plain value they export.",
+                  "Effect stays in a feature's .ts modules, src/data/, src/domain/, src/shared/lib/ and src/shared/infrastructure/. Take the plain value they export.",
               },
             ],
           },
@@ -533,7 +548,7 @@ export default defineConfig({
       // shadcn CLI output. These are the rules the CLI's own files trip,
       // so leaving them on means rewriting every generated file by hand after
       // each `shadcn add`.
-      files: ["src/shared/ui/**"],
+      files: ["src/shared/ui/*.{ts,tsx}"],
       rules: {
         "react/no-multi-comp": "off",
         "rules/no-let": "off",
@@ -566,7 +581,10 @@ export default defineConfig({
       // the avatar directory's: it holds the R2 binding and is the single
       // place `crypto` is read. Effect's `Random` reaches the same global for
       // its seed, so no layer removes it.
-      files: ["src/gateway/user/avatar/bucket.ts"],
+      files: [
+        "src/data/user/avatar/bucket.ts",
+        "src/gateway/user/avatar/bucket.ts",
+      ],
       rules: { "effect/noGlobals": "off" },
     },
     {
@@ -584,9 +602,13 @@ export default defineConfig({
       // Error construction missing `new`, and its fix inserts `new` into the
       // `extends` clause, which then does not compile.
       files: [
+        "src/data/**",
+        "src/features/**/*.server.ts",
+        "src/features/login/dev.ts",
         "src/gateway/**",
         "src/pages/**/_gateway/**",
         "src/pages/login/_lib/dev.ts",
+        "src/shared/infrastructure/runtime.ts",
         "src/shared/testing/defect.ts",
       ],
       rules: {
@@ -620,28 +642,37 @@ export default defineConfig({
     {
       // Where the request handler hands an Effect's result back to the
       // framework as a Promise.
-      files: ["src/gateway/runtime.ts"],
+      files: ["src/gateway/runtime.ts", "src/shared/infrastructure/runtime.ts"],
       rules: { "rules/no-effect-runtime-run": "off" },
     },
     {
       // Where the dev sign-in hands an Effect's result back to the sign-in
       // button, which awaits a Promise.
-      files: ["src/pages/login/_lib/dev.ts"],
+      files: ["src/features/login/dev.ts", "src/pages/login/_lib/dev.ts"],
       rules: { "rules/no-effect-runtime-run": "off" },
     },
     {
       // Where an oracle's driver hands its run back to `oracleProperty`
       // from `@tanstack/oracles`, which awaits a Promise.
-      files: ["src/gateway/testing/oracle-run.ts"],
+      files: [
+        "src/data/testing/oracle-run.ts",
+        "src/gateway/testing/oracle-run.ts",
+      ],
       rules: { "rules/no-effect-runtime-run": "off" },
     },
     {
       // TestConsole hands its captured lines over as `unknown`.
-      files: ["src/gateway/testing/error-reports.ts"],
+      files: [
+        "src/data/testing/error-reports.ts",
+        "src/gateway/testing/error-reports.ts",
+      ],
       rules: { "rules/prefer-non-unknown-decode": "off" },
     },
     {
-      files: ["src/pages/(home)/_components/code-block.tsx"],
+      files: [
+        "src/features/home/code-block.tsx",
+        "src/pages/(home)/_components/code-block.tsx",
+      ],
       rules: {
         "jsx-a11y/no-noninteractive-tabindex": ["error", { tags: ["section"] }],
       },

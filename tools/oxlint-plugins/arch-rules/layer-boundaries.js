@@ -7,11 +7,32 @@ import { layerOf } from "./layers.js";
 
 // A route file and a component are both reached through the browser build, so
 // they carry the same bans.
+const SESSION_MESSAGE =
+  "Routes and components must not resolve request authentication. Delegate to a gateway.";
+
 const BROWSER_PATH_BANS = [
+  { message: SESSION_MESSAGE, target: "src/shared/lib/auth/session" },
   {
-    message:
-      "Routes and components must not resolve request authentication. Delegate to a gateway.",
-    target: "src/shared/lib/auth/session",
+    message: SESSION_MESSAGE,
+    target: "src/shared/infrastructure/auth/session",
+  },
+];
+
+const SERVER_RUNTIME_MESSAGE =
+  "This module runs in the browser, and the request runtime and the error report run only on the server. Reach them from a server module.";
+
+// What a module that reaches the browser bundle may not import, beyond what a
+// route may not: the server's request runtime, which sits beside the browser's
+// auth client in src/shared/infrastructure.
+const BROWSER_BUNDLE_PATH_BANS = [
+  ...BROWSER_PATH_BANS,
+  {
+    message: SERVER_RUNTIME_MESSAGE,
+    target: "src/shared/infrastructure/runtime",
+  },
+  {
+    message: SERVER_RUNTIME_MESSAGE,
+    target: "src/shared/infrastructure/report-error",
   },
 ];
 
@@ -76,7 +97,7 @@ const LAYER_RULES_BY_ROUTE = {
   component: {
     externals: BROWSER_EXTERNAL_BANS,
     layers: [BROWSER_GATEWAY_BAN],
-    paths: BROWSER_PATH_BANS,
+    paths: BROWSER_BUNDLE_PATH_BANS,
   },
   entity: {
     externals: SERVER_RESOURCE_BANS.map(({ source }) => ({
@@ -107,6 +128,11 @@ const LAYER_RULES_BY_ROUTE = {
           "Entities import nothing from src/shared/lib, which sits above them with the platform adapters.",
         target: "src/shared/lib",
       },
+      {
+        message:
+          "Entities import nothing from src/shared/infrastructure, which connects to what runs outside the app.",
+        target: "src/shared/infrastructure",
+      },
     ],
   },
   gateway: {
@@ -118,10 +144,17 @@ const LAYER_RULES_BY_ROUTE = {
       { layer: "component", message: "Gateways never import components." },
     ],
   },
+  // A feature's plain module, which its components and its server modules
+  // both read, so it carries a component's bans and a gateway may read it.
+  module: {
+    externals: BROWSER_EXTERNAL_BANS,
+    layers: [BROWSER_GATEWAY_BAN],
+    paths: BROWSER_BUNDLE_PATH_BANS,
+  },
   page: {
     externals: BROWSER_EXTERNAL_BANS,
     layers: [BROWSER_GATEWAY_BAN],
-    paths: BROWSER_PATH_BANS,
+    paths: BROWSER_BUNDLE_PATH_BANS,
   },
   route: {
     externals: BROWSER_EXTERNAL_BANS,
@@ -228,7 +261,7 @@ const layerBoundaries = {
         owner === ROUTES_ROOT
           ? `the route files directly in \`${owner}/\``
           : `\`${owner}/\``;
-      return `A \`_\` directory is private to ${scope}. A second route reaching this module makes it shared, so move it out of \`src/pages/\` into \`src/entities/\`, \`src/gateway/\` or \`src/shared/\`, whichever matches what it knows.`;
+      return `A \`_\` directory is private to ${scope}. A second route reaching this module makes it shared, so move it out of \`src/pages/\` into \`src/features/\`, \`src/domain/\`, \`src/data/\` or \`src/shared/\`, whichever matches what it knows.`;
     };
 
     return importVisitorsOf(({ isTypeOnly, node, specifier }) => {
