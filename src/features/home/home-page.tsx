@@ -24,7 +24,7 @@ export const HomePage = () => (
         http://my-app.localhost:1355 でアクセスできる（portless が名前付き URL
         を割り当てる）。
         <code className="font-mono text-foreground">
-          src/pages/(home)/_components/home-page.tsx
+          src/features/home/home-page.tsx
         </code>{" "}
         を編集して開発を始められます。
       </p>
