@@ -24,7 +24,7 @@ R2 バケットは非公開のまま使用します。アバターは認証と�
 
 ### 開発用ログイン
 
-`/login` には「Sign in With Google」ボタンが 1 つだけ並びます。`bun run dev` で立てた開発ビルドでは、このボタンが Google へ飛ばずに `src/pages/login/_lib/dev.ts` が持つ資格情報でサインインし、ローカル D1 にそのユーザーが居なければ作ってから入ります。`.void/` を消しても次のクリックで作り直されます。Google の認証情報を登録しなくても認証済みの画面を触れるので、下の Google 設定はデプロイ先を用意する段で行えば足ります。
+`/login` には「Sign in With Google」ボタンが 1 つだけ並びます。`bun run dev` で立てた開発ビルドでは、このボタンが Google へ飛ばずに `src/features/login/dev.ts` が持つ資格情報でサインインし、ローカル D1 にそのユーザーが居なければ作ってから入ります。`.void/` を消しても次のクリックで作り直されます。Google の認証情報を登録しなくても認証済みの画面を触れるので、下の Google 設定はデプロイ先を用意する段で行えば足ります。
 
 開発ビルドから Google 側を試すときは `VITE_GOOGLE_SIGN_IN=1 PORTLESS=0 bun run dev` で起動します。同じボタンがそのまま Google へ飛びます。
 
@@ -49,7 +49,7 @@ R2 バケットは非公開のまま使用します。アバターは認証と�
 
 ## 3. スキーマとマイグレーション
 
-いまある D1 のテーブルは認証のもの（`user`, `session`, `account`, `verification`, `rateLimit`）だけで、アプリが自分で書くスキーマファイルはありません。認証のテーブルは Void が `src/auth.ts` の設定から `.void/better-auth-schema.ts` に生成し、`src/` からは `@auth-schema` で import します（`import { userTable } from "@auth-schema"`）。生成されたファイルは手で直さず、変えたいことは `src/auth.ts` か、それが読む `src/shared/lib/auth/options.ts` に書きます。自分のテーブルを足すときは `src/db/schema.ts` を作ります。`void.config.ts` が `sourceDir: "src"` を指定しているので、Void はルートの `db/` ではなく `src/db/` を読みます。
+いまある D1 のテーブルは認証のもの（`user`, `session`, `account`, `verification`, `rateLimit`）だけで、アプリが自分で書くスキーマファイルはありません。認証のテーブルは Void が `src/auth.ts` の設定から `.void/better-auth-schema.ts` に生成し、`src/` からは `@auth-schema` で import します（`import { userTable } from "@auth-schema"`）。生成されたファイルは手で直さず、変えたいことは `src/auth.ts` か、それが読む `src/shared/infrastructure/auth/options.ts` に書きます。自分のテーブルを足すときは `src/db/schema.ts` を作ります。`void.config.ts` が `sourceDir: "src"` を指定しているので、Void はルートの `db/` ではなく `src/db/` を読みます。
 
 認証の設定かスキーマを変えたら、マイグレーションファイルを生成してコミットします。`void db generate` はアプリのスキーマが無くても認証のテーブルを比較に含めます。
 

@@ -127,12 +127,12 @@ const PATH_CHARACTER_BUT_SLASH = String.raw`\w.$\{\}@~\[\]\-`;
 
 /**
  * A run of path characters ending in an extension. It reads
- * `Path("src/entities/user/user.ts")` inside a python heredoc and
+ * `Path("src/domain/user.ts")` inside a python heredoc and
  * `sed -n 1,20p src/pages/login/index.tsx` alike. A parenthesised segment, the
  * spelling of a Void Pages route group, is read only as a whole segment, opening
  * the path or following a `/` and followed by one, so
- * `src/pages/(home)/_components/home.tsx` and its backslash-escaped spelling
- * `src/pages/\(home\)/_components/home.tsx` are read whole while the
+ * `src/pages/(home)/index.tsx` and its backslash-escaped spelling
+ * `src/pages/\(home\)/index.tsx` are read whole while the
  * parentheses of `Path(...)` and `$(pwd)/src/x.ts` stay outside the path. A
  * word it reads that names no file the command opens, such as a path quoted in
  * a grep pattern, costs one pointer line and nothing more.

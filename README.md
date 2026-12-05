@@ -24,45 +24,44 @@ bun run dev     # http://my-app.localhost:1355 で開く
 
 ## コードの置き場所
 
-`src/` では、モジュールを使う場所の近くに置きます。1 つのページだけが使うものはそのページの下に置きます。ページの外に置くものは、何を知っているかで 3 つに分けます。データの形と、入出力をしないその規則は `src/entities/`、どのページにも属さない gateway は `src/gateway/`、業務を知らないものは `src/shared/` です。`pages/`・`routes/`・`middleware/` の外のモジュールは、この 3 つのディレクトリを import しません。`shared/` は `entities/` と `gateway/` を import しません。この 2 つは自作の lint（`arch-rules/no-route-root-imports` と `arch-rules/shared-imports-no-domain`）が確かめます。
+`src/` は FVSA（[Functional Vertical Slice Architecture](https://zenn.dev/imaimai17468/articles/c786a7991bc272)）の形で分けます。モジュールはまず使う機能のディレクトリに置き、2 つ目の機能が使うことになったときに、何を知っているかで `src/domain/`・`src/data/`・`src/shared/` のどれかへ移します。機能どうしは import し合わず、機能を組み合わせるのはページです。この向きは自作の lint（`tools/oxlint-plugins/arch-rules/`）が確かめます。
 
 ```
 src/
-├── pages/       # URL ごとのページ（Void Pages のファイルベースルーティング）
-│   ├── _components/   # レイアウト、ヘッダー、テーマ（ルートのレイアウトだけが使う）
-│   ├── login/
-│   │   ├── _components/   # ログインページとサインインのボタン
-│   │   └── _lib/          # サインインの流れ（Effect を使う処理）
-│   └── profile/
-│       ├── _components/   # プロフィールのページとフォーム
-│       ├── _entities/     # アバターの大きさの上限
-│       └── _gateway/      # ページに渡す値、フォームの保存、ユーザーとアバターの書き込み
-├── routes/      # API ルート（/api/avatars など）
-├── middleware/  # すべてのリクエストに掛けるミドルウェア
-├── entities/    # データの形と、入出力をしないその規則（user の型とスキーマ）
-├── gateway/     # どのページにも属さない読み書き
-│   ├── user/        # サインイン中のユーザーの読み取り、user テーブルと R2 へのアクセス、アバターのキーと形式の検証
-│   └── runtime.ts   # gateway を動かす土台
-├── shared/      # 業務を知らないもの
-│   ├── components/  # 自分で書いた部品（page-title、user-avatar）
-│   ├── ui/          # shadcn/ui の部品
-│   ├── lib/         # 外部とのつなぎ（認証のクライアント、レスポンスヘッダーなど）
-│   └── testing/     # どこか 1 か所に属さないテスト用の道具
-├── db/          # D1 のマイグレーション
-├── auth.ts      # Void が受け持つ認証の設定
-└── env.ts       # Worker が読む環境変数の宣言
+├── pages/        # URL ごとのページ（Void Pages のファイルベースルーティング）。機能を組み合わせるだけ
+│   ├── _components/  # ルートのレイアウト、ヘッダー、テーマ（ヘッダーは user-menu と theme-toggle を組み合わせる）
+│   ├── (home)/       # features/home のページを再エクスポートする index.tsx
+│   ├── login/        # index.tsx と、ログイン失敗を読む index.server.ts
+│   └── profile/      # index.tsx と、features/profile のサーバーモジュールを呼ぶ index.server.ts
+├── routes/       # API ルート（/api/avatars など）
+├── middleware/   # すべてのリクエストに掛けるミドルウェア
+├── features/     # 機能ごとの平らなディレクトリ。テストはモジュールの隣に置く
+│   ├── home/          # トップページ
+│   ├── login/         # ログインページとサインインの流れ
+│   ├── profile/       # プロフィールのページとフォーム、保存、ユーザーとアバターの書き込み
+│   ├── user-menu/     # ヘッダーのサインインリンクとユーザーメニュー
+│   └── theme-toggle/  # テーマの切り替え
+├── domain/       # データの形と、入出力をしないその規則（user の型とスキーマ）
+├── data/         # どの機能にも属さない読み書き（サインイン中のユーザーの読み取り、user テーブルと R2 へのアクセス、アバターのキーと形式の検証）
+├── shared/       # 業務を知らないもの
+│   ├── ui/              # shadcn/ui の部品（直下）と、自分で書いた共通の部品（page-title/、user-avatar/）
+│   ├── lib/             # 業務を知らない小さな処理（レスポンスヘッダー、クラス名の結合）
+│   ├── infrastructure/  # 外部とのつなぎ（認証、リクエストの実行環境、エラーの報告）
+│   └── testing/         # どこか 1 か所に属さないテスト用の道具
+├── db/           # D1 のマイグレーション
+├── auth.ts       # Void が受け持つ認証の設定
+└── env.ts        # Worker が読む環境変数の宣言
 ```
 
 `pages/`、`routes/`、`middleware/`、`auth.ts`、`env.ts` の場所は Void が決めています。
 
-ページの中で `_` から始まるディレクトリは URL にならず、そのページだけが使うものを置きます。中は役割で分けます。
+機能の中はディレクトリで分けず、ファイル名で役割を分けます。
 
-- `_components/`：画面の部品
-- `_gateway/`：認可とデータの読み書き
-- `_entities/`：型とスキーマと、入出力をしないその規則
-- `_lib/`：Effect を使う処理
+- `*.server.ts`：サーバーだけで動くモジュール。認可とデータの読み書きを受け持つ
+- `*.tsx`：画面の部品
+- それ以外の `.ts`：部品とサーバーモジュールの両方が読むモジュール。ブラウザで動く Effect の処理もここに置く
 
-`src/pages/` 直下の `_components/` だけは別で、同じ直下にあるレイアウトと `_not-found.tsx` が使います。2 つ目のページで使うことになったものは、何を知っているかに合わせて `entities/`・`gateway/`・`shared/` のどれかへ移します。テスト用の道具は、それを使うモジュールの隣の `testing/` に置きます。
+`src/` の中で機能が import できるのは、その機能自身と `src/domain/`・`src/shared/` です。`src/data/` を読むのはサーバーモジュールで、部品とそれ以外の `.ts` は型だけを読みます。サーバーモジュールは同じ機能の部品を読みません。`src/shared/` は `src/domain/` と `src/data/` を import しません。テスト用の道具は、それを使うモジュールの隣の `testing/` に置きます。
 
 どこに何を置くかの決まりは、[AGENTS.md](./AGENTS.md) の Rules と `.claude/hooks/guidance/data-fetching.md` の Layers にあります。
 
@@ -86,7 +85,7 @@ src/
 ## 技術スタック
 
 - フレームワーク: [Void](https://void.cloud) の Void Pages と `@void/react`（React 19）。データはページの loader が読み、フォームは `useForm` で action へ送る
-- サーバー側の処理: [Effect](https://effect.website) v4（`gateway/` の認可とデータアクセス）
+- サーバー側の処理: [Effect](https://effect.website) v4（`src/data/` と機能の `*.server.ts` が受け持つ認可とデータアクセス）
 - 言語: TypeScript 7.1（beta）。型を使う lint と型検査は [tsrs](https://github.com/oxc-project/tsrs) が受け持つ
 - スタイル: Tailwind CSS v4、shadcn/ui
 - 認証: Void が受け持つ Better Auth（Google OAuth。dev ビルドに限り、固定ユーザーでワンクリックログインできる）

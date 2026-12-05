@@ -10,7 +10,7 @@ Nothing under `src/` makes an outbound request today. `git grep -n 'fetch(' -- s
 
 The Worker still makes outbound requests through Better Auth's Google provider (`@better-auth/core`, `dist/social-providers/google.mjs`, as installed with `better-auth` 1.7.26): the token exchange with `https://oauth2.googleapis.com/token` and the signing keys from `https://www.googleapis.com/oauth2/v3/certs`. Both URLs are constants in the library, and the profile, `picture` included, is decoded from the ID token rather than fetched, so no request value picks a destination there.
 
-The `image` column is where a stored URL exists. Better Auth writes Google's `picture` into it at sign-up, and `CurrentUserReader` (`src/gateway/user/read.ts`) sends it on as the avatar URL only when `httpsUrl` (`src/gateway/user/https-url.ts`) parses it as an absolute `https:` URL. The browser fetches that URL through an `<img>`, so it is not a server-side request. It becomes one the moment a route fetches, proxies or resizes it on the server, and `httpsUrl` would not stop that: it checks the scheme and nothing about the host.
+The `image` column is where a stored URL exists. Better Auth writes Google's `picture` into it at sign-up, and `CurrentUserReader` (`src/data/user/read.ts`) sends it on as the avatar URL only when `httpsUrl` (`src/data/user/https-url.ts`) parses it as an absolute `https:` URL. The browser fetches that URL through an `<img>`, so it is not a server-side request. It becomes one the moment a route fetches, proxies or resizes it on the server, and `httpsUrl` would not stop that: it checks the scheme and nothing about the host.
 
 What Cloudflare documents about a Worker's own `fetch` (read 2026-09-30):
 
@@ -49,4 +49,4 @@ Point the receiver at nothing outside your own machine.
 
 ## Fix and pin
 
-Map a destination id to a URL on the server, set `redirect: "manual"`, build the headers fresh, and return only the outcome. Put the outbound call behind a `Context.Service` in the feature's `gateway/`, the way `AvatarBucket` wraps the R2 binding, so a test provides a fake and asserts the calls it received. Pin one row per case in a single `toStrictEqual` of the result and the fake's calls: an unknown id answers the refusal with no call recorded, a known id records exactly one call to the mapped URL without the inbound cookie, and a redirect response is not followed.
+Map a destination id to a URL on the server, set `redirect: "manual"`, build the headers fresh, and return only the outcome. Put the outbound call behind a `Context.Service` in the feature's `*.server.ts` module, the way `AvatarBucket` wraps the R2 binding, so a test provides a fake and asserts the calls it received. Pin one row per case in a single `toStrictEqual` of the result and the fake's calls: an unknown id answers the refusal with no call recorded, a known id records exactly one call to the mapped URL without the inbound cookie, and a redirect response is not followed.

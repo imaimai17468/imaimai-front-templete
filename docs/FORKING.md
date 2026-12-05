@@ -55,19 +55,19 @@ Better Auth はリクエストの origin を base URL にするので、環境�
 プロフィール機能は、認証・DB・R2 を通した参照実装であって要件ではない。不要なら
 次を削除する。
 
-- `src/pages/profile/` と `src/routes/api/avatars.ts`
-- `src/gateway/user/avatar/`
+- `src/pages/profile/`・`src/features/profile/` と `src/routes/api/avatars.ts`
+- `src/data/user/avatar/`
 
 認証を残すあいだは、次を残す。`src/middleware/02.current-user.ts` はサインイン中の
-ユーザーを `read.ts` から読み、ヘッダーはそのユーザーの型を `src/entities/user/`
-から読む。
+ユーザーを `read.ts` から読み、ヘッダーとユーザーメニュー（`src/features/user-menu/`）は
+そのユーザーの型を `src/domain/user.ts` から読む。
 
-- `src/gateway/user/` の `read.ts` と、それが import する `persistence.ts`・
+- `src/data/user/` の `read.ts` と、それが import する `persistence.ts`・
   `avatar-url.ts`・`https-url.ts`
-- `src/entities/user/`
+- `src/domain/user.ts`
 
 削除したら、ヘッダーのユーザーメニューにある `/profile` へのリンク
-（`src/pages/_components/header/user-menu/user-menu.tsx`）と、
+（`src/features/user-menu/user-menu.tsx`）と、
 `scripts/smoke/smoke.expected.ts` の `/profile` と `/api/avatars` の行も消す。
 `read.ts` に残った使われないエクスポートは `bun run dead-code` が報告するので、
 それも消す。認証自体を外す場合は `/remove-db` スキルの手順を確認する。
