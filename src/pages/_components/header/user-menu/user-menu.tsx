@@ -1,8 +1,7 @@
 import { Link } from "@void/react";
 import { User as UserIcon } from "lucide-react";
-import { displayName } from "@/entities/user/user";
-import type { UserWithEmail } from "@/entities/user/user";
-import { UserAvatar } from "@/shared/components/user-avatar/user-avatar";
+import { displayName } from "@/domain/user";
+import type { UserWithEmail } from "@/domain/user";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,6 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
+import { UserAvatar } from "@/shared/ui/user-avatar/user-avatar";
 import { SignOutItem } from "./sign-out-item.tsx";
 
 export const UserMenu = ({ user }: { readonly user: UserWithEmail }) => {

@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "@effect/vitest";
 import { Effect, Option } from "effect";
-import type { MemoryAuth } from "@/shared/lib/auth/testing/auth-server";
+import type { MemoryAuth } from "@/shared/infrastructure/auth/testing/auth-server";
 import {
   connectBrowserTo,
   buildMemoryAuth,
-} from "@/shared/lib/auth/testing/auth-server";
+} from "@/shared/infrastructure/auth/testing/auth-server";
 
 const importClient = () => import("./client.ts");
 

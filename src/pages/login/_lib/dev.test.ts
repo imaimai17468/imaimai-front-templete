@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "@effect/vitest";
 import { Effect, Option } from "effect";
-import { UpdateUserSchema } from "@/entities/user/user";
+import { UpdateUserSchema } from "@/domain/user";
 import { DriverFailed } from "@/shared/testing/defect";
 import type { DevSignInDeps } from "./dev.ts";
 import { createDevSignIn, DEV_USER } from "./dev.ts";

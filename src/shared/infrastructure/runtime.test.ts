@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "@effect/vitest";
 import { Effect, Layer } from "effect";
-import { rejectionOf } from "@/gateway/testing/rejection";
 import { DriverFailed } from "@/shared/testing/defect";
+import { rejectionOf } from "@/shared/testing/rejection";
 import { makeRunHandler } from "./runtime.ts";
 
 const STACK = "DriverFailed: marker-secret\n    at runtime.test.ts:1:1";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { capturedReports } from "@/gateway/testing/error-reports";
+import { capturedReports } from "@/shared/testing/error-reports";
 import { wroteOneRow } from "./persistence.ts";
 
 describe(wroteOneRow, () => {

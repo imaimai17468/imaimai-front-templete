@@ -2,7 +2,7 @@ import {
   signInWithEmail,
   signUpWithEmail,
   startGoogleSignIn,
-} from "@/shared/lib/auth/client";
+} from "@/shared/infrastructure/auth/client";
 import { createDevSignIn, DEV_USER } from "./dev.ts";
 import type { SignIn } from "./outcome.ts";
 import { signInThrewOutcome, socialSignInOutcome } from "./outcome.ts";

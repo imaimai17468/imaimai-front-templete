@@ -97,12 +97,12 @@ import {
 } from "effect";
 import { TestConsole } from "effect/testing";
 import * as fc from "fast-check";
-import { capturedReports } from "@/gateway/testing/error-reports";
-import { runExitForOracle, runForOracle } from "@/gateway/testing/oracle-run";
-import { avatarUrlForKey } from "@/gateway/user/avatar-url";
-import { AvatarBucket, AvatarKeyIds } from "@/gateway/user/avatar/bucket";
-import { UserPersistenceError } from "@/gateway/user/persistence";
+import { avatarUrlForKey } from "@/data/user/avatar-url";
+import { AvatarBucket, AvatarKeyIds } from "@/data/user/avatar/bucket";
+import { UserPersistenceError } from "@/data/user/persistence";
 import { DriverFailed } from "@/shared/testing/defect";
+import { capturedReports } from "@/shared/testing/error-reports";
+import { runExitForOracle, runForOracle } from "@/shared/testing/oracle-run";
 import { AvatarWriter, UserAvatarKeys } from "./update.ts";
 import type { AvatarUpdated } from "./update.ts";
 

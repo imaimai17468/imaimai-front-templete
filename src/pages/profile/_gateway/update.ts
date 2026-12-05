@@ -1,12 +1,12 @@
 import { Context, DateTime, Effect, Layer, Option, Schema } from "effect";
-import type { UpdateUser } from "@/entities/user/user";
 import {
   dieOnPersistenceError,
   writeUserRow,
   wroteOneRow,
-} from "@/gateway/user/persistence";
-import type { UserPersistenceError } from "@/gateway/user/persistence";
-import { CurrentUserReader } from "@/gateway/user/read";
+} from "@/data/user/persistence";
+import type { UserPersistenceError } from "@/data/user/persistence";
+import { CurrentUserReader } from "@/data/user/read";
+import type { UpdateUser } from "@/domain/user";
 import { AvatarWriter } from "./avatar/update.ts";
 import type {
   AvatarTypeUnsupported,

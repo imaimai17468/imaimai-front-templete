@@ -1,5 +1,5 @@
 import { Option, Predicate } from "effect";
-import type { AuthClientFailure } from "@/shared/lib/auth/client";
+import type { AuthClientFailure } from "@/shared/infrastructure/auth/client";
 
 /**
  * How one sign-in attempt ended: the client is already navigating to the

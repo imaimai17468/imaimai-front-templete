@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import { Array, pipe, String } from "effect";
-import { authOptions } from "@/shared/lib/auth/options";
+import { authOptions } from "@/shared/infrastructure/auth/options";
 
 export const AUTH_SERVER_SECRET =
   "auth-server-secret-0123456789abcdef0123456789";

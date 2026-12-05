@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "@effect/vitest";
 import { Effect, Layer, Option, Record } from "effect";
-import { defectsToLog } from "@/gateway/runtime";
-import { capturedReports } from "@/gateway/testing/error-reports";
-import { CurrentSession } from "@/shared/lib/auth/session/current-session";
+import { CurrentSession } from "@/shared/infrastructure/auth/session/current-session";
+import { defectsToLog } from "@/shared/infrastructure/runtime";
 import { DriverFailed } from "@/shared/testing/defect";
+import { capturedReports } from "@/shared/testing/error-reports";
 import { UserPersistenceError } from "../persistence.ts";
 import { AvatarBucket, AvatarObject } from "./bucket.ts";
 import {

@@ -2,7 +2,7 @@ import { userTable } from "@auth-schema";
 import { DateTime, Effect, Option, Schema } from "effect";
 import { and, db, eq } from "void/db";
 import type { SQL } from "void/db";
-import { reportError } from "@/gateway/report-error";
+import { reportError } from "@/shared/infrastructure/report-error";
 
 /**
  * A D1 row read or write, or an R2 object read or write on a user's behalf,

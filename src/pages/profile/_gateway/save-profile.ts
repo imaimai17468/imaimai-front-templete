@@ -1,12 +1,12 @@
 import { Effect, Layer, Option, Schema } from "effect";
-import { UpdateUserSchema } from "@/entities/user/user";
-import { makeRunHandler } from "@/gateway/runtime";
 import {
   CurrentUserReader,
   currentUserOrNull,
   readCurrentUser,
-} from "@/gateway/user/read";
-import type { CurrentUser } from "@/gateway/user/read";
+} from "@/data/user/read";
+import type { CurrentUser } from "@/data/user/read";
+import { UpdateUserSchema } from "@/domain/user";
+import { makeRunHandler } from "@/shared/infrastructure/runtime";
 import {
   avatarSizeVerdict,
   MAX_AVATAR_MEGABYTES,

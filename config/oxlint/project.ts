@@ -655,7 +655,7 @@ export default defineConfig({
       // Where an oracle's driver hands its run back to `oracleProperty`
       // from `@tanstack/oracles`, which awaits a Promise.
       files: [
-        "src/data/testing/oracle-run.ts",
+        "src/shared/testing/oracle-run.ts",
         "src/gateway/testing/oracle-run.ts",
       ],
       rules: { "rules/no-effect-runtime-run": "off" },
@@ -663,7 +663,7 @@ export default defineConfig({
     {
       // TestConsole hands its captured lines over as `unknown`.
       files: [
-        "src/data/testing/error-reports.ts",
+        "src/shared/testing/error-reports.ts",
         "src/gateway/testing/error-reports.ts",
       ],
       rules: { "rules/prefer-non-unknown-decode": "off" },

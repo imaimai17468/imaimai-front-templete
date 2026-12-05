@@ -1,6 +1,6 @@
 import { Effect, Schema } from "effect";
 import { TestConsole } from "effect/testing";
-import type { ErrorLogRecord } from "@/gateway/report-error";
+import type { ErrorLogRecord } from "@/shared/infrastructure/report-error";
 
 type CapturedReport = Pick<
   ErrorLogRecord,

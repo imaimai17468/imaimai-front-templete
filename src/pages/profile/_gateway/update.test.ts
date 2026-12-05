@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "@effect/vitest";
 import { DateTime, Effect, Layer } from "effect";
-import type { UpdateUser, UserWithEmail } from "@/entities/user/user";
-import { defectsToLog } from "@/gateway/runtime";
-import { capturedReports } from "@/gateway/testing/error-reports";
-import { UserPersistenceError } from "@/gateway/user/persistence";
-import { CurrentUserReader } from "@/gateway/user/read";
+import { UserPersistenceError } from "@/data/user/persistence";
+import { CurrentUserReader } from "@/data/user/read";
+import type { UpdateUser, UserWithEmail } from "@/domain/user";
+import { defectsToLog } from "@/shared/infrastructure/runtime";
 import { ABSENT_FIELD } from "@/shared/testing/absent-field";
 import { DriverFailed } from "@/shared/testing/defect";
+import { capturedReports } from "@/shared/testing/error-reports";
 import {
   AvatarTypeUnsupported,
   AvatarUploadFailed,
