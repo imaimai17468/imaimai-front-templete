@@ -20,6 +20,14 @@ const isUnder = (srcPath, root) =>
   srcPath === root || srcPath.startsWith(`${root}/`);
 
 /**
+ * The directory directly under `src/` that knows the domain (the data's shape,
+ * or the code that reads and writes it) a `src/`-relative path sits in, or
+ * `null` outside them.
+ */
+export const domainRootOf = (srcPath) =>
+  [...ROLE_BY_ROOT.keys()].find((root) => isUnder(srcPath, root)) ?? null;
+
+/**
  * The feature a `src/`-relative path sits in, as the directory name directly
  * under `src/features/`, or `null` outside them.
  */
@@ -47,9 +55,9 @@ const roleOf = (segments) =>
 
 /** Which layer a `src/`-relative path sits in, or `null` for none. */
 export const layerOf = (srcPath) => {
-  const rootRole = [...ROLE_BY_ROOT].find(([root]) => isUnder(srcPath, root));
-  if (rootRole !== undefined) {
-    return rootRole[1];
+  const domainRoot = domainRootOf(srcPath);
+  if (domainRoot !== null) {
+    return ROLE_BY_ROOT.get(domainRoot);
   }
   // A feature is flat, so its modules are told apart by name: a server module,
   // a component, and a plain module that both of them may read.
