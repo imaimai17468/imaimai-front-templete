@@ -39,7 +39,7 @@ const makeFakes = (read: CurrentUserReader["Service"]["read"]) => {
 
   setName.mockReturnValue(Effect.succeed(1));
   replaceAvatar.mockReturnValue(
-    Effect.succeed({ avatarUrl: "/api/avatars?key=new", cleanup: "complete" })
+    Effect.succeed({ avatarUrl: "/api/avatars?key=new", cleanup: "scheduled" })
   );
 
   const layer = ProfileWriter.layerNoDeps.pipe(
@@ -233,7 +233,7 @@ describe(uploadAvatarResult, () => {
         }).toStrictEqual({
           result: {
             avatarUrl: "/api/avatars?key=new",
-            cleanup: "complete",
+            cleanup: "scheduled",
             status: "uploaded",
           },
           updateCalls: [["user-1", file]],

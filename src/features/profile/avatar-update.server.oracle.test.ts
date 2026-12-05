@@ -1,79 +1,100 @@
 /**
  * This oracle owns `AvatarWriter.replace`'s promise that a user's row and the
- * avatar bucket stay consistent through failures and concurrent uploads, and
- * that each call answers what its own store operations decided, checked once
- * every call has answered. It owns `avatarWriter` and `settleMissedKeyWrite`
- * in `update.ts`.
+ * avatar bucket stay consistent through failures, concurrent uploads and the
+ * cleanup jobs the writer schedules, and that each call answers what its own
+ * store operations decided, checked once every call has answered and every
+ * job it scheduled has run. It owns `avatarWriter` in
+ * `avatar-update.server.ts`, and `settleKeyWrite`, `unreferencedKeys` and
+ * `ownAvatarKeys` in `avatar-cleanup.server.ts`.
  *
  * ```ts
- * replace(user, png) // → afterwards the row names no object, or one the bucket holds
- * replace(user, png) // → an object the row does not name stays only where a failed or withheld removal was reported
+ * replace(user, png) // → afterwards, and after every job, the row names no object or one the bucket holds
+ * replace(user, png) // → once every job has run, an object the row does not name stays only where its job was not scheduled and that was reported
  * replace(user, a) ‖ replace(user, b) // → when both read the same key, at most one moves the row; the other answers AvatarUploadFailed
  * replace(user, svg) // → AvatarTypeUnsupported, and no store is touched
- * replace(user, png) // → { avatarUrl, cleanup: "complete" } when every step succeeds
+ * replace(user, png) // → { avatarUrl, cleanup: "scheduled" } when every step succeeds
  * ```
  *
- * Why does a failed key write read the row back before it rolls back? D1 can
- * report a write as failed after applying it, so a writer that removes its new
- * object on every reported failure leaves the row naming a deleted object.
+ * Why does a failed key write read the row back before it schedules a
+ * removal? D1 can report a write as failed after applying it, so a writer that
+ * removes its new object on every reported failure leaves the row naming a
+ * deleted object.
  *
- * Three parts decide the outcome. The row is the user's `avatarKey` column,
+ * Four parts decide the outcome. The row is the user's `avatarKey` column,
  * which `set` moves only while it still holds the key `find` returned. The
  * bucket holds the objects. The read-back is the second `find` a call makes
- * after a failed `set`, which tells a write that applied from one that did not.
+ * after a failed `set`, which tells a write that applied from one that did
+ * not. A job is an `avatar-cleanup` Workflow instance a call schedules: a
+ * removal deletes one object, and a settlement, scheduled where the read-back
+ * failed too, waits, reads the row in a retried step, and removes what the row
+ * does not hold. A job runs while later calls proceed, and Cloudflare retries
+ * each of its steps while the step fails.
  *
- * Law A1 (the row's object): for every history, the row's key afterwards is
- * none or names an object in the bucket. The `AvatarWriter` doc comment says
- * a failure between the two writes "leaves an unreferenced object rather than
- * a row referencing a deleted one". A caller who breaks it sees a broken image.
+ * Law A1 (the row's object): for every history, the row's key once every call
+ * has answered and every job has run is none or names an object in the
+ * bucket. The `AvatarWriter` doc comment says the previous object's removal
+ * "is scheduled only once the row is known to hold the new key", "so the row
+ * never references a deleted object". A caller who breaks it sees a broken
+ * image.
  *
- * Law A2 (unreferenced objects): for every history, an object other than the
- * one the row names stays in the bucket only where its removal failed or was
- * withheld and the writer reported it: `AvatarObjectOrphaned` for a failed
- * rollback, a `user.removePrevious` failure for the previous object (with
- * `cleanup: "pending"` where the call's write landed), `AvatarWriteUnsettled`
- * for a write whose read-back failed, and `AvatarKeyNotOwned` for a previous
- * key outside the user's prefix. The previous-object reports count on both
- * paths that remove it: a write that landed, and one overtaken before its
- * read-back.
+ * Law A2 (unreferenced objects): for every history, once every job has run,
+ * an object other than the one the row names stays in the bucket only where
+ * the writer reported it: `AvatarCleanupUnscheduled` naming the object under
+ * `user.scheduleCleanup`, beside the cause Cloudflare gave, for a job
+ * Cloudflare refused to start, and `AvatarKeyNotOwned` for another user's
+ * object, which is never removed. The `AvatarWriter` doc comment says "an
+ * object the row does not reference stays with no job to remove it only where
+ * Cloudflare refused to start that job, which the call reports as
+ * `AvatarCleanupUnscheduled` naming the object, or where the previous key
+ * names another user's object, which it reports as `AvatarKeyNotOwned` and
+ * never removes".
  *
  * Law A3 (one winner): for every history, of the calls that read the same
  * previous key, at most one moves the row, and each other answers
  * `AvatarUploadFailed`. The doc comment says "of two uploads that read the
- * same key one wins, and the other removes its own new object and answers
- * `AvatarUploadFailed`".
+ * same key one wins, and the other schedules the removal of its own new
+ * object and answers `AvatarUploadFailed`".
  *
  * Law A4 (each call's answer): for every history, a call makes the store
- * operations its earlier ones decided and answers what they decided, as the
- * example tests in `update.test.ts` state: a file whose type or bytes are not
- * an accepted image answers `AvatarTypeUnsupported` and touches no store; a
- * call that reads no row, or whose upload fails, answers `AvatarUploadFailed`
- * and writes no key; a missed write removes the new object; a landed write
- * removes the user's own previous object and answers the new object's URL,
- * with `cleanup: "pending"` where the previous object stayed; and a write
- * overtaken before its read-back removes both the new object and the user's
- * own previous object, and answers `AvatarUploadFailed`.
+ * operations and schedules the jobs its earlier operations decided, and
+ * answers what they decided, as the example tests in
+ * `avatar-update.server.test.ts` state: a file whose type or bytes are not an
+ * accepted image answers `AvatarTypeUnsupported` and touches no store; a call
+ * that reads no row, or whose upload fails, answers `AvatarUploadFailed` and
+ * writes no key; a missed write schedules the new object's removal; a landed
+ * write schedules the removal of the user's own previous object and answers
+ * the new object's URL, with `cleanup` naming whether nothing was owed, the
+ * job was scheduled, or scheduling it failed; a write overtaken before its
+ * read-back schedules the removal of both objects; and a write whose
+ * read-back failed schedules a settlement. Every call but a landed write
+ * answers `AvatarUploadFailed`.
  *
  * Every law also requires each call to answer with a value its type declares,
  * since a law about what a call reported cannot hold for a call that died.
  *
  * The model replays the store operations the trace records against a Map for
- * the row and a Set for the bucket, deciding each operation's outcome from
- * the history's faults alone, and derives from those outcomes the operations
- * and the answer each call owes. Histories run one to three calls on one
- * user, with a row that is missing, holds no key, holds the user's own key,
- * or holds another user's key, and give each call a file kind and a fault for
- * every store operation it makes. A list of choices orders the store
- * operations across calls, so two calls can both read a key before either
- * writes. The driver runs the real writer over in-memory stand-ins for
- * `UserAvatarKeys`, `AvatarBucket` and `AvatarKeyIds`, and records each
- * call's answer and every report the writers wrote.
+ * the row and a Set for the bucket, deciding each operation's outcome from the
+ * history's faults alone, and derives from those outcomes the operations, the
+ * jobs and the answer each call owes. Histories run one to three calls on one
+ * user, with a row that is missing, holds no key, holds the user's own key, or
+ * holds another user's key, and give each call a file kind, a fault for every
+ * store operation it makes, whether Cloudflare starts its jobs, and how many
+ * times each step of its jobs fails before it succeeds. A list of choices
+ * orders the store operations across calls and jobs, so two calls can both
+ * read a key before either writes, and a job can run before a later call
+ * reads the row. The driver runs the real writer over in-memory stand-ins for
+ * `UserAvatarKeys`, `AvatarBucket`, `AvatarKeyIds` and `AvatarCleanup`, runs
+ * each job it schedules through the real `cleanUpAvatar` with steps that
+ * retry a failed attempt, and records each call's answer and every report the
+ * writers and the jobs wrote.
  *
  * Limits: an R2 removal that reports failure after removing the object is not
- * modelled. A key is the user's own when it starts with their id and
- * `/avatars/`, which is narrower than `isOwnAvatarKey`, whose own tests judge
- * it. The D1 adapter in `UserAvatarKeys.layer` is judged by the integration
- * tests against a local D1, not here.
+ * modelled, and neither is a job step that fails on every retry Cloudflare
+ * allows, which leaves the instance errored. A key is the user's own when it
+ * starts with their id and `/avatars/`, which is narrower than
+ * `isOwnAvatarKey`, whose own tests judge it. The D1 adapter in
+ * `UserAvatarKeys.layer` and the Workflow binding in `AvatarCleanup.layer`
+ * are judged by their own tests, not here.
  */
 import {
   differs,
@@ -90,6 +111,7 @@ import {
   Context,
   Effect,
   Exit,
+  Fiber,
   Layer,
   Match,
   Option,
@@ -103,6 +125,16 @@ import { UserPersistenceError } from "@/data/user/persistence";
 import { DriverFailed } from "@/shared/testing/defect";
 import { capturedReports } from "@/shared/testing/error-reports";
 import { runExitForOracle, runForOracle } from "@/shared/testing/oracle-run";
+import {
+  CleanupSteps,
+  cleanUpAvatar,
+} from "./avatar-cleanup-workflow.server.ts";
+import {
+  AvatarCleanup,
+  AvatarCleanupJobSchema,
+  AvatarCleanupNotStarted,
+} from "./avatar-cleanup.server.ts";
+import type { AvatarCleanupJob } from "./avatar-cleanup.server.ts";
 import { AvatarWriter, UserAvatarKeys } from "./avatar-update.server.ts";
 import type { AvatarUpdated } from "./avatar-update.server.ts";
 
@@ -111,6 +143,9 @@ const OWN_PREFIX = `${USER}/avatars/`;
 const OWN_KEY = `${OWN_PREFIX}00000000-0000-4000-8000-000000000000.png`;
 const FOREIGN_KEY = "user-2/avatars/00000000-0000-4000-8000-000000000000.png";
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+
+/** How many attempts a job step makes before the stand-in steps give up. */
+const STEP_ATTEMPTS = 6;
 
 type FileKind = "png" | "mismatched" | "unsupported";
 type Outcome = "ok" | "fails";
@@ -123,8 +158,10 @@ interface Call {
   readonly put: Outcome;
   readonly set: SetOutcome;
   readonly reread: Outcome;
-  readonly rollback: Outcome;
-  readonly previous: Outcome;
+  /** Whether Cloudflare starts the jobs this call schedules. */
+  readonly schedule: Outcome;
+  /** How many times each step of this call's jobs fails before it succeeds. */
+  readonly stepFaults: number;
 }
 
 interface History {
@@ -145,19 +182,32 @@ const RowViewSchema = Schema.Union([
 ]);
 type RowView = typeof RowViewSchema.Type;
 
-/** One store operation a call made; `key` is empty for a `find`. */
+/**
+ * One store operation a call or one of its jobs made. `job` is -1 for the
+ * call's own operations and the job's position among the call's jobs
+ * otherwise; `attempt` counts a job step's attempts from 0. `key` is empty
+ * for a `find` and a `sleep`, and names the job for a `schedule`.
+ */
 const StoreEventSchema = Schema.Struct({
+  attempt: Schema.Number,
   call: Schema.Number,
+  job: Schema.Number,
   key: Schema.String,
-  op: Schema.Literals(["find", "put", "remove", "set"]),
+  op: Schema.Literals(["find", "put", "remove", "schedule", "set", "sleep"]),
   previous: KeyViewSchema,
 });
 type StoreEvent = typeof StoreEventSchema.Type;
 
+const CleanupSchema = Schema.Literals([
+  "nothing-owed",
+  "scheduled",
+  "not-scheduled",
+]);
+
 const AnswerSchema = Schema.Union([
   Schema.Struct({
     avatarUrl: Schema.String,
-    cleanup: Schema.Literals(["complete", "pending"]),
+    cleanup: CleanupSchema,
     tag: Schema.Literal("Success"),
   }),
   Schema.Struct({
@@ -201,10 +251,7 @@ const decodeFinal = Schema.decodeUnknownOption(FinalSchema);
 
 /** The value `replace` declares it succeeds with. */
 const decodeUpdated = Schema.decodeUnknownOption(
-  Schema.Struct({
-    avatarUrl: Schema.String,
-    cleanup: Schema.Literals(["complete", "pending"]),
-  })
+  Schema.Struct({ avatarUrl: Schema.String, cleanup: CleanupSchema })
 );
 
 /** What a call read as the previous key, or that it read none. */
@@ -217,7 +264,6 @@ interface CallFacts {
   readonly putKey: string;
   readonly set: "none" | "one-row" | "other-count" | "failed";
   readonly reread: "none" | "held" | "previous" | "overtaken" | "failed";
-  readonly previousRemoval: "none" | "ok" | "failed";
   /** Each operation the call made, in order, as `describe` writes it. */
   readonly steps: readonly string[];
 }
@@ -241,7 +287,7 @@ const choose = <A>(condition: boolean, whenTrue: A, whenFalse: A): A =>
  * A value that is usually `usual`, so most calls get far enough to meet each
  * other, and sometimes one of `rare`.
  */
-const mostly = <T extends string>(usual: T, ...rare: readonly T[]) =>
+const mostly = <T extends string | number>(usual: T, ...rare: readonly T[]) =>
   fc.oneof(
     { arbitrary: fc.constant(usual), weight: 3 },
     ...rare.map((value) => ({ arbitrary: fc.constant(value), weight: 1 }))
@@ -250,27 +296,27 @@ const mostly = <T extends string>(usual: T, ...rare: readonly T[]) =>
 const callArbitrary: fc.Arbitrary<Call> = fc.record({
   file: mostly<FileKind>("png", "mismatched", "unsupported"),
   find: mostly<Outcome>("ok", "fails"),
-  previous: mostly<Outcome>("ok", "fails"),
   put: mostly<Outcome>("ok", "fails"),
   reread: mostly<Outcome>("ok", "fails"),
-  rollback: mostly<Outcome>("ok", "fails"),
+  schedule: mostly<Outcome>("ok", "fails"),
   set: mostly<SetOutcome>("ok", "fails", "applied-fails"),
+  stepFaults: mostly(0, 1, 2),
 });
 
 const historyArbitrary: fc.Arbitrary<History> = fc.record({
   calls: fc.array(callArbitrary, { maxLength: 3, minLength: 1 }),
   row: fc.constantFrom<InitialRow>("missing", "no-key", "own", "foreign"),
-  schedule: fc.array(fc.nat({ max: 5 }), { maxLength: 24 }),
+  schedule: fc.array(fc.nat({ max: 8 }), { maxLength: 40 }),
 });
 
 const healthy: Call = {
   file: "png",
   find: "ok",
-  previous: "ok",
   put: "ok",
   reread: "ok",
-  rollback: "ok",
+  schedule: "ok",
   set: "ok",
+  stepFaults: 0,
 };
 
 const initialRow = (row: InitialRow): RowView =>
@@ -317,7 +363,6 @@ const finalIn = (trace: readonly Observation[]): readonly Final[] =>
     .flatMap(({ value }) => Option.toArray(decodeFinal(value)));
 
 const noFacts: CallFacts = {
-  previousRemoval: "none",
   put: "none",
   putKey: "",
   read: { kind: "none-read" },
@@ -340,15 +385,24 @@ const newKeyFor = (index: number) => `${OWN_PREFIX}${keyIdFor(index)}.png`;
 const describeKey = (view: KeyView) =>
   Option.getOrElse(keyOf(view), () => "no key");
 
+const describeJob = (job: AvatarCleanupJob): string =>
+  AvatarCleanupJobSchema.match(job, {
+    remove: ({ key }) => `remove ${key}`,
+    settle: ({ key, previousKey }) =>
+      `settle ${key} over ${Option.getOrElse(previousKey, () => "no key")}`,
+  });
+
 const describe = (event: StoreEvent): string =>
   Match.value(event.op).pipe(
     Match.when("find", () => "find"),
     Match.when("put", () => `put ${event.key}`),
     Match.when("remove", () => `remove ${event.key}`),
+    Match.when("schedule", () => `schedule ${event.key}`),
     Match.when(
       "set",
       () => `set ${event.key} over ${describeKey(event.previous)}`
     ),
+    Match.when("sleep", () => "sleep"),
     Match.exhaustive
   );
 
@@ -361,12 +415,6 @@ const landed = (facts: CallFacts): boolean =>
   facts.set === "one-row" ||
   (facts.set === "failed" && facts.reread === "held");
 
-/** Whether the call's key write is known to have missed. */
-const missed = (facts: CallFacts): boolean =>
-  facts.set === "other-count" ||
-  (facts.set === "failed" &&
-    (facts.reread === "previous" || facts.reread === "overtaken"));
-
 /**
  * Whether the call's failed write was read back holding a third key, so the
  * row references neither its new object nor the one it read.
@@ -374,25 +422,40 @@ const missed = (facts: CallFacts): boolean =>
 const overtaken = (facts: CallFacts): boolean =>
   facts.set === "failed" && facts.reread === "overtaken";
 
+/** Whether the call's write and its read-back both failed. */
+const unsettled = (facts: CallFacts): boolean =>
+  facts.set === "failed" && facts.reread === "failed";
+
+/**
+ * The objects the call owes a removal job, in the order it schedules them:
+ * the user's own previous object after a landed write, the new object after a
+ * missed write, and both after an overtaken one.
+ */
+const owedRemovals = (facts: CallFacts): readonly string[] => {
+  const previous = Option.toArray(ownPrevious(facts.read));
+  if (landed(facts)) {
+    return previous;
+  }
+  if (overtaken(facts)) {
+    return [facts.putKey, ...previous];
+  }
+  return [facts.putKey];
+};
+
 /**
  * The operations a call owes, in order, from what each earlier one returned:
  * read the row, upload, write the key over the key read, read the row back
- * after a failed write, then remove the new object when the write missed, and
- * the previous object, where it is the user's own, when the write landed or
- * was overtaken.
+ * after a failed write, then schedule a settlement where the read-back failed
+ * too, and a removal of each object the row no longer references otherwise.
  */
-const owedOperations = (
-  call: Call,
-  index: number,
-  facts: CallFacts
-): readonly string[] => {
+const owedOperations = (call: Call, facts: CallFacts): readonly string[] => {
   if (call.file !== "png") {
     return [];
   }
   if (facts.read.kind === "none-read") {
     return ["find"];
   }
-  const newKey = newKeyFor(index);
+  const newKey = facts.putKey;
   if (facts.put !== "stored") {
     return ["find", `put ${newKey}`];
   }
@@ -402,20 +465,15 @@ const owedOperations = (
     `set ${newKey} over ${describeKey(facts.read)}`,
   ];
   const settledBy = choose(facts.set === "failed", [...wrote, "find"], wrote);
-  const removedPrevious = Option.filter(
-    ownPrevious(facts.read),
-    () => landed(facts) || overtaken(facts)
-  );
-  if (missed(facts)) {
+  if (unsettled(facts)) {
     return [
       ...settledBy,
-      `remove ${newKey}`,
-      ...Option.toArray(removedPrevious).map((key) => `remove ${key}`),
+      `schedule settle ${newKey} over ${describeKey(facts.read)}`,
     ];
   }
   return [
     ...settledBy,
-    ...Option.toArray(removedPrevious).map((key) => `remove ${key}`),
+    ...owedRemovals(facts).map((key) => `schedule remove ${key}`),
   ];
 };
 
@@ -431,15 +489,17 @@ const owedAnswer = (call: Call, index: number, facts: CallFacts): Answer => {
   ) {
     return { tag: "AvatarUploadFailed" };
   }
-  const previousStayed =
-    facts.read.kind === "key" &&
-    (Option.isNone(ownPrevious(facts.read)) || facts.previousRemoval !== "ok");
+  const owed = Option.isSome(ownPrevious(facts.read));
   return {
     avatarUrl: avatarUrlForKey(newKeyFor(index)),
-    cleanup: choose<"pending" | "complete">(
-      previousStayed,
-      "pending",
-      "complete"
+    cleanup: choose<"nothing-owed" | "scheduled" | "not-scheduled">(
+      owed,
+      choose<"scheduled" | "not-scheduled">(
+        call.schedule === "ok",
+        "scheduled",
+        "not-scheduled"
+      ),
+      "nothing-owed"
     ),
     tag: "Success",
   };
@@ -513,30 +573,6 @@ const replaySet = (
   };
 };
 
-const replayRemove = (
-  replay: Replay,
-  event: StoreEvent,
-  call: Call,
-  before: CallFacts
-): CallFacts => {
-  const own = event.key === before.putKey;
-  const fault = choose(own, call.rollback, call.previous);
-  if (fault === "ok") {
-    replay.bucket.delete(event.key);
-  }
-  if (own) {
-    return before;
-  }
-  return {
-    ...before,
-    previousRemoval: choose<CallFacts["previousRemoval"]>(
-      fault === "ok",
-      "ok",
-      "failed"
-    ),
-  };
-};
-
 const replayPut = (
   replay: Replay,
   event: StoreEvent,
@@ -553,22 +589,15 @@ const replayPut = (
   };
 };
 
-/** Applies one store operation to the replay, as D1 and R2 would. */
-const replayEvent = (
+/** Applies one operation of a call's own to the replay, as D1 and R2 would. */
+const replayCallEvent = (
   replay: Replay,
-  history: History,
-  event: StoreEvent
+  event: StoreEvent,
+  call: Call,
+  current: RowView
 ): void => {
-  const call = Option.getOrElse(
-    Array.get(history.calls, event.call),
-    () => healthy
-  );
   const previous = factsOf(replay.facts, event.call);
   const before = { ...previous, steps: [...previous.steps, describe(event)] };
-  const current = Option.getOrElse(
-    Option.fromUndefinedOr(replay.row.get(USER)),
-    () => initialRow(history.row)
-  );
   replay.facts[event.call] = Match.value(event.op).pipe(
     Match.when("find", () =>
       replayFind(
@@ -580,15 +609,46 @@ const replayEvent = (
     ),
     Match.when("put", () => replayPut(replay, event, call, before)),
     Match.when("set", () => replaySet(replay, event, call, before, current)),
-    Match.when("remove", () => replayRemove(replay, event, call, before)),
-    Match.exhaustive
+    Match.orElse(() => before)
   );
+};
+
+/**
+ * Applies one operation of a job to the replay: a removal attempt past the
+ * call's step faults deletes the object, and every other job operation leaves
+ * the stores as they are.
+ */
+const replayJobEvent = (replay: Replay, event: StoreEvent, call: Call) => {
+  if (event.op === "remove" && event.attempt >= call.stepFaults) {
+    replay.bucket.delete(event.key);
+  }
+};
+
+const replayEvent = (
+  replay: Replay,
+  history: History,
+  event: StoreEvent
+): void => {
+  const call = Option.getOrElse(
+    Array.get(history.calls, event.call),
+    () => healthy
+  );
+  const current = Option.getOrElse(
+    Option.fromUndefinedOr(replay.row.get(USER)),
+    () => initialRow(history.row)
+  );
+  if (event.job < 0) {
+    replayCallEvent(replay, event, call, current);
+    return;
+  }
+  replayJobEvent(replay, event, call);
 };
 
 /**
  * The model. Each store operation's outcome comes from the history's faults,
  * as D1 and R2 decide it: a `set` that does not fail outright applies when the
- * row still holds its previous key, and a `find` reads the row as it stands.
+ * row still holds its previous key, a `find` reads the row as it stands, and a
+ * job's removal attempt succeeds once the call's step faults are spent.
  */
 const model = (history: History, trace: readonly Observation[]): Expected => {
   const start = initialRow(history.row);
@@ -616,7 +676,7 @@ const model = (history: History, trace: readonly Observation[]): Expected => {
     },
     moved: replay.moved,
     owed: history.calls.map((call, index) =>
-      owedOperations(call, index, factsOf(replay.facts, index))
+      owedOperations(call, factsOf(replay.facts, index))
     ),
   };
 };
@@ -653,7 +713,7 @@ const fileOf = (kind: FileKind): File =>
     Match.exhaustive
   );
 
-/** The stores the stand-ins share across calls. */
+/** The stores the stand-ins share across calls and jobs. */
 interface Stores {
   row: RowView;
   readonly bucket: Set<string>;
@@ -672,8 +732,11 @@ interface CallScene {
   readonly scheduler: DataScheduler;
   readonly observe: (checkpoint: string, value: StoreEvent) => void;
   readonly options: DriverOptions;
-  readonly putKeys: Set<string>;
   readonly reads: RowView[];
+  /** The fibers of the jobs every call has started, which the driver joins. */
+  readonly jobs: Fiber.Fiber<void>[];
+  /** How many jobs this call has started. */
+  started: number;
 }
 
 /** Waits for the schedule to release the operation, then runs it. */
@@ -681,9 +744,14 @@ const released = <A, E>(
   scene: CallScene,
   event: StoreEvent,
   run: () => Effect.Effect<A, E>
-) =>
-  Effect.promise(() =>
-    scene.scheduler.schedule(event.op, `c${String(scene.index)} ${event.op}`)
+) => {
+  const actor = choose(
+    event.job < 0,
+    `c${String(scene.index)}`,
+    `j${String(scene.index)}.${String(event.job)}`
+  );
+  return Effect.promise(() =>
+    scene.scheduler.schedule(event.op, `${actor} ${event.op}`)
   ).pipe(
     Effect.andThen(
       Effect.suspend(() => {
@@ -692,6 +760,7 @@ const released = <A, E>(
       })
     )
   );
+};
 
 const NO_KEY: KeyView = { kind: "no-key" };
 
@@ -700,7 +769,20 @@ const eventOf = (
   op: StoreEvent["op"],
   key: string,
   previous: KeyView
-): StoreEvent => ({ call: scene.index, key, op, previous });
+): StoreEvent => ({
+  attempt: 0,
+  call: scene.index,
+  job: -1,
+  key,
+  op,
+  previous,
+});
+
+const rowKey = (row: RowView) =>
+  Option.map(
+    Option.liftPredicate(row, (seen) => seen.kind !== "missing"),
+    keyOf
+  );
 
 const findFor = (scene: CallScene) =>
   released(scene, eventOf(scene, "find", "", NO_KEY), () => {
@@ -714,12 +796,7 @@ const findFor = (scene: CallScene) =>
       () => scene.stores.row
     );
     scene.reads.push(row);
-    return Effect.succeed(
-      Option.map(
-        Option.liftPredicate(row, (seen) => seen.kind !== "missing"),
-        keyOf
-      )
-    );
+    return Effect.succeed(rowKey(row));
   });
 
 const setFor = (
@@ -753,24 +830,129 @@ const putFor = (scene: CallScene, key: string) =>
     if (scene.call.put === "fails") {
       return storeFailure("put failed");
     }
-    scene.putKeys.add(key);
     scene.stores.bucket.add(key);
     return Effect.void;
   });
 
-const removeFor = (scene: CallScene, key: string) =>
-  released(scene, eventOf(scene, "remove", key, NO_KEY), () => {
-    const fault = choose(
-      scene.putKeys.has(key),
-      scene.call.rollback,
-      scene.call.previous
+/**
+ * One job's stand-ins. Each attempt of a step is its own operation on the
+ * job's queue, and fails while the call's step faults are not spent, so the
+ * steps retry it.
+ */
+const jobStandIns = (scene: CallScene, job: number) => {
+  const attempts = new Map<string, number>();
+  const attemptOf = (step: string) => {
+    const attempt = Option.getOrElse(
+      Option.fromUndefinedOr(attempts.get(step)),
+      () => 0
     );
-    if (fault === "fails") {
-      return storeFailure(`call ${String(scene.index)} remove failed`);
-    }
-    scene.stores.bucket.delete(key);
-    return Effect.void;
+    attempts.set(step, attempt + 1);
+    return attempt;
+  };
+  const jobEvent = (
+    op: StoreEvent["op"],
+    key: string,
+    attempt: number
+  ): StoreEvent => ({
+    attempt,
+    call: scene.index,
+    job,
+    key,
+    op,
+    previous: NO_KEY,
   });
+  const faulted = (attempt: number) => attempt < scene.call.stepFaults;
+  return Layer.mergeAll(
+    Layer.succeed(
+      CleanupSteps,
+      CleanupSteps.of({
+        do: (_name, attempt) =>
+          attempt.pipe(
+            Effect.retry({ times: STEP_ATTEMPTS - 1 }),
+            Effect.orDie
+          ),
+        sleep: () =>
+          released(scene, jobEvent("sleep", "", 0), () => Effect.void),
+      })
+    ),
+    Layer.succeed(
+      AvatarBucket,
+      AvatarBucket.of({
+        get: () => Effect.die("a job never reads an object"),
+        put: () => Effect.die("a job never uploads an object"),
+        remove: (key) => {
+          const attempt = attemptOf(`remove ${key}`);
+          return released(scene, jobEvent("remove", key, attempt), () => {
+            if (faulted(attempt)) {
+              return storeFailure("remove failed");
+            }
+            scene.stores.bucket.delete(key);
+            return Effect.void;
+          });
+        },
+      })
+    ),
+    Layer.succeed(
+      UserAvatarKeys,
+      UserAvatarKeys.of({
+        find: () => {
+          const attempt = attemptOf("find");
+          return released(scene, jobEvent("find", "", attempt), () =>
+            choose<
+              Effect.Effect<
+                Option.Option<Option.Option<string>>,
+                UserPersistenceError
+              >
+            >(
+              faulted(attempt),
+              storeFailure("find failed"),
+              Effect.sync(() => rowKey(scene.stores.row))
+            )
+          );
+        },
+        set: () => Effect.die("a job never writes the row"),
+      })
+    )
+  );
+};
+
+/**
+ * Starts `job` as Cloudflare would: on a fiber of its own that runs alongside
+ * the calls, through the real `cleanUpAvatar`.
+ */
+const startJob = (scene: CallScene, job: AvatarCleanupJob) =>
+  Effect.suspend(() => {
+    const position = scene.started;
+    scene.started = position + 1;
+    return cleanUpAvatar(job).pipe(
+      Effect.asVoid,
+      Effect.orDie,
+      Effect.provide(jobStandIns(scene, position)),
+      Effect.forkDetach
+    );
+  }).pipe(
+    Effect.tap((fiber) =>
+      Effect.sync(() => {
+        scene.jobs.push(fiber);
+      })
+    ),
+    Effect.asVoid
+  );
+
+const scheduleFor = (scene: CallScene, job: AvatarCleanupJob) =>
+  released(scene, eventOf(scene, "schedule", describeJob(job), NO_KEY), () =>
+    choose<Effect.Effect<void, AvatarCleanupNotStarted>>(
+      scene.call.schedule === "fails",
+      Effect.fail(
+        AvatarCleanupNotStarted.make({
+          cause: DriverFailed.make({
+            message: `call ${String(scene.index)} schedule failed`,
+          }),
+        })
+      ),
+      startJob(scene, job)
+    )
+  );
 
 /**
  * One call's stand-ins. Each store operation waits for the schedule to
@@ -790,7 +972,7 @@ const standInsFor = (scene: CallScene) =>
           AvatarBucket.of({
             get: () => Effect.die("the writer never reads an object"),
             put: (key) => putFor(scene, key),
-            remove: (key) => removeFor(scene, key),
+            remove: () => Effect.die("the writer never removes an object"),
           })
         ),
         Layer.succeed(
@@ -800,6 +982,10 @@ const standInsFor = (scene: CallScene) =>
             set: (_userId, previousKey, avatarKey) =>
               setFor(scene, previousKey, avatarKey),
           })
+        ),
+        Layer.succeed(
+          AvatarCleanup,
+          AvatarCleanup.of({ schedule: (job) => scheduleFor(scene, job) })
         )
       )
     )
@@ -841,7 +1027,7 @@ const answerOf = (scene: CallScene) =>
   );
 
 /** The most event-loop turns a history may take before the driver gives up. */
-const TURN_LIMIT = 2000;
+const TURN_LIMIT = 4000;
 
 class HistoryDidNotSettle extends Schema.TaggedError<
   HistoryDidNotSettle,
@@ -872,10 +1058,18 @@ const releaseUntilSettled = <A>(
     })
   );
 
-const runCalls = (scenes: readonly CallScene[]) =>
+/**
+ * Runs the calls side by side, then waits for every job they started, so the
+ * reports and the stores are read once the last job has run.
+ */
+const runCalls = (
+  scenes: readonly CallScene[],
+  jobs: readonly Fiber.Fiber<void>[]
+) =>
   Effect.all(scenes.map(answerOf), {
     concurrency: Math.max(1, scenes.length),
   }).pipe(
+    Effect.tap(() => Effect.suspend(() => Fiber.joinAll(jobs))),
     Effect.flatMap((answers) =>
       capturedReports.pipe(Effect.map((reports) => ({ answers, reports })))
     )
@@ -934,18 +1128,20 @@ const makeDriver =
       bucket: new Set(initialBucket(start)),
       row: start,
     };
+    const jobs: Fiber.Fiber<void>[] = [];
     const scenes = history.calls.map((call, index): CallScene => ({
       call,
       index,
+      jobs,
       observe,
       options,
-      putKeys: new Set(),
       reads: [],
       scheduler,
+      started: 0,
       stores,
     }));
     const running = runExitForOracle(
-      runCalls(scenes).pipe(Effect.provide(TestConsole.layer))
+      runCalls(scenes, jobs).pipe(Effect.provide(TestConsole.layer))
     ).catch(Exit.die);
     return runForOracle(releaseUntilSettled(scheduler, running, 0))
       .then(() => running)
@@ -955,9 +1151,9 @@ const makeDriver =
   };
 
 /**
- * What every law reads first: the calls did not crash, the stand-ins ended
- * where the model's replay did, and every call answered with a value its type
- * declares.
+ * What every law reads first: the calls and their jobs did not crash, the
+ * stand-ins ended where the model's replay did, and every call answered with
+ * a value its type declares.
  */
 const settled = (
   law: string,
@@ -1017,15 +1213,13 @@ const checkA1 = (
   });
 
 /**
- * Whether a call that left `key` behind reported it: its rollback removal
- * failed, its read-back failed while no other call's write landed over the
- * same previous key, the previous key was not the user's, or its removal of
- * the previous object failed.
+ * Whether the writers reported why `key` stayed: Cloudflare refused the job
+ * that would have removed it, reported with the cause it gave, or it is
+ * another user's object.
  */
 const reportsLeftover = (
   reports: readonly Report[],
   answers: readonly Answered[],
-  expected: Expected,
   key: string
 ): boolean => {
   const named = (event: string, name: string) =>
@@ -1035,57 +1229,52 @@ const reportsLeftover = (
         report.name === name &&
         report.message.includes(key)
     );
-  const readIt = (facts: CallFacts) =>
-    Option.exists(keyOf(facts.read), (read) => read === key);
-  const answeredPending = (call: number) =>
-    answers.some(
-      ({ answer, call: answering }) =>
-        answering === call && isSuccess(answer) && answer.cleanup === "pending"
-    );
-  const removalFailed = (call: number) =>
+  const refusedBy = (call: number) =>
     reports.some(
       (report) =>
-        report.event === "user.removePrevious" &&
-        report.message === `call ${String(call)} remove failed`
+        report.event === "user.scheduleCleanup" &&
+        report.message === `call ${String(call)} schedule failed`
     );
-  const takenOver = expected.facts.some(
-    (facts) => landed(facts) && readIt(facts)
-  );
-  return expected.facts.some(
-    (facts, call) =>
-      (facts.putKey === key &&
-        missed(facts) &&
-        named("user.rollbackUpload", "AvatarObjectOrphaned")) ||
-      (facts.set === "failed" &&
-        facts.reread === "failed" &&
-        (facts.putKey === key || (readIt(facts) && !takenOver)) &&
-        named("user.setAvatarKey", "AvatarWriteUnsettled")) ||
-      ((landed(facts) || overtaken(facts)) &&
-        readIt(facts) &&
-        named("user.removePrevious", "AvatarKeyNotOwned")) ||
-      (readIt(facts) && answeredPending(call) && removalFailed(call)) ||
-      (overtaken(facts) && readIt(facts) && removalFailed(call))
-  );
+  const unscheduled =
+    named("user.scheduleCleanup", "AvatarCleanupUnscheduled") &&
+    answers.some(({ call }) => refusedBy(call));
+  const foreign =
+    !key.startsWith(OWN_PREFIX) &&
+    (named("user.removePrevious", "AvatarKeyNotOwned") ||
+      named("avatarCleanup.remove", "AvatarKeyNotOwned"));
+  return unscheduled || foreign;
 };
 
 const checkA2 = (
-  _history: History,
+  history: History,
   trace: readonly Observation[],
   expected: Expected
 ): Verdict =>
   Option.getOrElse(settled("A2", trace, expected), () => {
     const { row, bucket } = expected.final;
+    const removedForeign = Option.filter(
+      keyOf(initialRow(history.row)),
+      (key) => !key.startsWith(OWN_PREFIX) && !bucket.includes(key)
+    );
+    if (Option.isSome(removedForeign)) {
+      return violation(
+        "final",
+        `${removedForeign.value}, another user's object, was removed`,
+        "A2",
+        { actual: bucket, expected: [removedForeign.value] }
+      );
+    }
     const reports = reportsIn(trace);
     const answers = answersIn(trace);
     const unexplained = bucket.filter(
       (key) =>
         !Option.exists(keyOf(row), (held) => held === key) &&
-        !reportsLeftover(reports, answers, expected, key)
+        !reportsLeftover(reports, answers, key)
     );
     if (Array.isArrayNonEmpty(unexplained)) {
       return violation(
         "final",
-        `${unexplained.join(", ")} stayed in the bucket with no report of a failed or withheld removal`,
+        `${unexplained.join(", ")} stayed in the bucket with no report of an unscheduled or refused removal`,
         "A2",
         { actual: unexplained, expected: [] }
       );
@@ -1201,8 +1390,6 @@ const STATES = [
   "write applied but reported failed",
   "same previous key raced",
   "read-back fails",
-  "rollback removal fails",
-  "previous removal fails",
   "previous key not owned",
   "upload fails",
   "write fails",
@@ -1211,6 +1398,9 @@ const STATES = [
   "file rejected",
   "no previous key",
   "write overtaken before its read-back",
+  "cleanup not scheduled",
+  "cleanup step retried",
+  "a job ran before another call answered",
 ];
 
 /** The states one call's operations entered. */
@@ -1221,8 +1411,8 @@ const callStates = (
 ): readonly string[] => {
   const facts = factsOf(expected.facts, index);
   const wrote = facts.set !== "none";
-  const rolledBack = facts.steps.includes(`remove ${facts.putKey}`);
   const madeAny = Array.isReadonlyArrayNonEmpty(facts.steps);
+  const scheduledAny = facts.steps.some((step) => step.startsWith("schedule"));
   const entered: readonly (readonly [boolean, string])[] = [
     [
       wrote && call.set === "applied-fails",
@@ -1232,8 +1422,6 @@ const callStates = (
     [facts.reread === "failed", "read-back fails"],
     [facts.reread === "overtaken", "write overtaken before its read-back"],
     [facts.put === "failed", "upload fails"],
-    [facts.previousRemoval === "failed", "previous removal fails"],
-    [rolledBack && call.rollback === "fails", "rollback removal fails"],
     [madeAny && call.find === "fails", "first read fails"],
     [!madeAny, "file rejected"],
     [
@@ -1241,15 +1429,30 @@ const callStates = (
         Option.exists(keyOf(facts.read), (key) => !key.startsWith(OWN_PREFIX)),
       "previous key not owned",
     ],
+    [scheduledAny && call.schedule === "fails", "cleanup not scheduled"],
+    [
+      scheduledAny && call.schedule === "ok" && call.stepFaults > 0,
+      "cleanup step retried",
+    ],
   ];
   return entered.flatMap(([holds, state]) =>
     Array.filter([state], () => holds)
   );
 };
 
+/** Whether a job's operation came before an operation of another call's own. */
+const jobRanEarly = (events: readonly StoreEvent[]): boolean =>
+  events.some(
+    (job, position) =>
+      job.job >= 0 &&
+      events
+        .slice(position + 1)
+        .some((later) => later.job < 0 && later.call !== job.call)
+  );
+
 const reached = (
   history: History,
-  _trace: readonly Observation[],
+  trace: readonly Observation[],
   expected: Expected
 ): Iterable<string> => {
   const writers = expected.facts.filter(
@@ -1268,6 +1471,9 @@ const reached = (
     ...Array.filter(["same previous key raced"], () => raced),
     ...Array.filter(["row missing"], () => history.row === "missing"),
     ...Array.filter(["no previous key"], () => history.row === "no-key"),
+    ...Array.filter(["a job ran before another call answered"], () =>
+      jobRanEarly(storeEventsIn(trace))
+    ),
   ]);
 };
 
@@ -1317,26 +1523,81 @@ const constructed = [
   },
   {
     build: (): History => ({
-      calls: [one({ rollback: "fails", set: "fails" })],
+      calls: [one({ schedule: "fails", set: "fails" })],
       row: "own",
       schedule: [],
     }),
-    enters: ["write fails", "rollback removal fails"],
-    name: "the rollback removal fails",
+    enters: ["write fails", "cleanup not scheduled"],
+    name: "the new object's removal is not scheduled",
   },
   {
     build: (): History => ({
-      calls: [one({ previous: "fails" })],
+      calls: [one({ schedule: "fails" })],
       row: "own",
       schedule: [],
     }),
-    enters: ["previous removal fails"],
-    name: "the previous object's removal fails",
+    enters: ["cleanup not scheduled"],
+    name: "the previous object's removal is not scheduled",
+  },
+  {
+    build: (): History => ({
+      calls: [one({ reread: "fails", schedule: "fails", set: "fails" })],
+      row: "own",
+      schedule: [],
+    }),
+    enters: ["write fails", "read-back fails", "cleanup not scheduled"],
+    name: "a settlement is not scheduled",
+  },
+  {
+    build: (): History => ({
+      calls: [
+        one({ reread: "fails", schedule: "fails", set: "applied-fails" }),
+      ],
+      row: "own",
+      schedule: [],
+    }),
+    enters: [
+      "write applied but reported failed",
+      "read-back fails",
+      "cleanup not scheduled",
+    ],
+    name: "an applied write's settlement is not scheduled",
+  },
+  {
+    build: (): History => ({
+      calls: [one({ stepFaults: 2 })],
+      row: "own",
+      schedule: [],
+    }),
+    enters: ["cleanup step retried"],
+    name: "a removal step fails twice before it succeeds",
+  },
+  {
+    build: (): History => ({
+      calls: [one({ reread: "fails", set: "applied-fails", stepFaults: 1 })],
+      row: "own",
+      schedule: [],
+    }),
+    enters: [
+      "write applied but reported failed",
+      "read-back fails",
+      "cleanup step retried",
+    ],
+    name: "a settlement's read fails once before it succeeds",
   },
   {
     build: (): History => ({ calls: [one({})], row: "foreign", schedule: [] }),
     enters: ["previous key not owned"],
     name: "the row holds another user's key",
+  },
+  {
+    build: (): History => ({
+      calls: [one({ reread: "fails", set: "applied-fails" })],
+      row: "foreign",
+      schedule: [],
+    }),
+    enters: ["write applied but reported failed", "read-back fails"],
+    name: "a settlement finds the row moved off another user's key",
   },
   {
     build: (): History => ({
@@ -1393,19 +1654,6 @@ const constructed = [
   },
   {
     build: (): History => ({
-      calls: [one({}), one({ previous: "fails", set: "applied-fails" })],
-      row: "own",
-      schedule: [3, 1, 3, 0, 3, 3],
-    }),
-    enters: [
-      "write applied but reported failed",
-      "write overtaken before its read-back",
-      "previous removal fails",
-    ],
-    name: "an overtaken write whose previous object cannot be removed",
-  },
-  {
-    build: (): History => ({
       calls: [one({}), one({ set: "applied-fails" })],
       row: "foreign",
       schedule: [3, 1, 3, 0, 3, 3],
@@ -1419,12 +1667,16 @@ const constructed = [
   },
   {
     build: (): History => ({
-      calls: [one({ reread: "fails", set: "fails" }), one({})],
+      calls: [one({ reread: "fails", set: "applied-fails" }), one({})],
       row: "own",
-      schedule: [0, 0, 0, 0, 0, 0, 0, 0],
+      schedule: [0, 1, 1, 1, 1, 1, 1, 1],
     }),
-    enters: ["write fails", "read-back fails"],
-    name: "an unsettled write's report names the key a later call removes",
+    enters: [
+      "write applied but reported failed",
+      "read-back fails",
+      "a job ran before another call answered",
+    ],
+    name: "a settlement runs while a later call replaces the row",
   },
   {
     build: (): History => ({ calls: [one({})], row: "no-key", schedule: [] }),
@@ -1469,8 +1721,8 @@ const withAnswer = (
   );
 
 /**
- * The trace as though the removal of `key` never happened: its store event
- * is gone and the final bucket still holds it.
+ * The trace as though no job ever removed `key`: its removal events are gone
+ * and the final bucket still holds it.
  */
 const withKeptObject = (
   trace: readonly Observation[],
@@ -1526,7 +1778,7 @@ const withoutReports = (
 
 const lostRaceAnsweredSuccess: Answer = {
   avatarUrl: "/lost",
-  cleanup: "complete",
+  cleanup: "scheduled",
   tag: "Success",
 };
 
@@ -1536,7 +1788,7 @@ oracleProperty({
       driver: makeDriver({ rereadIgnoresAppliedWrite: true }),
       history: { constructed: "a write applied but reported failed" },
       law: "A1",
-      name: "rolls back every failed write without reading back",
+      name: "removes the new object after every failed write without reading back",
     },
   ],
   check: checkA1,
@@ -1545,16 +1797,22 @@ oracleProperty({
   id: "avatar-replace.A1-row-names-a-held-object",
   law: {
     authority:
-      'AvatarWriter doc comment, update.ts: a failure between the two writes "leaves an unreferenced object rather than a row referencing a deleted one".',
+      'AvatarWriter doc comment, avatar-update.server.ts: the previous object\'s removal "is scheduled only once the row is known to hold the new key", "so the row never references a deleted object".',
     limits:
-      "An R2 removal that reports failure after removing the object is not modelled.",
+      "An R2 removal that reports failure after removing the object, and a job step that fails on every retry, are not modelled.",
     statement:
-      "For every history, the row's avatar key afterwards is none or names an object in the bucket.",
+      "For every history, the row's avatar key once every call has answered and every job has run is none or names an object in the bucket.",
   },
   model,
   owns: [
     "src/features/profile/avatar-update.server.ts#avatarWriter",
-    "src/features/profile/avatar-update.server.ts#settleMissedKeyWrite",
+    "src/features/profile/avatar-update.server.ts#cleanupState",
+    "src/features/profile/avatar-update.server.ts#scheduleJob",
+    "src/features/profile/avatar-update.server.ts#scheduleRemovals",
+    "src/features/profile/avatar-update.server.ts#scheduleSettlement",
+    "src/features/profile/avatar-cleanup.server.ts#settleKeyWrite",
+    "src/features/profile/avatar-cleanup.server.ts#unreferencedKeys",
+    "src/features/profile/avatar-cleanup.server.ts#ownAvatarKeys",
   ],
   reached,
 });
@@ -1562,19 +1820,16 @@ oracleProperty({
 oracleProperty({
   calibrations: [
     {
-      corrupt: (trace) => withoutReports(trace, "AvatarWriteUnsettled"),
-      history: { constructed: "the read-back after an applied write fails" },
+      corrupt: (trace) => withoutReports(trace, "AvatarCleanupUnscheduled"),
+      history: { constructed: "the new object's removal is not scheduled" },
       law: "A2",
-      name: "keeps the unsettled object without reporting it",
+      name: "keeps the unscheduled object without reporting it",
     },
     {
       corrupt: (trace) => withKeptObject(trace, OWN_KEY),
-      history: {
-        constructed:
-          "an unsettled write's report names the key a later call removes",
-      },
+      history: { constructed: "a removal step fails twice before it succeeds" },
       law: "A2",
-      name: "skips the previous removal a landed write owes",
+      name: "leaves the previous object a landed write owed",
     },
   ],
   check: checkA2,
@@ -1583,16 +1838,22 @@ oracleProperty({
   id: "avatar-replace.A2-leftovers-are-reported",
   law: {
     authority:
-      'AvatarWriter doc comment, update.ts: a failure "leaves an unreferenced object" only between the key write and the removal, and "where the read-back fails too the new object is kept".',
+      'AvatarWriter doc comment, avatar-update.server.ts: "an object the row does not reference stays with no job to remove it only where Cloudflare refused to start that job, which the call reports as AvatarCleanupUnscheduled naming the object, or where the previous key names another user\'s object, which it reports as AvatarKeyNotOwned and never removes".',
     limits:
-      "Objects the bucket held before the history other than the row's are not modelled.",
+      "Objects the bucket held before the history other than the row's are not modelled, nor is a job step that fails on every retry.",
     statement:
-      "For every history, an object other than the one the row names stays in the bucket only where its removal failed or was withheld and the writer reported it: AvatarObjectOrphaned, a user.removePrevious failure with pending cleanup, AvatarWriteUnsettled, or AvatarKeyNotOwned.",
+      "For every history, once every job has run, an object other than the one the row names stays in the bucket only where the writer reported it, as AvatarCleanupUnscheduled with the cause Cloudflare gave or as AvatarKeyNotOwned, and no other user's object is removed.",
   },
   model,
   owns: [
     "src/features/profile/avatar-update.server.ts#avatarWriter",
-    "src/features/profile/avatar-update.server.ts#settleMissedKeyWrite",
+    "src/features/profile/avatar-update.server.ts#cleanupState",
+    "src/features/profile/avatar-update.server.ts#scheduleJob",
+    "src/features/profile/avatar-update.server.ts#scheduleRemovals",
+    "src/features/profile/avatar-update.server.ts#scheduleSettlement",
+    "src/features/profile/avatar-cleanup.server.ts#settleKeyWrite",
+    "src/features/profile/avatar-cleanup.server.ts#unreferencedKeys",
+    "src/features/profile/avatar-cleanup.server.ts#ownAvatarKeys",
   ],
   reached,
 });
@@ -1623,7 +1884,7 @@ oracleProperty({
   id: "avatar-replace.A3-one-winner-per-read-key",
   law: {
     authority:
-      'AvatarWriter doc comment, update.ts: "of two uploads that read the same key one wins, and the other removes its own new object and answers AvatarUploadFailed".',
+      'AvatarWriter doc comment, avatar-update.server.ts: "of two uploads that read the same key one wins, and the other schedules the removal of its own new object and answers AvatarUploadFailed".',
     limits:
       "Calls that read no key, because the row was missing, the read failed, or the file was rejected, are outside the law.",
     statement:
@@ -1632,7 +1893,13 @@ oracleProperty({
   model,
   owns: [
     "src/features/profile/avatar-update.server.ts#avatarWriter",
-    "src/features/profile/avatar-update.server.ts#settleMissedKeyWrite",
+    "src/features/profile/avatar-update.server.ts#cleanupState",
+    "src/features/profile/avatar-update.server.ts#scheduleJob",
+    "src/features/profile/avatar-update.server.ts#scheduleRemovals",
+    "src/features/profile/avatar-update.server.ts#scheduleSettlement",
+    "src/features/profile/avatar-cleanup.server.ts#settleKeyWrite",
+    "src/features/profile/avatar-cleanup.server.ts#unreferencedKeys",
+    "src/features/profile/avatar-cleanup.server.ts#ownAvatarKeys",
   ],
   reached,
 });
@@ -1644,12 +1911,14 @@ oracleProperty({
         withAnswer(trace, (answer) =>
           Option.map(
             Option.liftPredicate(answer, isSuccess),
-            (success): Answer => ({ ...success, cleanup: "complete" })
+            (success): Answer => ({ ...success, cleanup: "scheduled" })
           )
         ),
-      history: { constructed: "the previous object's removal fails" },
+      history: {
+        constructed: "the previous object's removal is not scheduled",
+      },
       law: "A4",
-      name: "reports complete cleanup after the previous removal failed",
+      name: "reports a scheduled cleanup after scheduling failed",
     },
   ],
   check: checkA4,
@@ -1658,16 +1927,22 @@ oracleProperty({
   id: "avatar-replace.A4-answers-what-the-operations-decided",
   law: {
     authority:
-      'update.test.ts: "should avoid every mutation when the MIME type is unsupported", "... when the bytes do not match the MIME type", "should persist a unique key and remove the prior object when every step succeeds", "should report a failure when the current row is absent", "should report a failure when reading the current row fails", "should report a failure when the upload fails", "should remove the new object and preserve the old one when the update fails", "should keep the new avatar when the update fails after the row already took the new key", "should leave the object in place when the stored key names another owner", "should return pending cleanup without failing the new avatar when old deletion fails".',
+      'avatar-update.server.test.ts: "should avoid every mutation when the MIME type is unsupported", "... when the bytes do not match the MIME type", "should persist a unique key and schedule the prior object\'s removal when every step succeeds", "should report a failure when the current row is absent", "should report a failure when reading the current row fails", "should report a failure when the upload fails", "should schedule the new object\'s removal and preserve the old one when the update fails", "should keep the new avatar when the update fails after the row already took the new key", "should schedule a settlement when the update fails and the row cannot be read again", "should leave the object in place when the stored key names another owner", "should answer not-scheduled without failing the new avatar when the previous object\'s removal cannot be scheduled", "should require the row to hold no key and owe no cleanup when the row held no prior avatar".',
     limits:
       "A key is the user's own when it starts with their id and /avatars/, narrower than isOwnAvatarKey, whose own tests judge it.",
     statement:
-      "For every history, a call makes the store operations its earlier ones decided and answers what they decided: a rejected file answers AvatarTypeUnsupported and touches no store; a call that read no row or uploaded nothing answers AvatarUploadFailed and writes no key; a missed write removes the new object; a landed write removes the user's own previous object and answers the new object's URL, with cleanup pending where the previous object stayed and complete otherwise; every other call answers AvatarUploadFailed.",
+      "For every history, a call makes the store operations and schedules the jobs its earlier ones decided and answers what they decided: a rejected file answers AvatarTypeUnsupported and touches no store; a call that read no row or uploaded nothing answers AvatarUploadFailed and writes no key; a missed write schedules the new object's removal; a landed write schedules the removal of the user's own previous object and answers the new object's URL, with cleanup nothing-owed where no own previous object was left, scheduled where its job started and not-scheduled where it did not; an overtaken write schedules both removals; a write whose read-back failed schedules a settlement; every other call answers AvatarUploadFailed.",
   },
   model,
   owns: [
     "src/features/profile/avatar-update.server.ts#avatarWriter",
-    "src/features/profile/avatar-update.server.ts#settleMissedKeyWrite",
+    "src/features/profile/avatar-update.server.ts#cleanupState",
+    "src/features/profile/avatar-update.server.ts#scheduleJob",
+    "src/features/profile/avatar-update.server.ts#scheduleRemovals",
+    "src/features/profile/avatar-update.server.ts#scheduleSettlement",
+    "src/features/profile/avatar-cleanup.server.ts#settleKeyWrite",
+    "src/features/profile/avatar-cleanup.server.ts#unreferencedKeys",
+    "src/features/profile/avatar-cleanup.server.ts#ownAvatarKeys",
   ],
   reached,
 });

@@ -6,6 +6,12 @@ import { UserPersistenceError } from "@/data/user/persistence";
 import { DriverFailed } from "@/shared/testing/defect";
 import { capturedReports } from "@/shared/testing/error-reports";
 import {
+  AvatarCleanup,
+  AvatarCleanupNotStarted,
+  AvatarRemovalJob,
+  AvatarSettlementJob,
+} from "./avatar-cleanup.server.ts";
+import {
   AvatarTypeUnsupported,
   AvatarUploadFailed,
   AvatarWriter,
@@ -24,16 +30,34 @@ const persistenceFailure = (message: string) =>
     UserPersistenceError.make({ cause: DriverFailed.make({ message }) })
   );
 
+const removal = (key: string) =>
+  AvatarRemovalJob.make({ key, userId: "user-1" });
+
+const settlement = (previousKey: Option.Option<string>) =>
+  AvatarSettlementJob.make({
+    key: NEW_KEY,
+    previousKey,
+    userId: "user-1",
+  });
+
+const notStarted = Effect.fail(
+  AvatarCleanupNotStarted.make({
+    cause: DriverFailed.make({ message: "Workflow create failed" }),
+  })
+);
+
 const makeFakes = () => {
   const findAvatarKey = vi.fn<UserAvatarKeys["Service"]["find"]>();
   const setAvatarKey = vi.fn<UserAvatarKeys["Service"]["set"]>();
   const remove = vi.fn<AvatarBucket["Service"]["remove"]>();
   const upload = vi.fn<AvatarBucket["Service"]["put"]>();
+  const schedule = vi.fn<AvatarCleanup["Service"]["schedule"]>();
 
   findAvatarKey.mockReturnValue(Effect.succeedSome(Option.some(OLD_KEY)));
   setAvatarKey.mockReturnValue(Effect.succeed(1));
   remove.mockReturnValue(Effect.void);
   upload.mockReturnValue(Effect.void);
+  schedule.mockReturnValue(Effect.void);
 
   const layer = AvatarWriter.layerNoDeps.pipe(
     Layer.provide(
@@ -53,7 +77,8 @@ const makeFakes = () => {
         Layer.succeed(
           UserAvatarKeys,
           UserAvatarKeys.of({ find: findAvatarKey, set: setAvatarKey })
-        )
+        ),
+        Layer.succeed(AvatarCleanup, AvatarCleanup.of({ schedule }))
       )
     )
   );
@@ -73,6 +98,7 @@ const makeFakes = () => {
     findAvatarKey,
     remove,
     runOrFailure,
+    schedule,
     setAvatarKey,
     upload,
   };
@@ -95,20 +121,20 @@ describe("AvatarWriter.replace", () => {
     "should avoid every mutation when %s",
     ([_label, file]) =>
       Effect.gen(function* () {
-        const { remove, runOrFailure, setAvatarKey, upload } = makeFakes();
+        const { runOrFailure, schedule, setAvatarKey, upload } = makeFakes();
 
         const result = yield* runOrFailure((writer) =>
           writer.replace("user-1", file)
         );
 
         expect({
-          removeCalls: remove.mock.calls,
           result,
+          scheduleCalls: schedule.mock.calls,
           updateCalls: setAvatarKey.mock.calls,
           uploadCalls: upload.mock.calls,
         }).toStrictEqual({
-          removeCalls: [],
           result: AvatarTypeUnsupported.make(),
+          scheduleCalls: [],
           updateCalls: [],
           uploadCalls: [],
         });
@@ -116,10 +142,11 @@ describe("AvatarWriter.replace", () => {
   );
 
   it.effect(
-    "should persist a unique key and remove the prior object when every step succeeds",
+    "should persist a unique key and schedule the prior object's removal when every step succeeds",
     () =>
       Effect.gen(function* () {
-        const { remove, runOrFailure, setAvatarKey, upload } = makeFakes();
+        const { remove, runOrFailure, schedule, setAvatarKey, upload } =
+          makeFakes();
 
         const result = yield* runOrFailure((writer) =>
           writer.replace("user-1", validPng())
@@ -128,6 +155,7 @@ describe("AvatarWriter.replace", () => {
         expect({
           removeCalls: remove.mock.calls,
           result,
+          scheduleCalls: schedule.mock.calls,
           updateCalls: pipe(
             setAvatarKey.mock.calls,
             Array.map(([userId, previousKey, avatarKey, updatedAt]) => [
@@ -139,8 +167,9 @@ describe("AvatarWriter.replace", () => {
           ),
           uploadKey: upload.mock.calls[0]?.[0],
         }).toStrictEqual({
-          removeCalls: [[OLD_KEY]],
-          result: { avatarUrl: NEW_URL, cleanup: "complete" },
+          removeCalls: [],
+          result: { avatarUrl: NEW_URL, cleanup: "scheduled" },
+          scheduleCalls: [[removal(OLD_KEY)]],
           updateCalls: [
             ["user-1", Option.some(OLD_KEY), NEW_KEY, TEST_CLOCK_INSTANT],
           ],
@@ -153,7 +182,7 @@ describe("AvatarWriter.replace", () => {
     "should leave the object in place when the stored key names another owner",
     () =>
       Effect.gen(function* () {
-        const { findAvatarKey, remove, runOrFailure, upload } = makeFakes();
+        const { findAvatarKey, runOrFailure, schedule, upload } = makeFakes();
         findAvatarKey.mockReturnValue(
           Effect.succeedSome(Option.some("user-2/avatar.png"))
         );
@@ -164,12 +193,11 @@ describe("AvatarWriter.replace", () => {
         const reported = yield* capturedReports;
 
         expect({
-          removeCalls: remove.mock.calls,
           reported,
           result,
+          scheduleCalls: schedule.mock.calls,
           uploadKey: upload.mock.calls[0]?.[0],
         }).toStrictEqual({
-          removeCalls: [],
           reported: [
             {
               event: "user.removePrevious",
@@ -178,7 +206,8 @@ describe("AvatarWriter.replace", () => {
               operations: ["AvatarWriter.replace"],
             },
           ],
-          result: { avatarUrl: NEW_URL, cleanup: "pending" },
+          result: { avatarUrl: NEW_URL, cleanup: "nothing-owed" },
+          scheduleCalls: [],
           uploadKey: NEW_KEY,
         });
       })
@@ -231,7 +260,7 @@ describe("AvatarWriter.replace", () => {
 
   it.effect("should report a failure when the upload fails", () =>
     Effect.gen(function* () {
-      const { remove, runOrFailure, upload } = makeFakes();
+      const { runOrFailure, schedule, upload } = makeFakes();
       upload.mockReturnValue(persistenceFailure("R2 put failed"));
 
       const result = yield* runOrFailure((writer) =>
@@ -240,11 +269,10 @@ describe("AvatarWriter.replace", () => {
       const reported = yield* capturedReports;
 
       expect({
-        removeCalls: remove.mock.calls,
         reported,
         result,
+        scheduleCalls: schedule.mock.calls,
       }).toStrictEqual({
-        removeCalls: [],
         reported: [
           {
             event: "user.upload",
@@ -254,15 +282,16 @@ describe("AvatarWriter.replace", () => {
           },
         ],
         result: AvatarUploadFailed.make(),
+        scheduleCalls: [],
       });
     })
   );
 
   it.effect(
-    "should remove the new object and preserve the old one when the update fails",
+    "should schedule the new object's removal and preserve the old one when the update fails",
     () =>
       Effect.gen(function* () {
-        const { remove, runOrFailure, setAvatarKey } = makeFakes();
+        const { runOrFailure, schedule, setAvatarKey } = makeFakes();
         setAvatarKey.mockReturnValue(persistenceFailure("D1 failed"));
 
         const result = yield* runOrFailure((writer) =>
@@ -271,11 +300,10 @@ describe("AvatarWriter.replace", () => {
         const reported = yield* capturedReports;
 
         expect({
-          removeCalls: remove.mock.calls,
           reported,
           result,
+          scheduleCalls: schedule.mock.calls,
         }).toStrictEqual({
-          removeCalls: [[NEW_KEY]],
           reported: [
             {
               event: "user.setAvatarKey",
@@ -285,15 +313,16 @@ describe("AvatarWriter.replace", () => {
             },
           ],
           result: AvatarUploadFailed.make(),
+          scheduleCalls: [[removal(NEW_KEY)]],
         });
       })
   );
 
   it.effect(
-    "should roll back the new object when the update touches zero rows",
+    "should schedule the new object's removal when the update touches zero rows",
     () =>
       Effect.gen(function* () {
-        const { findAvatarKey, remove, runOrFailure, setAvatarKey } =
+        const { findAvatarKey, runOrFailure, schedule, setAvatarKey } =
           makeFakes();
         setAvatarKey.mockReturnValue(Effect.succeed(0));
 
@@ -304,12 +333,11 @@ describe("AvatarWriter.replace", () => {
 
         expect({
           findCalls: findAvatarKey.mock.calls.length,
-          removeCalls: remove.mock.calls,
           reported,
           result,
+          scheduleCalls: schedule.mock.calls,
         }).toStrictEqual({
           findCalls: 1,
-          removeCalls: [[NEW_KEY]],
           reported: [
             {
               event: "user.setAvatarKey",
@@ -319,6 +347,7 @@ describe("AvatarWriter.replace", () => {
             },
           ],
           result: AvatarUploadFailed.make(),
+          scheduleCalls: [[removal(NEW_KEY)]],
         });
       })
   );
@@ -327,7 +356,7 @@ describe("AvatarWriter.replace", () => {
     "should keep the new avatar when the update fails after the row already took the new key",
     () =>
       Effect.gen(function* () {
-        const { findAvatarKey, remove, runOrFailure, setAvatarKey } =
+        const { findAvatarKey, runOrFailure, schedule, setAvatarKey } =
           makeFakes();
         setAvatarKey.mockReturnValue(persistenceFailure("D1 failed"));
         findAvatarKey
@@ -338,18 +367,18 @@ describe("AvatarWriter.replace", () => {
           writer.replace("user-1", validPng())
         );
 
-        expect({ removeCalls: remove.mock.calls, result }).toStrictEqual({
-          removeCalls: [[OLD_KEY]],
-          result: { avatarUrl: NEW_URL, cleanup: "complete" },
+        expect({ result, scheduleCalls: schedule.mock.calls }).toStrictEqual({
+          result: { avatarUrl: NEW_URL, cleanup: "scheduled" },
+          scheduleCalls: [[removal(OLD_KEY)]],
         });
       })
   );
 
   it.effect(
-    "should keep the new object and report it when the update fails and the row cannot be read again",
+    "should schedule a settlement when the update fails and the row cannot be read again",
     () =>
       Effect.gen(function* () {
-        const { findAvatarKey, remove, runOrFailure, setAvatarKey } =
+        const { findAvatarKey, runOrFailure, schedule, setAvatarKey } =
           makeFakes();
         setAvatarKey.mockReturnValue(persistenceFailure("D1 failed"));
         findAvatarKey
@@ -362,11 +391,10 @@ describe("AvatarWriter.replace", () => {
         const reported = yield* capturedReports;
 
         expect({
-          removeCalls: remove.mock.calls,
           reported,
           result,
+          scheduleCalls: schedule.mock.calls,
         }).toStrictEqual({
-          removeCalls: [],
           reported: [
             {
               event: "user.setAvatarKey",
@@ -380,132 +408,79 @@ describe("AvatarWriter.replace", () => {
               name: "DriverFailed",
               operations: ["AvatarWriter.replace"],
             },
-            {
-              event: "user.setAvatarKey",
-              message: `${NEW_KEY} was kept, because the row may hold it rather than ${OLD_KEY}`,
-              name: "AvatarWriteUnsettled",
-              operations: ["AvatarWriter.replace"],
-            },
           ],
           result: AvatarUploadFailed.make(),
+          scheduleCalls: [[settlement(Option.some(OLD_KEY))]],
         });
       })
   );
 
   it.effect(
-    "should name no previous key in the report when the row held none and cannot be read again",
+    "should name no previous key in the report when the row held none and its settlement cannot be scheduled",
     () =>
       Effect.gen(function* () {
-        const { findAvatarKey, runOrFailure, setAvatarKey } = makeFakes();
+        const { findAvatarKey, runOrFailure, schedule, setAvatarKey } =
+          makeFakes();
         setAvatarKey.mockReturnValue(persistenceFailure("D1 failed"));
         findAvatarKey
           .mockReturnValueOnce(Effect.succeedSome(Option.none()))
           .mockReturnValueOnce(persistenceFailure("D1 read failed"));
+        schedule.mockReturnValue(notStarted);
 
         yield* runOrFailure((writer) => writer.replace("user-1", validPng()));
         const reported = yield* capturedReports;
 
-        expect(
-          pipe(
+        expect({
+          reported: pipe(
             reported,
-            Array.filter(({ name }) => name === "AvatarWriteUnsettled"),
+            Array.filter(({ name }) => name === "AvatarCleanupUnscheduled"),
             Array.map(({ message }) => message)
-          )
-        ).toStrictEqual([
-          `${NEW_KEY} was kept, because the row may hold it rather than no key`,
-        ]);
+          ),
+          scheduleCalls: schedule.mock.calls,
+        }).toStrictEqual({
+          reported: [
+            `${NEW_KEY} or no key stays in the bucket, because its cleanup could not be scheduled`,
+          ],
+          scheduleCalls: [[settlement(Option.none())]],
+        });
       })
   );
 
-  it.effect(
-    "should remove the new object and the previous one when another upload replaced the row before the read-back",
-    () =>
+  it.effect.each([
+    [
+      "another upload replaced the row before the read-back",
+      Effect.succeedSome(Option.some(`user-1/avatars/${OTHER_UUID}.png`)),
+    ],
+    ["the row is gone", Effect.succeedNone],
+  ] satisfies [string, ReturnType<UserAvatarKeys["Service"]["find"]>][])(
+    "should schedule the new object's removal and the previous one's when the update fails and %s",
+    ([_label, reread]) =>
       Effect.gen(function* () {
-        const { findAvatarKey, remove, runOrFailure, setAvatarKey } =
+        const { findAvatarKey, runOrFailure, schedule, setAvatarKey } =
           makeFakes();
         setAvatarKey.mockReturnValue(persistenceFailure("D1 failed"));
         findAvatarKey
           .mockReturnValueOnce(Effect.succeedSome(Option.some(OLD_KEY)))
-          .mockReturnValueOnce(
-            Effect.succeedSome(Option.some(`user-1/avatars/${OTHER_UUID}.png`))
-          );
+          .mockReturnValueOnce(reread);
 
         const result = yield* runOrFailure((writer) =>
           writer.replace("user-1", validPng())
         );
 
-        expect({ removeCalls: remove.mock.calls, result }).toStrictEqual({
-          removeCalls: [[NEW_KEY], [OLD_KEY]],
+        expect({ result, scheduleCalls: schedule.mock.calls }).toStrictEqual({
           result: AvatarUploadFailed.make(),
+          scheduleCalls: [[removal(NEW_KEY)], [removal(OLD_KEY)]],
         });
       })
   );
 
   it.effect(
-    "should remove the new object and the previous one when the update fails and the row is gone",
+    "should report the object left in the bucket when its removal cannot be scheduled",
     () =>
       Effect.gen(function* () {
-        const { findAvatarKey, remove, runOrFailure, setAvatarKey } =
-          makeFakes();
+        const { runOrFailure, schedule, setAvatarKey } = makeFakes();
         setAvatarKey.mockReturnValue(persistenceFailure("D1 failed"));
-        findAvatarKey
-          .mockReturnValueOnce(Effect.succeedSome(Option.some(OLD_KEY)))
-          .mockReturnValueOnce(Effect.succeedNone);
-
-        const result = yield* runOrFailure((writer) =>
-          writer.replace("user-1", validPng())
-        );
-
-        expect({ removeCalls: remove.mock.calls, result }).toStrictEqual({
-          removeCalls: [[NEW_KEY], [OLD_KEY]],
-          result: AvatarUploadFailed.make(),
-        });
-      })
-  );
-
-  it.effect("should report the orphaned key when rollback deletion fails", () =>
-    Effect.gen(function* () {
-      const { remove, runOrFailure, setAvatarKey } = makeFakes();
-      setAvatarKey.mockReturnValue(persistenceFailure("D1 failed"));
-      remove.mockReturnValue(persistenceFailure("R2 delete failed"));
-
-      const result = yield* runOrFailure((writer) =>
-        writer.replace("user-1", validPng())
-      );
-      const reported = yield* capturedReports;
-
-      expect({ reported, result }).toStrictEqual({
-        reported: [
-          {
-            event: "user.setAvatarKey",
-            message: "D1 failed",
-            name: "DriverFailed",
-            operations: ["AvatarWriter.replace", "wroteOneRow"],
-          },
-          {
-            event: "user.rollbackUpload",
-            message: "R2 delete failed",
-            name: "DriverFailed",
-            operations: ["AvatarWriter.replace"],
-          },
-          {
-            event: "user.rollbackUpload",
-            message: `${NEW_KEY} was left in the bucket`,
-            name: "AvatarObjectOrphaned",
-            operations: ["AvatarWriter.replace"],
-          },
-        ],
-        result: AvatarUploadFailed.make(),
-      });
-    })
-  );
-
-  it.effect(
-    "should return pending cleanup without failing the new avatar when old deletion fails",
-    () =>
-      Effect.gen(function* () {
-        const { remove, runOrFailure } = makeFakes();
-        remove.mockReturnValue(persistenceFailure("R2 delete failed"));
+        schedule.mockReturnValue(notStarted);
 
         const result = yield* runOrFailure((writer) =>
           writer.replace("user-1", validPng())
@@ -515,22 +490,62 @@ describe("AvatarWriter.replace", () => {
         expect({ reported, result }).toStrictEqual({
           reported: [
             {
-              event: "user.removePrevious",
-              message: "R2 delete failed",
+              event: "user.setAvatarKey",
+              message: "D1 failed",
+              name: "DriverFailed",
+              operations: ["AvatarWriter.replace", "wroteOneRow"],
+            },
+            {
+              event: "user.scheduleCleanup",
+              message: "Workflow create failed",
               name: "DriverFailed",
               operations: ["AvatarWriter.replace"],
             },
+            {
+              event: "user.scheduleCleanup",
+              message: `${NEW_KEY} stays in the bucket, because its cleanup could not be scheduled`,
+              name: "AvatarCleanupUnscheduled",
+              operations: ["AvatarWriter.replace"],
+            },
           ],
-          result: { avatarUrl: NEW_URL, cleanup: "pending" },
+          result: AvatarUploadFailed.make(),
         });
       })
   );
 
   it.effect(
-    "should require the row to hold no key when the row held no prior avatar",
+    "should answer not-scheduled without failing the new avatar when the previous object's removal cannot be scheduled",
     () =>
       Effect.gen(function* () {
-        const { findAvatarKey, remove, runOrFailure, setAvatarKey } =
+        const { runOrFailure, schedule } = makeFakes();
+        schedule.mockReturnValue(notStarted);
+
+        const result = yield* runOrFailure((writer) =>
+          writer.replace("user-1", validPng())
+        );
+        const reported = yield* capturedReports;
+
+        expect({
+          reported: pipe(
+            reported,
+            Array.map(({ message }) => message)
+          ),
+          result,
+        }).toStrictEqual({
+          reported: [
+            "Workflow create failed",
+            `${OLD_KEY} stays in the bucket, because its cleanup could not be scheduled`,
+          ],
+          result: { avatarUrl: NEW_URL, cleanup: "not-scheduled" },
+        });
+      })
+  );
+
+  it.effect(
+    "should require the row to hold no key and owe no cleanup when the row held no prior avatar",
+    () =>
+      Effect.gen(function* () {
+        const { findAvatarKey, runOrFailure, schedule, setAvatarKey } =
           makeFakes();
         findAvatarKey.mockReturnValue(Effect.succeedSome(Option.none()));
 
@@ -543,12 +558,12 @@ describe("AvatarWriter.replace", () => {
             setAvatarKey.mock.calls,
             Array.map(([, previousKey]) => previousKey)
           ),
-          removeCalls: remove.mock.calls,
           result,
+          scheduleCalls: schedule.mock.calls,
         }).toStrictEqual({
           previousKeys: [Option.none()],
-          removeCalls: [],
-          result: { avatarUrl: NEW_URL, cleanup: "complete" },
+          result: { avatarUrl: NEW_URL, cleanup: "nothing-owed" },
+          scheduleCalls: [],
         });
       })
   );
@@ -561,26 +576,13 @@ const validGif = () =>
   imageFile("image/gif", [0x47, 0x49, 0x46, 0x38, 0x39, 0x61]);
 
 /**
- * A row and a bucket that the fakes read and write, so two uploads that both
- * read `OLD_KEY` before either writes meet the same compare-and-set a D1
+ * A row that the fakes read and write, so two uploads that both read
+ * `OLD_KEY` before either writes meet the same compare-and-set a D1
  * `where avatarKey = ?` performs.
  */
-const makeSharedStore = () => {
+const makeSharedRow = () => {
   const fakes = makeFakes();
-  const store = {
-    objects: new Set([OLD_KEY]),
-    row: Option.some(OLD_KEY),
-  };
-  fakes.upload.mockImplementation((key) =>
-    Effect.sync(() => {
-      store.objects.add(key);
-    })
-  );
-  fakes.remove.mockImplementation((key) =>
-    Effect.sync(() => {
-      store.objects.delete(key);
-    })
-  );
+  const store = { row: Option.some(OLD_KEY) };
   fakes.setAvatarKey.mockImplementation((_userId, previousKey, avatarKey) =>
     Effect.sync(() => {
       if (Option.getOrNull(store.row) !== Option.getOrNull(previousKey)) {
@@ -600,10 +602,10 @@ const raceCases = [
 
 describe("AvatarWriter.replace racing another upload", () => {
   it.effect.each(raceCases)(
-    "should leave only the winner's object and the row naming it when %s",
+    "should leave the row naming the winner and schedule the removal of the previous object and the loser's when %s",
     ([_label, firstFile, secondFile, winnerKey, loserKey]) =>
       Effect.gen(function* () {
-        const { remove, runOrFailure, store } = makeSharedStore();
+        const { runOrFailure, schedule, store } = makeSharedRow();
 
         const results = yield* runOrFailure((writer) =>
           Effect.all(
@@ -614,26 +616,18 @@ describe("AvatarWriter.replace racing another upload", () => {
             { concurrency: 1 }
           )
         );
-        const reported = yield* capturedReports;
 
         expect({
-          objects: [...store.objects],
-          removeCalls: remove.mock.calls,
-          reportedEvents: pipe(
-            reported,
-            Array.map(({ event }) => event)
-          ),
           results,
           row: store.row,
+          scheduleCalls: schedule.mock.calls,
         }).toStrictEqual({
-          objects: [winnerKey],
-          removeCalls: [[OLD_KEY], [loserKey]],
-          reportedEvents: ["user.setAvatarKey"],
           results: [
-            { avatarUrl: avatarUrlForKey(winnerKey), cleanup: "complete" },
+            { avatarUrl: avatarUrlForKey(winnerKey), cleanup: "scheduled" },
             AvatarUploadFailed.make(),
           ],
           row: Option.some(winnerKey),
+          scheduleCalls: [[removal(OLD_KEY)], [removal(loserKey)]],
         });
       })
   );

@@ -1,8 +1,8 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
   // Framework and package.json entries are discovered; these are the ones
-  // discovery cannot see. Void loads the pages, API routes, middleware and auth
-  // config by file name. Only the files Void reads are named under src/pages/,
+  // discovery cannot see. Void loads the pages, API routes, middleware,
+  // Workflows and auth config by file name. Only the files Void reads are named under src/pages/,
   // so the `_` directories beside them get their exports checked like any
   // other module.
   "entry": [
@@ -11,6 +11,7 @@
     "src/pages/**/_not-found.tsx",
     "src/routes/**/*.ts",
     "src/middleware/*.ts",
+    "workflows/*.ts",
     "src/auth.ts",
     "scripts/**/*.{ts,js}",
     ".github/scripts/**/*.ts",

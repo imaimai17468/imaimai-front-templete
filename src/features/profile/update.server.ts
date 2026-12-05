@@ -9,6 +9,7 @@ import { CurrentUserReader } from "@/data/user/read";
 import type { UpdateUser } from "@/domain/user";
 import { AvatarWriter } from "./avatar-update.server.ts";
 import type {
+  AvatarCleanupState,
   AvatarTypeUnsupported,
   AvatarUpdated,
   AvatarUploadFailed,
@@ -139,15 +140,16 @@ export type UpdateProfileResult =
 /**
  * What `uploadAvatarFn` answers with.
  *
- * `cleanup: "pending"` rides the success arm: the row points at the new avatar
- * and only the previous object is still in the bucket. The failure arm leaves
- * the row pointing at the previous avatar.
+ * `cleanup` rides the success arm: the row points at the new avatar, and the
+ * previous object, where one was owed a removal, is either in a scheduled
+ * cleanup job or, under `"not-scheduled"`, still in the bucket with that
+ * reported. The failure arm leaves the row pointing at the previous avatar.
  */
 export type UploadAvatarResult =
   | {
       readonly status: "uploaded";
       readonly avatarUrl: string;
-      readonly cleanup: "complete" | "pending";
+      readonly cleanup: AvatarCleanupState;
     }
   | {
       readonly status: "failed";

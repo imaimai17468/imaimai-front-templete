@@ -1,9 +1,9 @@
 import { userTable } from "@auth-schema";
 import {
+  Array,
   Context,
   DateTime,
   Effect,
-  Equal,
   Layer,
   Match,
   Option,
@@ -15,7 +15,6 @@ import { avatarUrlForKey } from "@/data/user/avatar-url";
 import {
   avatarContentMatchesMime,
   avatarExtensionForMime,
-  isOwnAvatarKey,
 } from "@/data/user/avatar/avatar-key";
 import { AvatarBucket, AvatarKeyIds } from "@/data/user/avatar/bucket";
 import {
@@ -27,6 +26,18 @@ import {
 } from "@/data/user/persistence";
 import type { UserPersistenceError } from "@/data/user/persistence";
 import { reportError } from "@/shared/infrastructure/report-error";
+import {
+  AvatarCleanup,
+  AvatarRemovalJob,
+  AvatarSettlementJob,
+  ownAvatarKeys,
+  settleKeyWrite,
+  unreferencedKeys,
+} from "./avatar-cleanup.server.ts";
+import type {
+  AvatarCleanupJob,
+  SettledKeyWrite,
+} from "./avatar-cleanup.server.ts";
 
 export class AvatarTypeUnsupported extends Schema.TaggedError<
   AvatarTypeUnsupported,
@@ -38,62 +49,44 @@ export class AvatarUploadFailed extends Schema.TaggedError<
   { readonly brand: unique symbol }
 >()("AvatarUploadFailed", {}) {}
 
-/** An uploaded object the rollback delete failed to remove from the bucket. */
-class AvatarObjectOrphaned extends Schema.TaggedError<
-  AvatarObjectOrphaned,
+/** A cleanup job Cloudflare did not start, naming the objects it would have removed. */
+class AvatarCleanupUnscheduled extends Schema.TaggedError<
+  AvatarCleanupUnscheduled,
   { readonly brand: unique symbol }
->()("AvatarObjectOrphaned", { message: Schema.String }) {}
-
-/** An uploaded object kept because the row may point at it after a write D1 reported failed. */
-class AvatarWriteUnsettled extends Schema.TaggedError<
-  AvatarWriteUnsettled,
-  { readonly brand: unique symbol }
->()("AvatarWriteUnsettled", { message: Schema.String }) {}
+>()("AvatarCleanupUnscheduled", { message: Schema.String }) {}
 
 /**
- * Where a key write left the row: holding the new key; still holding the key
- * read before it; holding neither, because another upload replaced the row
- * after this write; or unknown, because a failed write's read-back failed too.
+ * What a call did about the objects its row no longer references: none was
+ * left to it, a cleanup job was scheduled for each, or scheduling a job failed
+ * and that failure was reported. An object of another user's is never this
+ * writer's to remove, so it is reported and leaves nothing owed.
  */
-type KeyWriteOutcome = "written" | "not-written" | "neither-held" | "unknown";
+export type AvatarCleanupState = "nothing-owed" | "scheduled" | "not-scheduled";
 
 /**
- * Settles a key write from the row read back after it. A write D1 reported
- * failed may still have been applied, so only the row says whether the new
- * object is referenced. A row holding neither the new key nor the one read
- * before references neither object, whether or not this write landed first,
- * and a row that is gone holds no key.
+ * Where a key write left the row as far as the call can tell: settled from
+ * D1's count or the row read back after it, or unknown, because a failed
+ * write's read-back failed too.
  */
-const settleMissedKeyWrite = (
-  reread: Option.Option<Option.Option<Option.Option<string>>>,
-  key: string,
-  previousKey: Option.Option<string>
-): KeyWriteOutcome =>
-  Option.match(reread, {
-    onNone: (): KeyWriteOutcome => "unknown",
-    onSome: (row): KeyWriteOutcome =>
-      Match.value(Option.flatten(row)).pipe(
-        Match.when(
-          (held) => Option.contains(held, key),
-          (): KeyWriteOutcome => "written"
-        ),
-        Match.when(
-          (held) => Equal.equals(held, previousKey),
-          (): KeyWriteOutcome => "not-written"
-        ),
-        Match.orElse((): KeyWriteOutcome => "neither-held")
-      ),
-  });
+type KeyWriteOutcome = SettledKeyWrite | "unknown";
 
-/** A stored key the cleanup refused, because it names no object of this owner's. */
-class AvatarKeyNotOwned extends Schema.TaggedError<
-  AvatarKeyNotOwned,
-  { readonly brand: unique symbol }
->()("AvatarKeyNotOwned", { message: Schema.String }) {}
+/** The state of a cleanup from whether each job it needed was scheduled. */
+const cleanupState = (scheduled: readonly boolean[]): AvatarCleanupState =>
+  Match.value(scheduled).pipe(
+    Match.when(
+      Array.isReadonlyArrayEmpty,
+      (): AvatarCleanupState => "nothing-owed"
+    ),
+    Match.when(
+      (each) => each.includes(false),
+      (): AvatarCleanupState => "not-scheduled"
+    ),
+    Match.orElse((): AvatarCleanupState => "scheduled")
+  );
 
 export interface AvatarUpdated {
   readonly avatarUrl: string;
-  readonly cleanup: "complete" | "pending";
+  readonly cleanup: AvatarCleanupState;
 }
 
 /**
@@ -109,7 +102,7 @@ const avatarKeyStillHeld = (previousKey: Option.Option<string>): SQL =>
 /**
  * The `avatarKey` column of a user's own row.
  *
- * A service rather than a direct query so a test drives the rollback arms
+ * A service rather than a direct query so a test drives the settlement arms
  * without a D1 binding.
  */
 export class UserAvatarKeys extends Context.Service<
@@ -154,68 +147,61 @@ export class UserAvatarKeys extends Context.Service<
 
 /**
  * The writer `AvatarWriter.layerNoDeps` provides, over the bucket, the key
- * ids and the row's key column it reads from the context.
+ * ids, the row's key column and the cleanup scheduler it reads from the
+ * context.
  */
 const avatarWriter = Effect.gen(function* () {
   const bucket = yield* AvatarBucket;
   const keyIds = yield* AvatarKeyIds;
   const keys = yield* UserAvatarKeys;
-
-  /** Removes an upload the row does not reference, reporting it when it stays. */
-  const rollbackUpload = (key: string): Effect.Effect<void> =>
-    succeeded("user.rollbackUpload", bucket.remove(key)).pipe(
-      Effect.flatMap((rolledBack) =>
-        Match.value(rolledBack).pipe(
-          Match.when(true, () => Effect.void),
-          Match.when(false, () =>
-            reportError(
-              "user.rollbackUpload",
-              AvatarObjectOrphaned.make({
-                message: `${key} was left in the bucket`,
-              })
-            )
-          ),
-          Match.exhaustive
-        )
-      )
-    );
+  const cleanup = yield* AvatarCleanup;
 
   /**
-   * Removes the object the row held before, once the row no longer holds it,
-   * and answers whether the cleanup completed.
+   * Schedules `job` and answers whether Cloudflare started it, reporting a
+   * refusal with the objects `left` names.
    */
-  const removePrevious = (
-    userId: string,
-    previousKey: Option.Option<string>
-  ): Effect.Effect<AvatarUpdated["cleanup"]> =>
-    Option.match(previousKey, {
-      onNone: () => Effect.succeed<AvatarUpdated["cleanup"]>("complete"),
-      // The column is the only value on this path the gateway did not
-      // build, so ownership is established here rather than assumed.
-      onSome: (previous) =>
-        Match.value(isOwnAvatarKey(previous, userId)).pipe(
-          Match.when(false, () =>
-            reportError(
-              "user.removePrevious",
-              AvatarKeyNotOwned.make({
-                message: `${previous} does not belong to ${userId}`,
-              })
-            ).pipe(Effect.as<AvatarUpdated["cleanup"]>("pending"))
-          ),
-          Match.when(true, () =>
-            succeeded("user.removePrevious", bucket.remove(previous)).pipe(
-              Effect.map((removed): AvatarUpdated["cleanup"] =>
-                Match.value(removed).pipe(
-                  Match.when(true, (): AvatarUpdated["cleanup"] => "complete"),
-                  Match.when(false, (): AvatarUpdated["cleanup"] => "pending"),
-                  Match.exhaustive
-                )
+  const scheduleJob = (job: AvatarCleanupJob, left: string) =>
+    cleanup.schedule(job).pipe(
+      Effect.as(true),
+      Effect.catchTags({
+        AvatarCleanupNotStarted: (error) =>
+          reportError("user.scheduleCleanup", error.cause).pipe(
+            Effect.andThen(
+              reportError(
+                "user.scheduleCleanup",
+                AvatarCleanupUnscheduled.make({
+                  message: `${left} stays in the bucket, because its cleanup could not be scheduled`,
+                })
               )
-            )
+            ),
+            Effect.as(false)
           ),
-          Match.exhaustive
-        ),
-    });
+      })
+    );
+
+  /** Schedules the removal of each of `unreferenced` the user owns. */
+  const scheduleRemovals = (userId: string, unreferenced: readonly string[]) =>
+    ownAvatarKeys("user.removePrevious", userId, unreferenced).pipe(
+      Effect.flatMap((own) =>
+        Effect.all(
+          own.map((key) =>
+            scheduleJob(AvatarRemovalJob.make({ key, userId }), key)
+          )
+        )
+      ),
+      Effect.map(cleanupState)
+    );
+
+  /** Schedules the settlement of a key write whose outcome is unknown. */
+  const scheduleSettlement = (
+    userId: string,
+    key: string,
+    previousKey: Option.Option<string>
+  ) =>
+    scheduleJob(
+      AvatarSettlementJob.make({ key, previousKey, userId }),
+      `${key} or ${Option.getOrElse(previousKey, () => "no key")}`
+    );
 
   const replace = Effect.fn("AvatarWriter.replace")(function* (
     userId: string,
@@ -259,35 +245,38 @@ const avatarWriter = Effect.gen(function* () {
       ),
       Match.when("failed", () =>
         orNone("user.rereadAvatarKey", keys.find(userId)).pipe(
-          Effect.map((reread) => settleMissedKeyWrite(reread, key, previousKey))
+          Effect.map((reread) =>
+            reread.pipe(
+              Option.map((row) => settleKeyWrite(row, key, previousKey)),
+              Option.getOrElse((): KeyWriteOutcome => "unknown")
+            )
+          )
         )
       ),
       Match.exhaustive
     );
-    yield* Match.value(settled).pipe(
-      Match.when("written", () => Effect.void),
+    const cleanupLeft = yield* Match.value(settled).pipe(
       Match.when("unknown", () =>
-        reportError(
-          "user.setAvatarKey",
-          AvatarWriteUnsettled.make({
-            message: `${key} was kept, because the row may hold it rather than ${Option.getOrElse(previousKey, () => "no key")}`,
-          })
-        ).pipe(Effect.andThen(AvatarUploadFailed.make()))
-      ),
-      Match.when("not-written", () =>
-        rollbackUpload(key).pipe(Effect.andThen(AvatarUploadFailed.make()))
-      ),
-      Match.when("neither-held", () =>
-        rollbackUpload(key).pipe(
-          Effect.andThen(removePrevious(userId, previousKey)),
+        scheduleSettlement(userId, key, previousKey).pipe(
           Effect.andThen(AvatarUploadFailed.make())
         )
       ),
-      Match.exhaustive
+      Match.orElse((known) =>
+        scheduleRemovals(
+          userId,
+          unreferencedKeys(known, key, previousKey)
+        ).pipe(
+          Effect.filterOrFail(
+            () => known === "written",
+            () => AvatarUploadFailed.make()
+          )
+        )
+      )
     );
-
-    const cleanup = yield* removePrevious(userId, previousKey);
-    return { avatarUrl: publicUrl, cleanup } satisfies AvatarUpdated;
+    return {
+      avatarUrl: publicUrl,
+      cleanup: cleanupLeft,
+    } satisfies AvatarUpdated;
   });
 
   return { replace };
@@ -296,21 +285,29 @@ const avatarWriter = Effect.gen(function* () {
 /**
  * Replaces a user's avatar object and the key their row points at.
  *
- * The previous object is removed only once the row is known to hold the new
- * key, either because the update reported one touched row or because reading
- * the row back after a reported failure found the key, so a failure between
- * the two leaves an unreferenced object rather than a row referencing a
- * deleted one. The update applies only while the row still holds the key this
- * call read, so of two uploads that read the same key one wins, and the other
- * removes its own new object and answers `AvatarUploadFailed` through the same
- * rollback as any other missed write. A write D1 reports failed may still have
- * been applied, so where the read-back fails too the new object is kept, since
- * removing it could leave the row referencing a deleted one. Where the
- * read-back finds the row holding neither key, because another upload replaced
- * it after this write or the row is gone, it references neither the new object
- * nor the previous one, so both are removed: the previous one may have no
- * other remover, because the upload that replaced it read this call's key
- * instead.
+ * The new object is uploaded before the key write, and every object the row
+ * stops referencing is removed afterwards by an `avatar-cleanup` Workflow job
+ * the call schedules, which Cloudflare retries while the removal fails. The
+ * previous object's removal is scheduled only once the row is known to hold
+ * the new key, either because the update reported one touched row or because
+ * reading the row back after a reported failure found the key, so the row
+ * never references a deleted object. The update applies only while the row
+ * still holds the key this call read, so of two uploads that read the same key
+ * one wins, and the other schedules the removal of its own new object and
+ * answers `AvatarUploadFailed`, as any other missed write does. A write D1
+ * reports failed may still have been applied, so where the read-back fails too
+ * the call schedules a job that waits, reads the row again, and removes what
+ * the row does not hold. Where the read-back finds the row holding neither
+ * key, because another upload replaced it after this write or the row is gone,
+ * it references neither the new object nor the previous one, so both removals
+ * are scheduled: the previous one may have no other remover, because the
+ * upload that replaced it read this call's key instead.
+ *
+ * An object the row does not reference stays with no job to remove it only
+ * where Cloudflare refused to start that job, which the call reports as
+ * `AvatarCleanupUnscheduled` naming the object, or where the previous key
+ * names another user's object, which it reports as `AvatarKeyNotOwned` and
+ * never removes.
  */
 export class AvatarWriter extends Context.Service<
   AvatarWriter,
@@ -328,6 +325,7 @@ export class AvatarWriter extends Context.Service<
 
   static readonly layer = AvatarWriter.layerNoDeps.pipe(
     Layer.provide(AvatarBucket.layer),
+    Layer.provide(AvatarCleanup.layer),
     Layer.provide(AvatarKeyIds.layer),
     Layer.provide(UserAvatarKeys.layer)
   );

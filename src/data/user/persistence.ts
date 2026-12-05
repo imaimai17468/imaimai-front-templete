@@ -141,7 +141,8 @@ export const wroteOneRow = Effect.fn("wroteOneRow")(function* (
 /**
  * Whether the write succeeded, once a failure's cause has been written to
  * Workers Logs under `event`. A failure is the caller's branch rather than an
- * error, because the avatar path reports a failed delete as a distinct result.
+ * error, because the avatar upload answers a failed put with an error of its
+ * own.
  */
 export const succeeded = (
   event: string,
