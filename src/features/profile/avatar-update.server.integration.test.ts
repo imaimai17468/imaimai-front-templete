@@ -5,7 +5,7 @@ import { DateTime, Effect, Layer, Option } from "effect";
 import { readUserRow } from "@/data/user/persistence";
 import { insertUser } from "@/data/user/testing/users";
 import { LocalBindings } from "@/shared/testing/local-bindings";
-import { UserAvatarKeys } from "./update.ts";
+import { UserAvatarKeys } from "./avatar-update.server.ts";
 
 const WRITTEN_AT = DateTime.makeUnsafe("2026-08-13T00:00:00.000Z");
 const OLD_KEY = "keyed-user/avatar.jpg";

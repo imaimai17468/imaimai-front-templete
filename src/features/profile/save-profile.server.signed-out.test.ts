@@ -2,7 +2,7 @@
 
 import { expect, layer } from "@effect/vitest";
 import { Effect, Layer } from "effect";
-import { submitProfile } from "./save-profile.ts";
+import { submitProfile } from "./save-profile.server.ts";
 
 const ANSWERS = {
   failed: (message: string) => ({ answered: "failed", message }),

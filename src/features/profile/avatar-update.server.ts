@@ -133,7 +133,7 @@ export class UserAvatarKeys extends Context.Service<
       updatedAt: DateTime.Utc
     ) => Effect.Effect<number, UserPersistenceError>;
   }
->()("my-app/pages/profile/_gateway/avatar/update/UserAvatarKeys") {
+>()("my-app/features/profile/avatar-update.server/UserAvatarKeys") {
   static readonly layer = Layer.succeed(
     UserAvatarKeys,
     UserAvatarKeys.of({
@@ -323,7 +323,7 @@ export class AvatarWriter extends Context.Service<
       AvatarTypeUnsupported | AvatarUploadFailed
     >;
   }
->()("my-app/pages/profile/_gateway/avatar/update/AvatarWriter") {
+>()("my-app/features/profile/avatar-update.server/AvatarWriter") {
   static readonly layerNoDeps = Layer.effect(AvatarWriter, avatarWriter);
 
   static readonly layer = AvatarWriter.layerNoDeps.pipe(

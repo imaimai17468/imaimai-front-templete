@@ -8,11 +8,8 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { UserAvatar } from "@/shared/ui/user-avatar/user-avatar";
-import {
-  avatarSizeVerdict,
-  MAX_AVATAR_MEGABYTES,
-} from "../../_entities/avatar-size.ts";
-import type { AvatarSizeRejection } from "../../_entities/avatar-size.ts";
+import { avatarSizeVerdict, MAX_AVATAR_MEGABYTES } from "./avatar-size.ts";
+import type { AvatarSizeRejection } from "./avatar-size.ts";
 import { FieldError } from "./field-error.tsx";
 import { SubmitLabel } from "./submit-label.tsx";
 
