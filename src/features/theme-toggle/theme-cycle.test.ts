@@ -8,13 +8,13 @@ import type { Theme } from "./theme-cycle.ts";
 
 describe(resolveThemeCycle, () => {
   it.each([
-    { label: "dark", theme: "dark" },
-    { label: "light", theme: "light" },
-    { label: "none", theme: undefined },
+    { label: "dark", stored: { theme: "dark" } },
+    { label: "light", stored: { theme: "light" } },
+    { label: "none", stored: {} },
   ])(
     "should default to light when not mounted and theme is $label",
-    ({ theme }) => {
-      expect(resolveThemeCycle(theme, false)).toStrictEqual({
+    ({ stored }) => {
+      expect(resolveThemeCycle(stored, false)).toStrictEqual({
         current: "light",
         next: "dark",
       });
@@ -26,30 +26,30 @@ describe(resolveThemeCycle, () => {
       current: "light",
       label: "light",
       next: "dark",
-      theme: "light",
+      stored: { theme: "light" },
     },
     {
       current: "dark",
       label: "dark",
       next: "light",
-      theme: "dark",
+      stored: { theme: "dark" },
     },
   ])(
     "should toggle to $next when mounted and theme is $label",
-    ({ theme, current, next }) => {
-      expect(resolveThemeCycle(theme, true)).toStrictEqual({ current, next });
+    ({ stored, current, next }) => {
+      expect(resolveThemeCycle(stored, true)).toStrictEqual({ current, next });
     }
   );
 
   it("should fall back to light when mounted and theme is none", () => {
-    expect(resolveThemeCycle(undefined, true)).toStrictEqual({
+    expect(resolveThemeCycle({}, true)).toStrictEqual({
       current: "light",
       next: "dark",
     });
   });
 
   it("should fall back to light when mounted and theme is unrecognized", () => {
-    expect(resolveThemeCycle("high-contrast", true)).toStrictEqual({
+    expect(resolveThemeCycle({ theme: "high-contrast" }, true)).toStrictEqual({
       current: "light",
       next: "dark",
     });
@@ -58,22 +58,22 @@ describe(resolveThemeCycle, () => {
 
 describe(needsThemeNormalization, () => {
   it.each([
-    { label: "none", theme: undefined },
-    { label: "light", theme: "light" },
-    { label: "dark", theme: "dark" },
-  ])("should return false when the theme is $label", ({ theme }) => {
-    expect(needsThemeNormalization(theme)).toBeFalsy();
+    { label: "none", stored: {} },
+    { label: "light", stored: { theme: "light" } },
+    { label: "dark", stored: { theme: "dark" } },
+  ])("should return false when the theme is $label", ({ stored }) => {
+    expect(needsThemeNormalization(stored)).toBeFalsy();
   });
 
   it.each([
-    { label: "legacy system", theme: "system" },
-    { label: "unrecognized", theme: "high-contrast" },
-    { label: "empty string", theme: "" },
-    { label: "Object.prototype key", theme: "toString" },
+    { label: "legacy system", stored: { theme: "system" } },
+    { label: "unrecognized", stored: { theme: "high-contrast" } },
+    { label: "empty string", stored: { theme: "" } },
+    { label: "Object.prototype key", stored: { theme: "toString" } },
   ])(
     "should return true when the out-of-cycle theme is $label",
-    ({ theme }) => {
-      expect(needsThemeNormalization(theme)).toBeTruthy();
+    ({ stored }) => {
+      expect(needsThemeNormalization(stored)).toBeTruthy();
     }
   );
 });

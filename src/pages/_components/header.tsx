@@ -1,7 +1,7 @@
 import { Link } from "@void/react";
 import type { UserWithEmail } from "@/domain/user";
-import { AuthNavigation } from "./auth-navigation.tsx";
-import { ModeToggle } from "./mode-toggle/mode-toggle.tsx";
+import { ModeToggle } from "@/features/theme-toggle/mode-toggle.tsx";
+import { AuthNavigation } from "@/features/user-menu/auth-navigation.tsx";
 
 export const Header = ({ user }: { readonly user: UserWithEmail | null }) => (
   <header className="sticky top-0 z-50 bg-background backdrop-blur-md supports-backdrop-filter:bg-transparent">

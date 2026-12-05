@@ -2,7 +2,7 @@ import { useShared } from "@void/react";
 import type { ReactNode } from "react";
 import { Toaster } from "@/shared/ui/sonner";
 import { TooltipProvider } from "@/shared/ui/tooltip";
-import { Header } from "./header/header.tsx";
+import { Header } from "./header.tsx";
 import { ThemeProvider } from "./theme-provider.tsx";
 import "@/styles.css";
 
