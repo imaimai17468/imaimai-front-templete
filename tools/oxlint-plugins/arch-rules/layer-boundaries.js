@@ -84,12 +84,12 @@ const LAYER_RULES_BY_ROUTE = {
       {
         layer: "route",
         message:
-          "Adapters must not import routes. src/shared/lib is read by the layers above it.",
+          "Adapters must not import routes. src/shared/lib and src/shared/infrastructure are read by the layers above them.",
       },
       {
         layer: "gateway",
         message:
-          "Adapters must not import gateways. A gateway reaches src/shared/lib, never the reverse.",
+          "Adapters must not import gateways. A gateway reaches src/shared/lib and src/shared/infrastructure, never the reverse.",
       },
       { layer: "component", message: "Adapters never import components." },
     ],
