@@ -27,6 +27,7 @@ const ROUTE: Route = {
   headers: {},
   location: null,
   marker: "Sign in",
+  method: "GET",
   path: "/login",
   status: 200,
 };
@@ -157,6 +158,7 @@ describe("smoke", () => {
       headers: {},
       location: null,
       marker: null,
+      method: "GET",
       path: "/profile",
       status: 307,
     };
@@ -169,6 +171,7 @@ describe("smoke", () => {
       headers: {},
       location: "/login",
       marker: null,
+      method: "GET",
       path: "/profile",
       status: 307,
     };
@@ -183,6 +186,7 @@ describe("smoke", () => {
       headers: {},
       location: "/login",
       marker: null,
+      method: "GET",
       path: "/profile",
       status: 307,
     };
@@ -206,6 +210,7 @@ describe("smoke", () => {
       headers: { "X-Frame-Options": "DENY" },
       location: "/login",
       marker: "Sign in",
+      method: "GET",
       path: "/login",
       status: 200,
     };
@@ -277,7 +282,7 @@ describe("smoke", () => {
     ]);
   });
 
-  it("should request every page route, the favicon and the avatar path when the smoke run boots the Worker", () => {
+  it("should request every page route, the favicon, the avatar path and the preview image when the smoke run boots the Worker", () => {
     expect(ROUTES.map((route) => route.path)).toStrictEqual([
       "/",
       "/login",
@@ -285,6 +290,7 @@ describe("smoke", () => {
       "/favicon.svg",
       "/profile",
       "/api/avatars",
+      "/og",
     ]);
   });
 
