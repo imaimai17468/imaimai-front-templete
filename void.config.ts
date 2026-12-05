@@ -11,13 +11,7 @@ export default defineConfig({
     meta: [
       { charset: "utf-8" },
       { content: "width=device-width, initial-scale=1", name: "viewport" },
-      {
-        content:
-          "Void Pages を Cloudflare Workers で動かすフルスタックテンプレート。Void の認証と D1 と R2 を配線済み。",
-        name: "description",
-      },
     ],
-    title: "imaimai-front-templete",
   },
   routing: { typedRoutes: true },
   sourceDir: "src",
