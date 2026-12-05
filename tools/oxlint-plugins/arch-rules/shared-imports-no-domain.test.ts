@@ -14,23 +14,18 @@ describe(describeSharedDomainImport, () => {
   it.each([
     ["src/shared/lib/utils.ts", "src/shared/ui/button"],
     ["src/shared/lib/utils.ts", "src/env"],
-    ["src/shared/lib/utils.ts", "src/entitiesx/user"],
-    ["src/shared/lib/utils.ts", "src/shared/entities/user"],
-    ["src/shared/lib/utils.ts", "src/shared/src/entities/user"],
+    ["src/shared/lib/utils.ts", "src/domainx/user"],
+    ["src/shared/lib/utils.ts", "src/shared/domain/user"],
+    ["src/shared/lib/utils.ts", "src/shared/src/domain/user"],
   ])("should return null when %s imports %s", (importerPath, targetPath) => {
     expect(describeSharedDomainImport(importerPath, targetPath)).toBeNull();
   });
 
   it.each([
-    [
-      "src/shared/components/user-avatar/user-avatar.tsx",
-      "src/entities/user/user",
-      "entities",
-    ],
-    ["src/shared/testing/local-bindings.ts", "src/gateway/runtime", "gateway"],
-    ["src/shared/lib/utils.ts", "src/entities", "entities"],
-    ["src/shared/lib/utils.ts", "src/domain/user", "domain"],
-    ["src/shared/infrastructure/runtime.ts", "src/data/user/read", "data"],
+    ["src/shared/ui/user-avatar/user-avatar.tsx", "src/domain/user", "domain"],
+    ["src/shared/testing/local-bindings.ts", "src/data/user/read", "data"],
+    ["src/shared/lib/utils.ts", "src/domain", "domain"],
+    ["src/shared/infrastructure/runtime.ts", "src/data", "data"],
   ])(
     "should name the domain directory when %s imports %s",
     (importerPath, targetPath, root) => {
@@ -42,29 +37,29 @@ describe(describeSharedDomainImport, () => {
 });
 
 describe("shared-imports-no-domain", () => {
-  it("should report the import node when a shared module imports an entity by alias", () => {
+  it("should report the import node when a shared module imports the domain by alias", () => {
     // Arrange
-    const context = makeContext("/repo/src/shared/components/x.tsx");
-    const node = importNode("@/entities/user/user");
+    const context = makeContext("/repo/src/shared/ui/x.tsx");
+    const node = importNode("@/domain/user");
 
     // Act
     rule.create(context).ImportDeclaration?.(node);
 
     // Assert
     expect(context.report).toHaveBeenCalledWith({
-      message: expect.stringContaining("imports `src/entities/`"),
+      message: expect.stringContaining("imports `src/domain/`"),
       node,
     });
   });
 
-  it("should report when a shared module reaches a gateway through a relative path", () => {
+  it("should report when a shared module reaches the data access through a relative path", () => {
     // Arrange
     const context = makeContext("/repo/src/shared/lib/utils.ts");
 
     // Act
     rule
       .create(context)
-      .ExportAllDeclaration?.(importNode("../../gateway/runtime.ts"));
+      .ExportAllDeclaration?.(importNode("../../data/user/read.ts"));
 
     // Assert
     expect(context.report).toHaveBeenCalledOnce();
@@ -83,7 +78,7 @@ describe("shared-imports-no-domain", () => {
 
   it.each([
     ["outside src", "/repo/tools/lint.js"],
-    ["outside src/shared", "/repo/src/gateway/user/read.ts"],
+    ["outside src/shared", "/repo/src/data/user/read.ts"],
   ])("should visit nothing when the file sits %s", (_label, filename) => {
     expect(rule.create(makeContext(filename))).toStrictEqual({});
   });

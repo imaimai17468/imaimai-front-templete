@@ -9,7 +9,7 @@ describe("component-file-naming", () => {
   it("should not report when component name matches file name", () => {
     const context = {
       ...makeContext(),
-      filename: "/src/shared/components/StatsCard/StatsCard.tsx",
+      filename: "/src/shared/ui/StatsCard/StatsCard.tsx",
     };
     const visitors = rule.create(context);
     const node = {
@@ -24,7 +24,7 @@ describe("component-file-naming", () => {
   it("should not report when component name matches kebab-case file name", () => {
     const context = {
       ...makeContext(),
-      filename: "/src/shared/components/stats-card/stats-card.tsx",
+      filename: "/src/shared/ui/stats-card/stats-card.tsx",
     };
     const visitors = rule.create(context);
     const node = {
@@ -39,7 +39,7 @@ describe("component-file-naming", () => {
   it("should report when component name does not match kebab-case file name", () => {
     const context = {
       ...makeContext(),
-      filename: "/src/shared/components/stats-card/stats-card.tsx",
+      filename: "/src/shared/ui/stats-card/stats-card.tsx",
     };
     const visitors = rule.create(context);
     const node = {
@@ -54,7 +54,7 @@ describe("component-file-naming", () => {
   it("should report the found and expected names on the export when component name does not match file name", () => {
     const context = {
       ...makeContext(),
-      filename: "/src/shared/components/StatsCard/StatsCard.tsx",
+      filename: "/src/shared/ui/StatsCard/StatsCard.tsx",
     };
     const visitors = rule.create(context);
     const node = {
@@ -77,7 +77,7 @@ describe("component-file-naming", () => {
   it("should not report when component name matches container file convention", () => {
     const context = {
       ...makeContext(),
-      filename: "/src/shared/components/StatsCard/StatsCard.container.tsx",
+      filename: "/src/shared/ui/StatsCard/StatsCard.container.tsx",
     };
     const visitors = rule.create(context);
     const node = {
@@ -95,7 +95,7 @@ describe("component-file-naming", () => {
   it("should not report when file is index", () => {
     const context = {
       ...makeContext(),
-      filename: "/src/shared/components/index.tsx",
+      filename: "/src/shared/ui/index.tsx",
     };
     const visitors = rule.create(context);
     const node = {
@@ -110,7 +110,7 @@ describe("component-file-naming", () => {
   it("should not report when file is a test file", () => {
     const context = {
       ...makeContext(),
-      filename: "/src/shared/components/StatsCard/StatsCard.test.tsx",
+      filename: "/src/shared/ui/StatsCard/StatsCard.test.tsx",
     };
     const visitors = rule.create(context);
     const node = {
@@ -125,7 +125,7 @@ describe("component-file-naming", () => {
   it("should not report when lowercase function is exported", () => {
     const context = {
       ...makeContext(),
-      filename: "/src/shared/components/StatsCard/StatsCard.tsx",
+      filename: "/src/shared/ui/StatsCard/StatsCard.tsx",
     };
     const visitors = rule.create(context);
     const node = {
@@ -154,7 +154,7 @@ describe("component-file-naming (defensive branches)", () => {
     // Arrange
     const context = {
       ...makeContext(),
-      getFilename: () => "/src/shared/components/Card.tsx",
+      getFilename: () => "/src/shared/ui/Card.tsx",
     };
     const visitors = rule.create(context);
     const node = {
@@ -170,7 +170,7 @@ describe("component-file-naming (defensive branches)", () => {
 
   it("should return no visitors when the filename ends with a slash", () => {
     // Arrange
-    const context = { ...makeContext(), filename: "/src/shared/components/" };
+    const context = { ...makeContext(), filename: "/src/shared/ui/" };
 
     // Act
     const visitors = rule.create(context);
@@ -183,7 +183,7 @@ describe("component-file-naming (defensive branches)", () => {
     // Arrange
     const context = {
       ...makeContext(),
-      filename: "/src/shared/components/.card.tsx",
+      filename: "/src/shared/ui/.card.tsx",
     };
     const visitors = rule.create(context);
     const node = {
@@ -215,7 +215,7 @@ describe("component-file-naming (defensive branches)", () => {
     // Arrange
     const context = {
       ...makeContext(),
-      filename: "/src/shared/components/Card.tsx",
+      filename: "/src/shared/ui/Card.tsx",
     };
     const visitors = rule.create(context);
 
@@ -230,7 +230,7 @@ describe("component-file-naming (defensive branches)", () => {
     // Arrange
     const context = {
       ...makeContext(),
-      filename: "/src/shared/components/Card.tsx",
+      filename: "/src/shared/ui/Card.tsx",
     };
     const visitors = rule.create(context);
 
@@ -247,7 +247,7 @@ describe("component-file-naming (defensive branches)", () => {
     // Arrange
     const context = {
       ...makeContext(),
-      filename: "/src/shared/components/Card.tsx",
+      filename: "/src/shared/ui/Card.tsx",
     };
     const visitors = rule.create(context);
     const node = {
@@ -268,7 +268,7 @@ describe("component-file-naming (defensive branches)", () => {
     // Arrange
     const context = {
       ...makeContext(),
-      filename: "/src/shared/components/Card.tsx",
+      filename: "/src/shared/ui/Card.tsx",
     };
     const visitors = rule.create(context);
     const node = {
@@ -294,7 +294,7 @@ describe("component-file-naming (defensive branches)", () => {
     // Arrange
     const context = {
       ...makeContext(),
-      filename: "/src/shared/components/Card.tsx",
+      filename: "/src/shared/ui/Card.tsx",
     };
     const visitors = rule.create(context);
     const node = {
@@ -317,7 +317,7 @@ describe("component-file-naming (defensive branches)", () => {
     // Arrange
     const context = {
       ...makeContext(),
-      filename: "/src/shared/components/Card.tsx",
+      filename: "/src/shared/ui/Card.tsx",
     };
     const visitors = rule.create(context);
     const node = {
@@ -343,7 +343,7 @@ describe("component-file-naming (defensive branches)", () => {
     // Arrange
     const context = {
       ...makeContext(),
-      filename: "/src/shared/components/Card.tsx",
+      filename: "/src/shared/ui/Card.tsx",
     };
     const visitors = rule.create(context);
 
@@ -360,7 +360,7 @@ describe("component-file-naming (defensive branches)", () => {
     // Arrange
     const context = {
       ...makeContext(),
-      filename: "/src/shared/components/Card.tsx",
+      filename: "/src/shared/ui/Card.tsx",
     };
     const visitors = rule.create(context);
 
@@ -377,7 +377,7 @@ describe("component-file-naming (defensive branches)", () => {
     // Arrange
     const context = {
       ...makeContext(),
-      filename: "/src/shared/components/Card.tsx",
+      filename: "/src/shared/ui/Card.tsx",
     };
     const visitors = rule.create(context);
     const node = {
@@ -403,7 +403,7 @@ describe("component-file-naming (defensive branches)", () => {
     // Arrange
     const context = {
       ...makeContext(),
-      filename: "/src/shared/components/Card.tsx",
+      filename: "/src/shared/ui/Card.tsx",
     };
     const visitors = rule.create(context);
 
@@ -420,7 +420,7 @@ describe("component-file-naming (defensive branches)", () => {
     // Arrange
     const context = {
       ...makeContext(),
-      filename: "/src/shared/components/Card.tsx",
+      filename: "/src/shared/ui/Card.tsx",
     };
     const visitors = rule.create(context);
 
@@ -437,7 +437,7 @@ describe("component-file-naming (defensive branches)", () => {
     // Arrange
     const context = {
       ...makeContext(),
-      filename: "/src/shared/components/Card.tsx",
+      filename: "/src/shared/ui/Card.tsx",
     };
     const visitors = rule.create(context);
 
@@ -454,7 +454,7 @@ describe("component-file-naming (defensive branches)", () => {
     // Arrange
     const context = {
       ...makeContext(),
-      filename: "/src/shared/components/Card.tsx",
+      filename: "/src/shared/ui/Card.tsx",
     };
     const visitors = rule.create(context);
 
@@ -471,7 +471,7 @@ describe("component-file-naming (defensive branches)", () => {
     // Arrange
     const context = {
       ...makeContext(),
-      filename: "/src/shared/components/Card.tsx",
+      filename: "/src/shared/ui/Card.tsx",
     };
     const visitors = rule.create(context);
 

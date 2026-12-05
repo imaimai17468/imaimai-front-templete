@@ -11,7 +11,6 @@ const SESSION_MESSAGE =
   "Routes and components must not resolve request authentication. Delegate to a gateway.";
 
 const BROWSER_PATH_BANS = [
-  { message: SESSION_MESSAGE, target: "src/shared/lib/auth/session" },
   {
     message: SESSION_MESSAGE,
     target: "src/shared/infrastructure/auth/session",
@@ -40,7 +39,8 @@ const PERSISTENCE_MESSAGE =
   "Routes and components must not touch persistence. D1, R2 and the schema are owned by gateways.";
 
 // What Void hands the Worker: D1, R2, the schema and the secrets. Each is
-// reached by a bare specifier, so the `src/shared/lib` path ban never sees it.
+// reached by a bare specifier, which resolves to no `src/` path, so no path ban
+// sees it.
 const SERVER_RESOURCE_BANS = [
   { message: PERSISTENCE_MESSAGE, source: "void/db" },
   { message: PERSISTENCE_MESSAGE, source: "void/storage" },
@@ -76,20 +76,20 @@ const BROWSER_GATEWAY_BAN = {
 };
 
 // What each layer may not import. `paths` names a target by where it sits,
-// `layers` by what `layerOf` calls it, which is what reaches a role directory
-// at any depth, and `externals` by its bare specifier.
+// `layers` by what `layerOf` calls it, which is what reaches every path of
+// that layer at once, and `externals` by its bare specifier.
 const LAYER_RULES_BY_ROUTE = {
   adapter: {
     layers: [
       {
         layer: "route",
         message:
-          "Adapters must not import routes. src/shared/lib is read by the layers above it.",
+          "Adapters must not import routes. src/shared/lib and src/shared/infrastructure are read by the layers above them.",
       },
       {
         layer: "gateway",
         message:
-          "Adapters must not import gateways. A gateway reaches src/shared/lib, never the reverse.",
+          "Adapters must not import gateways. A gateway reaches src/shared/lib and src/shared/infrastructure, never the reverse.",
       },
       { layer: "component", message: "Adapters never import components." },
     ],

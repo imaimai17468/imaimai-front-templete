@@ -3,12 +3,9 @@ import {
   resolveImportTarget,
   srcPathOf,
 } from "./file-paths.js";
+import { domainRootOf } from "./layers.js";
 
 const SHARED_PREFIX = "src/shared/";
-
-// The directories that know the domain: the data's shape and the code that
-// reads and writes it.
-const DOMAIN_ROOT = /^src\/(?<root>entities|gateway|domain|data)(?:\/|$)/u;
 
 /**
  * Why an import from `importerPath` to `targetPath` lets `src/shared/` know
@@ -16,11 +13,11 @@ const DOMAIN_ROOT = /^src\/(?<root>entities|gateway|domain|data)(?:\/|$)/u;
  * no domain, so it reads no domain model and no data access.
  */
 export const describeSharedDomainImport = (importerPath, targetPath) => {
-  const domainRoot = DOMAIN_ROOT.exec(targetPath);
+  const domainRoot = domainRootOf(targetPath);
   if (domainRoot === null) {
     return null;
   }
-  return `\`${importerPath}\` imports \`src/${domainRoot.groups.root}/\`. \`src/shared/\` holds what knows no domain, so move the module out of \`src/shared/\` into the directory that matches what it knows.`;
+  return `\`${importerPath}\` imports \`${domainRoot}/\`. \`src/shared/\` holds what knows no domain, so move the module out of \`src/shared/\` into the directory that matches what it knows.`;
 };
 
 const sharedImportsNoDomain = {

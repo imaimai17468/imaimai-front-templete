@@ -23,11 +23,7 @@ const CLI_ENTRYPOINTS = [...SCRIPT_FILES, ".claude/hooks/**"];
  * about it that run no input or output, so they import only Effect's value
  * modules.
  */
-const ENTITY_LAYERS = [
-  "src/domain/**",
-  "src/entities/**",
-  "src/pages/**/_entities/**",
-];
+const ENTITY_LAYERS = ["src/domain/**"];
 
 const ENTITY_TESTS = ENTITY_LAYERS.map((layer) => `${layer}/*.test.ts`);
 
@@ -38,10 +34,7 @@ const EFFECT_LAYERS = [
   // A feature's plain modules and its `*.server.ts` modules follow the Effect
   // rules whether or not they import Effect; its components never do.
   "src/features/**/*.ts",
-  "src/gateway/**",
-  "src/pages/**/_gateway/**",
   "src/shared/lib/**",
-  "src/pages/**/_lib/**",
   ...ENTITY_LAYERS,
   "src/**/testing/**",
 ];
@@ -288,10 +281,7 @@ export default defineConfig({
       // A catch clause's value is unknown by the language. This module is
       // the boundary that turns it into a structured Workers Logs object,
       // and console.error is the sink that object is written to.
-      files: [
-        "src/gateway/report-error.ts",
-        "src/shared/infrastructure/report-error.ts",
-      ],
+      files: ["src/shared/infrastructure/report-error.ts"],
       rules: {
         "anti-slop/no-unknown-parameters": "off",
         "no-console": "off",
@@ -338,9 +328,8 @@ export default defineConfig({
     },
     {
       // Effect's own rules. The scope is all of `src/` rather than the
-      // layers that hold Effect today, because `lib/auth/` holds some too and
-      // a glob naming layers leaves the next one outside without reporting
-      // it.
+      // layers that hold Effect today, because a glob naming layers leaves
+      // the next one outside without reporting it.
       files: ["src/**"],
       rules: {
         ...effectRules,
@@ -577,10 +566,7 @@ export default defineConfig({
       // the avatar directory's: it holds the R2 binding and is the single
       // place `crypto` is read. Effect's `Random` reaches the same global for
       // its seed, so no layer removes it.
-      files: [
-        "src/data/user/avatar/bucket.ts",
-        "src/gateway/user/avatar/bucket.ts",
-      ],
+      files: ["src/data/user/avatar/bucket.ts"],
       rules: { "effect/noGlobals": "off" },
     },
     {
@@ -602,9 +588,6 @@ export default defineConfig({
         "src/features/**/*.server.ts",
         "src/features/**/*.server.*.ts",
         "src/features/login/dev.ts",
-        "src/gateway/**",
-        "src/pages/**/_gateway/**",
-        "src/pages/login/_lib/dev.ts",
         "src/shared/infrastructure/runtime.ts",
         "src/shared/testing/defect.ts",
       ],
@@ -639,37 +622,28 @@ export default defineConfig({
     {
       // Where the request handler hands an Effect's result back to the
       // framework as a Promise.
-      files: ["src/gateway/runtime.ts", "src/shared/infrastructure/runtime.ts"],
+      files: ["src/shared/infrastructure/runtime.ts"],
       rules: { "rules/no-effect-runtime-run": "off" },
     },
     {
       // Where the dev sign-in hands an Effect's result back to the sign-in
       // button, which awaits a Promise.
-      files: ["src/features/login/dev.ts", "src/pages/login/_lib/dev.ts"],
+      files: ["src/features/login/dev.ts"],
       rules: { "rules/no-effect-runtime-run": "off" },
     },
     {
       // Where an oracle's driver hands its run back to `oracleProperty`
       // from `@tanstack/oracles`, which awaits a Promise.
-      files: [
-        "src/shared/testing/oracle-run.ts",
-        "src/gateway/testing/oracle-run.ts",
-      ],
+      files: ["src/shared/testing/oracle-run.ts"],
       rules: { "rules/no-effect-runtime-run": "off" },
     },
     {
       // TestConsole hands its captured lines over as `unknown`.
-      files: [
-        "src/shared/testing/error-reports.ts",
-        "src/gateway/testing/error-reports.ts",
-      ],
+      files: ["src/shared/testing/error-reports.ts"],
       rules: { "rules/prefer-non-unknown-decode": "off" },
     },
     {
-      files: [
-        "src/features/home/code-block.tsx",
-        "src/pages/(home)/_components/code-block.tsx",
-      ],
+      files: ["src/features/home/code-block.tsx"],
       rules: {
         "jsx-a11y/no-noninteractive-tabindex": ["error", { tags: ["section"] }],
       },

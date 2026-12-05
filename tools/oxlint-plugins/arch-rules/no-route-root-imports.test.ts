@@ -10,13 +10,13 @@ const importNode = (specifier: string) => ({ source: { value: specifier } });
 
 describe(describeRouteRootImport, () => {
   it.each([
-    ["src/gateway/user/read.ts", "src/shared/lib/auth/session/caller"],
-    ["src/pages/login/_components/login-page.tsx", "src/shared/ui/alert"],
+    ["src/data/user/read.ts", "src/shared/infrastructure/auth/session/caller"],
+    ["src/pages/login/index.tsx", "src/features/login/login-page"],
     ["src/pages/_components/root-layout.tsx", "src/pages/_components/header"],
-    ["src/middleware/02.current-user.ts", "src/gateway/user/read"],
+    ["src/middleware/02.current-user.ts", "src/data/user/read"],
     ["src/routes/api/avatars.ts", "src/pages/_components/header"],
     ["src/shared/testing/local-bindings.ts", "src/env"],
-    ["src/auth.ts", "src/shared/lib/auth/options"],
+    ["src/auth.ts", "src/shared/infrastructure/auth/options"],
     ["src/shared/lib/utils.ts", "tools/pages/fixture"],
     ["src/shared/lib/utils.ts", "src/shared/src/pages/fixture"],
   ])("should return null when %s imports %s", (importerPath, targetPath) => {
@@ -29,12 +29,8 @@ describe(describeRouteRootImport, () => {
       "src/middleware/01.document-headers",
       "src/middleware",
     ],
-    ["src/gateway/user/avatar/read.ts", "src/routes/api/avatars", "src/routes"],
-    [
-      "src/entities/user/user.ts",
-      "src/pages/profile/_gateway/save-profile",
-      "src/pages",
-    ],
+    ["src/data/user/avatar/read.ts", "src/routes/api/avatars", "src/routes"],
+    ["src/domain/user.ts", "src/pages/profile/index.server", "src/pages"],
     ["src/auth.ts", "src/pages", "src/pages"],
   ])(
     "should name both sides when %s imports %s",
@@ -49,8 +45,8 @@ describe(describeRouteRootImport, () => {
 describe("no-route-root-imports", () => {
   it("should report the import node when a gateway imports a page by alias", () => {
     // Arrange
-    const context = makeContext("/repo/src/gateway/user/read.ts");
-    const node = importNode("@/pages/login/_components/login-page");
+    const context = makeContext("/repo/src/data/user/read.ts");
+    const node = importNode("@/pages/login/index");
 
     // Act
     rule.create(context).ImportDeclaration?.(node);
@@ -69,9 +65,7 @@ describe("no-route-root-imports", () => {
     // Act
     rule
       .create(context)
-      .ExportAllDeclaration?.(
-        importNode("../../pages/_components/header/header.tsx")
-      );
+      .ExportAllDeclaration?.(importNode("../../pages/_components/header.tsx"));
 
     // Assert
     expect(context.report).toHaveBeenCalledOnce();
@@ -82,7 +76,7 @@ describe("no-route-root-imports", () => {
     ["another module outside the route roots", "@/shared/lib/utils"],
   ])("should not report when the file imports %s", (_label, specifier) => {
     // Arrange
-    const context = makeContext("/repo/src/gateway/user/read.ts");
+    const context = makeContext("/repo/src/data/user/read.ts");
 
     // Act
     rule.create(context).ImportDeclaration?.(importNode(specifier));

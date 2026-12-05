@@ -165,9 +165,7 @@ describe("route-imports-its-component", () => {
 
   it("should not report when the file sits outside the route layer", () => {
     // Arrange
-    const context = makeLayerContext(
-      "/repo/src/widgets/header/components/header.tsx"
-    );
+    const context = makeLayerContext("/repo/src/pages/_components/header.tsx");
     const visitors = rule.create(context);
 
     // Assert

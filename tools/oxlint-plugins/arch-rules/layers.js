@@ -1,15 +1,7 @@
-// A file's layer is the innermost role directory on its path, so one entry
-// reaches `src/gateway/user/read.ts` and `src/pages/login/_gateway/read.ts`
-// alike. The `_` spellings are the same directories inside `src/pages/`, where
-// the prefix keeps Void from reading them as pages.
-const ROLE_BY_SEGMENT = new Map([
-  ["_components", "component"],
-  ["_entities", "entity"],
-  ["_gateway", "gateway"],
-  ["components", "component"],
-  ["entities", "entity"],
-  ["gateway", "gateway"],
-]);
+// A directory inside `src/pages/` whose modules are components, such as the
+// root layout's `src/pages/_components/`. The `_` prefix keeps Void from
+// reading them as pages.
+const ROLE_BY_SEGMENT = new Map([["_components", "component"]]);
 
 // The layers named by a directory directly under `src/`: the data's shape and
 // its rules, and the reads and writes no single feature owns.
@@ -26,6 +18,14 @@ const SERVER_MODULE = /\.server(?:\.|$)/u;
 
 const isUnder = (srcPath, root) =>
   srcPath === root || srcPath.startsWith(`${root}/`);
+
+/**
+ * The directory directly under `src/` that knows the domain (the data's shape,
+ * or the code that reads and writes it) a `src/`-relative path sits in, or
+ * `null` outside them.
+ */
+export const domainRootOf = (srcPath) =>
+  [...ROLE_BY_ROOT.keys()].find((root) => isUnder(srcPath, root)) ?? null;
 
 /**
  * The feature a `src/`-relative path sits in, as the directory name directly
@@ -55,13 +55,9 @@ const roleOf = (segments) =>
 
 /** Which layer a `src/`-relative path sits in, or `null` for none. */
 export const layerOf = (srcPath) => {
-  const role = roleOf(srcPath.split("/"));
-  if (role !== null) {
-    return role;
-  }
-  const rootRole = [...ROLE_BY_ROOT].find(([root]) => isUnder(srcPath, root));
-  if (rootRole !== undefined) {
-    return rootRole[1];
+  const domainRoot = domainRootOf(srcPath);
+  if (domainRoot !== null) {
+    return ROLE_BY_ROOT.get(domainRoot);
   }
   // A feature is flat, so its modules are told apart by name: a server module,
   // a component, and a plain module that both of them may read.
@@ -83,11 +79,17 @@ export const layerOf = (srcPath) => {
   ) {
     return "adapter";
   }
-  // A page module Void ships to the browser, where its `.server` companion
-  // (`index.server.ts`, or `.tsx` and the other extensions Void reads) runs on
-  // the server alone.
-  if (srcPath.startsWith("src/pages/") && !SERVER_MODULE.test(srcPath)) {
-    return "page";
+  if (srcPath.startsWith("src/pages/")) {
+    const role = roleOf(srcPath.split("/"));
+    if (role !== null) {
+      return role;
+    }
+    // A page module Void ships to the browser, where its `.server` companion
+    // (`index.server.ts`, or `.tsx` and the other extensions Void reads) runs
+    // on the server alone.
+    if (!SERVER_MODULE.test(srcPath)) {
+      return "page";
+    }
   }
   if (routeRootOf(srcPath) !== null) {
     return "route";

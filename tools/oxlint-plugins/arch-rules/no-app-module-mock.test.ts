@@ -52,7 +52,7 @@ describe("no-app-module-mock", () => {
     { args: [literal("./client")], method: "mock", name: "a relative path" },
     { args: [literal("../client")], method: "mock", name: "a parent path" },
     {
-      args: [literal("@/shared/lib/auth")],
+      args: [literal("@/shared/infrastructure/auth")],
       method: "doMock",
       name: "an alias path",
     },

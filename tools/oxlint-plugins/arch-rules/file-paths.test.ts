@@ -81,7 +81,10 @@ describe(resolveImportTarget, () => {
     ],
     ["./outcome.ts", "src/features/sign-in/outcome.ts"],
     ["../edit-profile/save", "src/features/edit-profile/save"],
-    ["@/shared/lib/auth/session.entry", "src/shared/lib/auth/session"],
+    [
+      "@/shared/infrastructure/auth/session.entry",
+      "src/shared/infrastructure/auth/session",
+    ],
     ["./dev.entry", "src/features/sign-in/dev"],
   ])(
     "should resolve the path when the specifier is %s",
