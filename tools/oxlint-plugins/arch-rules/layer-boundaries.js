@@ -39,7 +39,8 @@ const PERSISTENCE_MESSAGE =
   "Routes and components must not touch persistence. D1, R2 and the schema are owned by gateways.";
 
 // What Void hands the Worker: D1, R2, the schema and the secrets. Each is
-// reached by a bare specifier, so the `src/shared/lib` path ban never sees it.
+// reached by a bare specifier, which resolves to no `src/` path, so no path ban
+// sees it.
 const SERVER_RESOURCE_BANS = [
   { message: PERSISTENCE_MESSAGE, source: "void/db" },
   { message: PERSISTENCE_MESSAGE, source: "void/storage" },
