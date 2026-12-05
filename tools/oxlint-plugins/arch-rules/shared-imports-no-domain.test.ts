@@ -29,6 +29,8 @@ describe(describeSharedDomainImport, () => {
     ],
     ["src/shared/testing/local-bindings.ts", "src/gateway/runtime", "gateway"],
     ["src/shared/lib/utils.ts", "src/entities", "entities"],
+    ["src/shared/lib/utils.ts", "src/domain/user", "domain"],
+    ["src/shared/infrastructure/runtime.ts", "src/data/user/read", "data"],
   ])(
     "should name the domain directory when %s imports %s",
     (importerPath, targetPath, root) => {

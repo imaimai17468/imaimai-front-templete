@@ -8,12 +8,12 @@ const SHARED_PREFIX = "src/shared/";
 
 // The directories that know the domain: the data's shape and the code that
 // reads and writes it.
-const DOMAIN_ROOT = /^src\/(?<root>entities|gateway)(?:\/|$)/u;
+const DOMAIN_ROOT = /^src\/(?<root>entities|gateway|domain|data)(?:\/|$)/u;
 
 /**
  * Why an import from `importerPath` to `targetPath` lets `src/shared/` know
  * the domain, or `null` where it does not. `src/shared/` holds only what knows
- * no domain, so it reads neither `src/entities/` nor `src/gateway/`.
+ * no domain, so it reads no domain model and no data access.
  */
 export const describeSharedDomainImport = (importerPath, targetPath) => {
   const domainRoot = DOMAIN_ROOT.exec(targetPath);
