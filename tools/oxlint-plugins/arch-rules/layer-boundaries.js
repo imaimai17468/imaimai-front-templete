@@ -11,7 +11,6 @@ const SESSION_MESSAGE =
   "Routes and components must not resolve request authentication. Delegate to a gateway.";
 
 const BROWSER_PATH_BANS = [
-  { message: SESSION_MESSAGE, target: "src/shared/lib/auth/session" },
   {
     message: SESSION_MESSAGE,
     target: "src/shared/infrastructure/auth/session",
@@ -76,8 +75,8 @@ const BROWSER_GATEWAY_BAN = {
 };
 
 // What each layer may not import. `paths` names a target by where it sits,
-// `layers` by what `layerOf` calls it, which is what reaches a role directory
-// at any depth, and `externals` by its bare specifier.
+// `layers` by what `layerOf` calls it, which is what reaches every path of
+// that layer at once, and `externals` by its bare specifier.
 const LAYER_RULES_BY_ROUTE = {
   adapter: {
     layers: [

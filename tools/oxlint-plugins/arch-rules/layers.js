@@ -1,15 +1,7 @@
-// A file's layer is the innermost role directory on its path, so one entry
-// reaches `src/gateway/user/read.ts` and `src/pages/login/_gateway/read.ts`
-// alike. The `_` spellings are the same directories inside `src/pages/`, where
-// the prefix keeps Void from reading them as pages.
-const ROLE_BY_SEGMENT = new Map([
-  ["_components", "component"],
-  ["_entities", "entity"],
-  ["_gateway", "gateway"],
-  ["components", "component"],
-  ["entities", "entity"],
-  ["gateway", "gateway"],
-]);
+// A directory inside `src/pages/` whose modules are components, such as the
+// root layout's `src/pages/_components/`. The `_` prefix keeps Void from
+// reading them as pages.
+const ROLE_BY_SEGMENT = new Map([["_components", "component"]]);
 
 // The layers named by a directory directly under `src/`: the data's shape and
 // its rules, and the reads and writes no single feature owns.
