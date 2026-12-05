@@ -74,7 +74,7 @@ const componentsDeclaredBy = (statement) => {
 
 /**
  * A page file re-exports the component it draws, as
- * `export { ProfilePage as default } from "./_components/profile-page.tsx"`,
+ * `export { ProfilePage as default } from "@/features/profile/profile-page.tsx"`,
  * and declares none of its own.
  */
 const routeImportsItsComponent = {
