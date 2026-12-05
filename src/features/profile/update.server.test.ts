@@ -11,13 +11,13 @@ import {
   AvatarTypeUnsupported,
   AvatarUploadFailed,
   AvatarWriter,
-} from "./avatar/update.ts";
+} from "./avatar-update.server.ts";
 import {
   ProfileWriter,
   UserNames,
   updateProfileResult,
   uploadAvatarResult,
-} from "./update.ts";
+} from "./update.server.ts";
 
 const TEST_CLOCK_INSTANT = "1970-01-01T00:00:00.000Z";
 

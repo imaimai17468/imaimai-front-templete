@@ -10,7 +10,7 @@ import {
   AvatarUploadFailed,
   AvatarWriter,
   UserAvatarKeys,
-} from "./update.ts";
+} from "./avatar-update.server.ts";
 
 const AVATAR_UUID = "123e4567-e89b-42d3-a456-426614174000";
 const OTHER_UUID = "0f8fad5b-d9cb-469f-a165-70867728950e";

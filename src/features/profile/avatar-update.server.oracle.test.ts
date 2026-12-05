@@ -103,8 +103,8 @@ import { UserPersistenceError } from "@/data/user/persistence";
 import { DriverFailed } from "@/shared/testing/defect";
 import { capturedReports } from "@/shared/testing/error-reports";
 import { runExitForOracle, runForOracle } from "@/shared/testing/oracle-run";
-import { AvatarWriter, UserAvatarKeys } from "./update.ts";
-import type { AvatarUpdated } from "./update.ts";
+import { AvatarWriter, UserAvatarKeys } from "./avatar-update.server.ts";
+import type { AvatarUpdated } from "./avatar-update.server.ts";
 
 const USER = "user-1";
 const OWN_PREFIX = `${USER}/avatars/`;
@@ -1553,8 +1553,8 @@ oracleProperty({
   },
   model,
   owns: [
-    "src/pages/profile/_gateway/avatar/update.ts#avatarWriter",
-    "src/pages/profile/_gateway/avatar/update.ts#settleMissedKeyWrite",
+    "src/features/profile/avatar-update.server.ts#avatarWriter",
+    "src/features/profile/avatar-update.server.ts#settleMissedKeyWrite",
   ],
   reached,
 });
@@ -1591,8 +1591,8 @@ oracleProperty({
   },
   model,
   owns: [
-    "src/pages/profile/_gateway/avatar/update.ts#avatarWriter",
-    "src/pages/profile/_gateway/avatar/update.ts#settleMissedKeyWrite",
+    "src/features/profile/avatar-update.server.ts#avatarWriter",
+    "src/features/profile/avatar-update.server.ts#settleMissedKeyWrite",
   ],
   reached,
 });
@@ -1631,8 +1631,8 @@ oracleProperty({
   },
   model,
   owns: [
-    "src/pages/profile/_gateway/avatar/update.ts#avatarWriter",
-    "src/pages/profile/_gateway/avatar/update.ts#settleMissedKeyWrite",
+    "src/features/profile/avatar-update.server.ts#avatarWriter",
+    "src/features/profile/avatar-update.server.ts#settleMissedKeyWrite",
   ],
   reached,
 });
@@ -1666,8 +1666,8 @@ oracleProperty({
   },
   model,
   owns: [
-    "src/pages/profile/_gateway/avatar/update.ts#avatarWriter",
-    "src/pages/profile/_gateway/avatar/update.ts#settleMissedKeyWrite",
+    "src/features/profile/avatar-update.server.ts#avatarWriter",
+    "src/features/profile/avatar-update.server.ts#settleMissedKeyWrite",
   ],
   reached,
 });

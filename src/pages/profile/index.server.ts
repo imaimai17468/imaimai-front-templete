@@ -1,7 +1,10 @@
 import { defineHandler } from "void";
 import type { InferProps } from "void";
-import { profilePageProps } from "./_gateway/page-props.ts";
-import { ProfileFormSchema, submitProfile } from "./_gateway/save-profile.ts";
+import { profilePageProps } from "@/features/profile/page-props.server.ts";
+import {
+  ProfileFormSchema,
+  submitProfile,
+} from "@/features/profile/save-profile.server.ts";
 
 // Middleware has already read who is signed in for this request.
 export const loader = defineHandler((c) =>

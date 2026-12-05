@@ -5,7 +5,7 @@ import { Option } from "effect";
 import { currentUserOrNull } from "@/data/user/read";
 import type { UserWithEmail } from "@/domain/user";
 import { ABSENT_FIELD } from "@/shared/testing/absent-field";
-import { profilePageProps } from "./page-props.ts";
+import { profilePageProps } from "./page-props.server.ts";
 
 const SIGNED_IN_USER = {
   avatarUrl: ABSENT_FIELD,

@@ -5,13 +5,13 @@ import type { CurrentUser } from "@/data/user/read";
 import type { UserWithEmail } from "@/domain/user";
 import { ABSENT_FIELD } from "@/shared/testing/absent-field";
 import { validateStandard } from "@/shared/testing/standard-schema";
+import { MAX_AVATAR_BYTES, MAX_AVATAR_MEGABYTES } from "./avatar-size.ts";
+import { AvatarUploadFailed, AvatarWriter } from "./avatar-update.server.ts";
 import {
-  MAX_AVATAR_BYTES,
-  MAX_AVATAR_MEGABYTES,
-} from "../_entities/avatar-size.ts";
-import { AvatarUploadFailed, AvatarWriter } from "./avatar/update.ts";
-import { ProfileFormSchema, submitProfileResult } from "./save-profile.ts";
-import { ProfileWriter, UserNames } from "./update.ts";
+  ProfileFormSchema,
+  submitProfileResult,
+} from "./save-profile.server.ts";
+import { ProfileWriter, UserNames } from "./update.server.ts";
 
 const pngFile = (byteLength: number) =>
   new File([new Uint8Array(byteLength)], "a.png", { type: "image/png" });

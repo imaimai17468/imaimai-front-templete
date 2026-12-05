@@ -1,3 +1,5 @@
+import { DateTime } from "effect";
+
 /**
  * The format this page shows the registration date in.
  *
@@ -10,4 +12,4 @@ const registeredOnFormat = new Intl.DateTimeFormat("ja-JP", {
 });
 
 export const formatRegisteredOn = (createdAt: string): string =>
-  registeredOnFormat.format(Date.parse(createdAt));
+  DateTime.formatIntl(DateTime.makeUnsafe(createdAt), registeredOnFormat);
