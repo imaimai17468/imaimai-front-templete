@@ -66,7 +66,7 @@ export const SPECS: readonly Spec[] = [
     rows: [
       {
         detail:
-          "ブラウザで動くページと .tsx と素の .ts が *.server.ts や src/data から値を import すること、*.server.ts と src/data がコンポーネントやページを import すること、src/domain が src/data やコンポーネントや src/shared の lib と infrastructure を import することは、tools/oxlint-plugins の layer-boundaries が落とす",
+          "ブラウザで動くページ、コンポーネント、機能の素の .ts は、機能の *.server.ts と src/data から値を import できない。機能の *.server.ts と src/data はコンポーネントとページを、src/domain は src/data とコンポーネントと src/shared の lib・infrastructure を import できない。どれも tools/oxlint-plugins の layer-boundaries が落とす",
         term: "層の向き",
       },
       {
