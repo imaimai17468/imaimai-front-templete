@@ -90,10 +90,8 @@ jobs:
       - name: Detect unused code (fallow)
         run: bun run dead-code
 
-      # lefthook's pre-push runs this too, and `git push --no-verify` and a
-      # clone that never ran `bun run setup` both get past that one. The script
-      # rather than a bare `fallow dupes`, because the scope it passes is what
-      # the ceiling is measured over.
+      # The script rather than a bare `fallow dupes`, because the scope it
+      # passes is what the ceiling is measured over.
       - name: Detect duplication (fallow)
         run: bun run dupes
 

@@ -38,6 +38,16 @@ export default defineConfig({
       "*.md",
     ],
   },
+  // Check-only: a fix applied at commit time would make the committed bytes
+  // differ from the diff that was reviewed. Each tool skips a path its own
+  // ignore patterns name, and the flag keeps a commit whose staged paths are
+  // all ignored from failing on an empty file list.
+  staged: {
+    "*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}":
+      "vp lint --no-error-on-unmatched-pattern",
+    "*.{js,mjs,cjs,ts,mts,cts,jsx,tsx,json,jsonc,yml,yaml,toml,css}":
+      "vp fmt --check --no-error-on-unmatched-pattern",
+  },
   resolve: {
     tsconfigPaths: true,
   },
