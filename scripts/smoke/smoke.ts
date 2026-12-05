@@ -10,19 +10,30 @@ import { Option, Schema } from "effect";
 /** The tag a whole HTML response ends with, so a truncated one lacks it. */
 const CLOSING_TAG = "</html>";
 
-export interface Route {
+interface RouteAnswer {
   /** Response headers the answer must carry, by name, with the exact value. */
   readonly headers: Readonly<Record<string, string>>;
-  /**
-   * Text only this route's own component renders, or null where the answer
-   * carries no body, as a redirect's does not.
-   */
-  readonly marker: string | null;
   /** Where a redirect must point, or null where the answer carries no body. */
   readonly location: string | null;
   readonly path: string;
   readonly status: number;
 }
+
+/**
+ * A route the run requests, by the method it requests it with. A HEAD reaches
+ * the route's GET handler and answers its status and headers without reading
+ * the body, so it names no marker.
+ */
+export type Route =
+  | (RouteAnswer & {
+      /**
+       * Text only this route's own component renders, or null where the
+       * answer carries no body, as a redirect's does not.
+       */
+      readonly marker: string | null;
+      readonly method: "GET";
+    })
+  | (RouteAnswer & { readonly marker: null; readonly method: "HEAD" });
 
 /**
  * The sign-in burst the run sends from one address after the routes.

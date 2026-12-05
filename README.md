@@ -33,13 +33,14 @@ src/
 │   ├── (home)/       # features/home のページを再エクスポートする index.tsx
 │   ├── login/        # index.tsx と、ログイン失敗を読む index.server.ts
 │   └── profile/      # index.tsx と、features/profile のサーバーモジュールを呼ぶ index.server.ts
-├── routes/       # API ルート（/api/avatars など）
+├── routes/       # API ルートと画像のルート（/api/avatars、SNS で共有したときのプレビュー画像を返す /og など）
 ├── middleware/   # すべてのリクエストに掛けるミドルウェア
 ├── features/     # 機能ごとの平らなディレクトリ。テストはモジュールの隣に置く
 │   ├── home/          # トップページ
 │   ├── login/         # ログインページとサインインの流れ
 │   ├── profile/       # プロフィールのページとフォーム、保存、ユーザーとアバターの書き込み
 │   ├── user-menu/     # ヘッダーのサインインリンクとユーザーメニュー
+│   ├── site-metadata/ # サイトの名前と説明、それを載せる head のタグと /og のプレビュー画像
 │   └── theme-toggle/  # テーマの切り替え
 ├── domain/       # データの形と、入出力をしないその規則（user の型とスキーマ）
 ├── data/         # どの機能にも属さない読み書き（サインイン中のユーザーの読み取り、user テーブルと R2 へのアクセス、アバターのキーと形式の検証）
