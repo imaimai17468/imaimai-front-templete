@@ -7,17 +7,17 @@ import {
 import type { CurrentUser } from "@/data/user/read";
 import { UpdateUserSchema } from "@/domain/user";
 import { makeRunHandler } from "@/shared/infrastructure/runtime";
-import {
-  avatarSizeVerdict,
-  MAX_AVATAR_MEGABYTES,
-} from "../_entities/avatar-size.ts";
-import type { AvatarSizeRejection } from "../_entities/avatar-size.ts";
+import { avatarSizeVerdict, MAX_AVATAR_MEGABYTES } from "./avatar-size.ts";
+import type { AvatarSizeRejection } from "./avatar-size.ts";
 import {
   ProfileWriter,
   updateProfileResult,
   uploadAvatarResult,
-} from "./update.ts";
-import type { UpdateProfileResult, UploadAvatarResult } from "./update.ts";
+} from "./update.server.ts";
+import type {
+  UpdateProfileResult,
+  UploadAvatarResult,
+} from "./update.server.ts";
 
 const AVATAR_REJECTION_MESSAGES = {
   empty: "No file selected",

@@ -1,1 +1,1 @@
-export { ProfilePage as default } from "./_components/profile-page.tsx";
+export { ProfilePage as default } from "@/features/profile/profile-page.tsx";

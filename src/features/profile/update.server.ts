@@ -7,12 +7,12 @@ import {
 import type { UserPersistenceError } from "@/data/user/persistence";
 import { CurrentUserReader } from "@/data/user/read";
 import type { UpdateUser } from "@/domain/user";
-import { AvatarWriter } from "./avatar/update.ts";
+import { AvatarWriter } from "./avatar-update.server.ts";
 import type {
   AvatarTypeUnsupported,
   AvatarUpdated,
   AvatarUploadFailed,
-} from "./avatar/update.ts";
+} from "./avatar-update.server.ts";
 
 class NotAuthenticated extends Schema.TaggedError<
   NotAuthenticated,
@@ -39,7 +39,7 @@ export class UserNames extends Context.Service<
       updatedAt: DateTime.Utc
     ) => Effect.Effect<number, UserPersistenceError>;
   }
->()("my-app/pages/profile/_gateway/update/UserNames") {
+>()("my-app/features/profile/update.server/UserNames") {
   static readonly layer = Layer.succeed(
     UserNames,
     UserNames.of({
@@ -76,7 +76,7 @@ export class ProfileWriter extends Context.Service<
       | UserPersistenceError
     >;
   }
->()("my-app/pages/profile/_gateway/update/ProfileWriter") {
+>()("my-app/features/profile/update.server/ProfileWriter") {
   static readonly layerNoDeps = Layer.effect(
     ProfileWriter,
     Effect.gen(function* () {

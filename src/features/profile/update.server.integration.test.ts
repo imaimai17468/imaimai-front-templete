@@ -5,7 +5,7 @@ import { DateTime, Effect, Layer, Option } from "effect";
 import { readUserRow } from "@/data/user/persistence";
 import { insertUser } from "@/data/user/testing/users";
 import { LocalBindings } from "@/shared/testing/local-bindings";
-import { UserNames } from "./update.ts";
+import { UserNames } from "./update.server.ts";
 
 const WRITTEN_AT = DateTime.makeUnsafe("2026-08-13T00:00:00.000Z");
 

@@ -604,6 +604,7 @@ export default defineConfig({
       files: [
         "src/data/**",
         "src/features/**/*.server.ts",
+        "src/features/**/*.server.*.ts",
         "src/features/login/dev.ts",
         "src/gateway/**",
         "src/pages/**/_gateway/**",
