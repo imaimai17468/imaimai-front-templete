@@ -47,10 +47,6 @@ const roleOf = (segments) =>
 
 /** Which layer a `src/`-relative path sits in, or `null` for none. */
 export const layerOf = (srcPath) => {
-  const role = roleOf(srcPath.split("/"));
-  if (role !== null) {
-    return role;
-  }
   const rootRole = [...ROLE_BY_ROOT].find(([root]) => isUnder(srcPath, root));
   if (rootRole !== undefined) {
     return rootRole[1];
@@ -75,11 +71,17 @@ export const layerOf = (srcPath) => {
   ) {
     return "adapter";
   }
-  // A page module Void ships to the browser, where its `.server` companion
-  // (`index.server.ts`, or `.tsx` and the other extensions Void reads) runs on
-  // the server alone.
-  if (srcPath.startsWith("src/pages/") && !SERVER_MODULE.test(srcPath)) {
-    return "page";
+  if (srcPath.startsWith("src/pages/")) {
+    const role = roleOf(srcPath.split("/"));
+    if (role !== null) {
+      return role;
+    }
+    // A page module Void ships to the browser, where its `.server` companion
+    // (`index.server.ts`, or `.tsx` and the other extensions Void reads) runs
+    // on the server alone.
+    if (!SERVER_MODULE.test(srcPath)) {
+      return "page";
+    }
   }
   if (routeRootOf(srcPath) !== null) {
     return "route";

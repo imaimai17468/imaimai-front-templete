@@ -1185,6 +1185,16 @@ describe("layer-boundaries", () => {
       expect(reportCount("/repo/src/data/user/read.ts", specifier)).toBe(1);
     });
 
+    it.each([
+      ["the data layer", "/repo/src/data/user/_components/badge.ts"],
+      ["the domain", "/repo/src/domain/_components/badge.ts"],
+    ])(
+      "should report a component import when a `_components` directory sits in %s",
+      (_label, filename) => {
+        expect(reportCount(filename, "@/shared/ui/button")).toBe(1);
+      }
+    );
+
     it("should report when the infrastructure imports the data layer", () => {
       expect(
         reportCount(
