@@ -20,8 +20,13 @@ export const SPECS: readonly Spec[] = [
       },
       {
         detail:
-          "Void Pages と @void/react（React 19）。src/pages/ のファイルが URL になり、_ で始まるディレクトリはページにならない",
+          "Void Pages と @void/react（React 19）。src/pages/ のファイルが URL になり、ページは src/features/ の機能を組み立てる",
         term: "ページ",
+      },
+      {
+        detail:
+          "src/features/<feature>/ は機能ごとの平らなディレクトリで、サーバーだけで動く *.server.ts と、コンポーネントの .tsx と、その両方から読む素の .ts を並べる。データの形と規則は src/domain、どの機能のものでもない読み書きは src/data、ドメインを知らない部品は src/shared の ui・lib・infrastructure に置く",
+        term: "コードの置き場",
       },
       {
         detail:
@@ -61,8 +66,13 @@ export const SPECS: readonly Spec[] = [
     rows: [
       {
         detail:
-          "ページ・ルートとコンポーネント → gateway → entities。逆向きの import、ページやコンポーネントが gateway から値を import すること、別のページの _ ディレクトリへの参照は tools/oxlint-plugins が落とす",
+          "ブラウザで動くページと .tsx と素の .ts が *.server.ts や src/data から値を import すること、*.server.ts と src/data がコンポーネントやページを import すること、src/domain が src/data やコンポーネントや src/shared の lib と infrastructure を import することは、tools/oxlint-plugins の layer-boundaries が落とす",
         term: "層の向き",
+      },
+      {
+        detail:
+          "機能を import できるのは、その機能自身のモジュールと src/pages・src/routes・src/middleware だけ。別の機能や src/domain・src/data・src/shared から機能を import すると feature-boundaries が落とす",
+        term: "機能の境界",
       },
       {
         detail:
