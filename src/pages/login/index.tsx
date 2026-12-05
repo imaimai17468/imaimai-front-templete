@@ -1,1 +1,1 @@
-export { LoginPage as default } from "./_components/login-page.tsx";
+export { LoginPage as default } from "@/features/login/login-page.tsx";
