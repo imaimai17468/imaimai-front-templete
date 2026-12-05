@@ -25,12 +25,12 @@ export const ModeToggle = () => {
   );
 
   useEffect(() => {
-    if (needsThemeNormalization(theme)) {
+    if (needsThemeNormalization({ theme })) {
       setTheme("light");
     }
   }, [theme, setTheme]);
 
-  const { current, next } = resolveThemeCycle(theme, mounted);
+  const { current, next } = resolveThemeCycle({ theme }, mounted);
   const ariaLabel = toggleLabel(mounted, current);
 
   const toggleTheme = useCallback(() => {
