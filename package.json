@@ -68,7 +68,7 @@
     "drizzle-orm": "0.45.4",
     "fallow": "3.34.1",
     "fast-check": "4.11.0",
-    "jsdom": "30.0.1",
+    "jsdom": "31.0.1",
     "miniflare": "5.20261116.0-beta",
     "mootant": "0.2.0",
     "oxfmt": "0.79.0",
