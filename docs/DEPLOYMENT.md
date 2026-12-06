@@ -32,8 +32,16 @@ ID を引き継ぐ。
 作るマイグレーションが当たっていない D1 では `/api/auth/` 以下がすべて 500 を返す。
 
 Void に移る前のデプロイ方法で作った Worker・D1・R2 は引き継がない。Void は新しい
-リソースを作り、古いリソースはアカウントに残る。消すときは Cloudflare の
-ダッシュボードか wrangler で消す。
+リソースを作り、古いリソースはアカウントに残る。消すときは `cf` で消す。
+
+```bash
+bunx cf workers delete <Worker の名前>
+bunx cf d1 delete <データベースの ID>
+bunx cf r2 buckets delete <バケットの名前>
+```
+
+R2 のバケットは、中のオブジェクトを消して空にしないと消せない。どれもアカウントに届くので、
+モデルは実行しない。
 
 ## ログ
 
@@ -50,8 +58,8 @@ Worker を流し続けるだけで履歴は読めない。このコマンドは�
 `.claude/skills/prod-logs/SKILL.md` にある。
 
 【要確認】Void が Worker の Workers Logs（`observability`）を有効にするかは
-確かめていない。有効なら、Cloudflare ダッシュボードの Observability タブか、
-プロジェクト MCP `cloudflare-observability` からも読める。
+確かめていない。有効なら、`cf` の `bunx cf observability tail`（流れてくるイベント）と
+`bunx cf o11y telemetry query`（問い合わせ）か、プロジェクト MCP `cloudflare-observability` からも読める。
 
 - Cursor: `.cursor/mcp.json`。初回は Cloudflare の OAuth。ツールは
   `query_worker_observability`、`observability_keys`、`observability_values`
