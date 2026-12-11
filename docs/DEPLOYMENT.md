@@ -9,14 +9,34 @@ Cloudflare **Workers** へのデプロイと、その後の切り戻し・秘密
 ## デプロイ
 
 ```bash
-bunx void auth login   # 初回だけ。デプロイ先（Cloudflare か Void のプラットフォーム）を選んでログインする
+bunx void connect      # チェックアウトごとに一度。デプロイ先（Cloudflare か Void のプラットフォーム）を選んでログインする
 bun run deploy         # void deploy を実行する
 ```
 
-デプロイ先は `.void/project.json` に保存され、`--platform cloudflare` か
-`--platform void` で上書きできる。初回のデプロイのあとにできる `void.lock.json` は
-コミットする。別のマシンや CI からデプロイするときは、このファイルがリソースの
-ID を引き継ぐ。
+`void connect` が選んだデプロイ先は `.void/project.json` に保存される。`void deploy`、
+`void secret`、`void project logs` はデプロイ先をこのファイルから読む。`.void/` は
+gitignore の対象なので、初回のデプロイをしたチェックアウトの外（別のマシン、CI、
+新しい worktree）にはこのファイルが無い。そこでは先に `void connect` を実行する。
+実行しないまま `void deploy` を非対話で実行すると、次のエラーで止まる。
+
+```text
+Found .void-wrangler.jsonc without a deployment destination. Run void deploy interactively to link the existing Worker, or use void deploy --platform cloudflare with Cloudflare credentials in CI.
+```
+
+初回のデプロイのあとにできる `void.lock.json` はコミットする。このファイルが引き継ぐのは
+リソースの ID と Cloudflare のアカウントで、デプロイ先は引き継がない。
+
+非対話のシェルや CI では、デプロイ先を引数か環境変数で渡す
+（`node_modules/void/docs/reference/cli/auth.md`、`reference/cli/deploy.md`）。
+
+| デプロイ先 | 渡し方 |
+|---|---|
+| Cloudflare | `CLOUDFLARE_API_TOKEN` と、トークンが複数のアカウントに届くときは `CLOUDFLARE_ACCOUNT_ID` を置いて `bunx void connect --platform cloudflare` を実行する。デプロイだけなら `bunx void deploy --platform cloudflare` でもよい。Worker とアカウントは `void.config.ts` と `void.lock.json` から決まる |
+| Void のプラットフォーム | `VOID_TOKEN` と `VOID_API_URL` を置いて `bunx void connect "$VOID_API_URL" --no-login` を実行し、プロジェクトを `VOID_PROJECT` か `--project <slug>` で選ぶ |
+
+デプロイ先が決まっているフォークでは、`package.json` の `deploy` スクリプトに
+`--platform cloudflare` か `--platform void` を書き足してよい。書き足しても
+`void secret` と `void project logs` は `.void/project.json` を読むので、`void connect` は省けない。
 
 デプロイ前に確認すること:
 
