@@ -20,7 +20,9 @@ Worker の名前はダッシュボードで自分のリソースを見分ける�
 
 D1 と R2 は Void がコードの import から推測し、`bun run dev` は Cloudflare の
 アカウント無しにそれらをローカルで動かす。本番の D1 / R2 / Worker は最初の
-`bun run deploy` が作る。手順は
+`bun run deploy` が作る。その前に `bunx void connect` でデプロイ先（Cloudflare か
+Void のプラットフォーム）を選ぶ。選んだデプロイ先は gitignore された `.void/project.json`
+に入るので、別のマシンや CI でも同じ手順が要る。手順は
 [DATABASE_SETUP.md](./DATABASE_SETUP.md)、デプロイ後の運用は
 [DEPLOYMENT.md](./DEPLOYMENT.md) を参照。
 

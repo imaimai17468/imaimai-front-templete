@@ -9,7 +9,7 @@ Every `void` command that reaches the deployed Worker waits for the user, as AGE
 
 ## Fetch
 
-**Hand the command to the user.** Give them this one, run from the repository root on a machine signed in with `void auth login`:
+**Hand the command to the user.** Give them this one, run from the root of a checkout where `void connect` has saved the deployment destination in `.void/project.json`, which is gitignored and so absent from a fresh clone or worktree:
 
 ```sh
 bunx void project logs --level error
