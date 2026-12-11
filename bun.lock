@@ -30,7 +30,7 @@
         "@testing-library/dom": "10.4.1",
         "@testing-library/jest-dom": "8.0.0",
         "@testing-library/react": "16.3.3",
-        "@totto2727/oxlint": "0.2.0",
+        "@totto2727/oxlint": "0.7.0",
         "@types/node": "26.4.1",
         "@types/react": "19.3.3",
         "@types/react-dom": "19.3.0",
@@ -791,7 +791,7 @@
 
     "@testing-library/user-event": ["@testing-library/user-event@14.6.13", "", { "peerDependencies": { "@testing-library/dom": ">=7.21.4" } }, "sha512-2LVZGptuB5un1Cu/u31o9adkCwbsUTMp4B4p04xupI7uobvTIpgKidSdShqZiReo/mQmvR9xjgdgTgge4oAbYA=="],
 
-    "@totto2727/oxlint": ["@totto2727/oxlint@0.2.0", "", { "dependencies": { "@oxlint/plugins": "^1.87.0", "effect": "^4.0.2", "oxlint": "^1.87.0", "typescript-api": "npm:typescript@^6.0.3" } }, "sha512-agfyNUvoCMFJJnxYTkdCsdrVVt6+qrGYFoOP7Tq9/C/HuLG8oiDor6XTE433bg+MCId5/9fuwBA4qHDyrNiBlQ=="],
+    "@totto2727/oxlint": ["@totto2727/oxlint@0.7.0", "", { "dependencies": { "@oxlint/plugins": "^1.94.0", "effect": "^4.1.5", "oxlint": "^1.94.0", "typescript-api": "npm:typescript@^6.0.3" } }, "sha512-W1bgAGSWYv0WhTua0wVe3RgIIeiz3QMemk6BbvGCSZgI5TvjluEa+uBjBsPbA3/tYi0hk+1FioXUQAZwj5cy9Q=="],
 
     "@tsrs/darwin-arm64": ["@tsrs/darwin-arm64@7.1.0-beta.tsrs2", "", { "os": "darwin", "cpu": "arm64" }, "sha512-VMsXBPFD0SO5p7XrXhLutPmnpHc4kMIt7uztBJoHr/5Jd6qC8eH/TomobdPGugw27U3uiW2wJDqYjqYq5fxoCA=="],
 
