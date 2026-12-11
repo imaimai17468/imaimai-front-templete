@@ -33,7 +33,7 @@
     "db:migrate": "void db migrate"
   },
   "dependencies": {
-    "@void/react": "1.13.0",
+    "@void/react": "1.14.0",
     "better-auth": "1.7.26",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
@@ -64,7 +64,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.0.3",
     "@vitest/coverage-v8": "5.1.0",
-    "cf": "1.0.0-rc.7",
+    "cf": "1.0.0",
     "drizzle-orm": "0.45.4",
     "fallow": "3.34.1",
     "fast-check": "4.11.0",
@@ -87,7 +87,7 @@
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
     "vite-plus": "1.7.0",
     "vitest": "5.1.0",
-    "void": "1.13.0",
+    "void": "1.14.0",
     "yaml": "2.9.1"
   },
   "overrides": {
