@@ -1,6 +1,7 @@
 /**
  * Vite+ bundles exact versions of the tools it drives, and Void depends on the
- * Drizzle this project's code shares with it. This project restates those
+ * Drizzle this project's code shares with it and on the `cf` CLI that runs
+ * its Cloudflare operations. This project restates those
  * versions so each package resolves one copy, and a dependency bump that moves
  * one side without the other splits the graph the restatement exists to keep
  * single. This compares the two sides and fails on every disagreement.
@@ -109,6 +110,12 @@ const PINS: readonly Pin[] = [
     bundled: floorVersionOf(voidPackage.dependencies["drizzle-orm"]),
     declared: exactVersionOf(declared["drizzle-orm"]),
     label: "devDependencies.drizzle-orm",
+    source: VOID,
+  },
+  {
+    bundled: exactVersionOf(voidPackage.dependencies.cf),
+    declared: exactVersionOf(declared.cf),
+    label: "devDependencies.cf",
     source: VOID,
   },
   {
