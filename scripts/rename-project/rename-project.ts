@@ -62,12 +62,30 @@ const RENAMED_FILE_TYPE =
  */
 const OWN_DIRECTORY = "scripts/rename-project/";
 
+/**
+ * The fork guide, which names the template's initial project name and its dev
+ * host to tell a fork what to rename, so a rename that rewrote it would leave
+ * the guide naming the fork's own name as the template's.
+ */
+const FORK_GUIDE = "docs/FORKING.md";
+
 /** Whether the tracked file at `path` is text this command reads for the name. */
 export const isRenamedFile = (path: string): boolean =>
-  RENAMED_FILE_TYPE.test(path) && !String.startsWith(OWN_DIRECTORY)(path);
+  RENAMED_FILE_TYPE.test(path) &&
+  !String.startsWith(OWN_DIRECTORY)(path) &&
+  path !== FORK_GUIDE;
 
 /** Whether the working tree holds changes no commit records. */
 export type WorktreeState = "clean" | "dirty";
+
+/**
+ * A service key's opening for `name`: `()(`, then the quote, with any line
+ * break and indent the formatter puts between them when the key is too long
+ * for one line. `name` passed `PROJECT_NAME`, so it holds no character a
+ * pattern reads specially.
+ */
+const serviceKey = (name: string) =>
+  new RegExp(`(\\(\\)\\(\\s*")${name}/`, "gu");
 
 /**
  * The dev server's host name for `name`, at a name boundary, so renaming `app`
@@ -91,7 +109,7 @@ const renamedText = (
     ? String.replace(nameField(from), nameField(to))(text)
     : text;
   const withServiceKeys = SOURCE_FILE.test(path)
-    ? String.replaceAll(`()("${from}/`, `()("${to}/`)(withManifestName)
+    ? String.replaceAll(serviceKey(from), `$1${to}/`)(withManifestName)
     : withManifestName;
   return String.replaceAll(devHost(from), `${to}.localhost`)(withServiceKeys);
 };
