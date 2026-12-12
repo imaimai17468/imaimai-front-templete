@@ -62,6 +62,18 @@ for OTHER_ENV in "$TREE"/.env.* "$TREE"/.dev.vars*; do
   [ -e "$OTHER_ENV" ] || continue
   SETUP+=("${OTHER_ENV##*/} at the root stops bun run dev (fix: move its values into $LOCAL_ENV, then remove it)")
 done
+# A fork that skipped `bun run rename-project` keeps the template's name, and
+# portless builds the dev host from it, so its `bun run dev` claims the host the
+# template's own dev server holds and stops on "already registered". The
+# template is told apart by the repository name in its origin URL, which a
+# rename leaves alone; a copy with no origin counts as a fork.
+PROJECT_NAME="$(sed -n 's/^  "name": "\(.*\)",$/\1/p' "$TREE/package.json" 2>/dev/null | head -n 1)"
+ORIGIN="$(git -C "$TREE" remote get-url origin 2>/dev/null || true)"
+ORIGIN_REPO="${ORIGIN%.git}"
+ORIGIN_REPO="${ORIGIN_REPO##*/}"
+if [ "$PROJECT_NAME" = "my-app" ] && [ "$ORIGIN_REPO" != "imaimai-front-templete" ]; then
+  SETUP+=("package.json still names the project my-app, the template's name, so bun run dev serves under the same portless host as the template and stops if that one is running. Do not work around it with PORTLESS=0 (fix: bun run rename-project <name>, as docs/FORKING.md says)")
+fi
 [ -f "$TREE/.void/tsconfig.json" ] || SETUP+=(".void/tsconfig.json absent, so the type check cannot resolve void/env, void/db or @auth-schema (fix: bun run setup, or bun run generate-void)")
 
 if [ "${#CREATED[@]}" -gt 0 ]; then
