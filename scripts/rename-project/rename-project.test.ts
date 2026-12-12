@@ -74,6 +74,27 @@ describe(planRename, () => {
     ]);
   });
 
+  it("should rewrite a service key's leading segment when the formatter wrapped the key onto the next line", () => {
+    const plan = planRename(
+      ["zenn-award"],
+      "my-app",
+      [
+        {
+          path: "src/shared/session.ts",
+          text: '>()(\n  "my-app/shared/session/CurrentSession"\n) {',
+        },
+      ],
+      "clean"
+    );
+
+    expect(plan.kind === "rename" && plan.files).toStrictEqual([
+      {
+        path: "src/shared/session.ts",
+        text: '>()(\n  "zenn-award/shared/session/CurrentSession"\n) {',
+      },
+    ]);
+  });
+
   it("should rewrite the dev server's host name when any tracked file names it", () => {
     const plan = renamedTo("zenn-award");
 
@@ -225,6 +246,7 @@ describe(isRenamedFile, () => {
     ["public/favicon.svg", false],
     ["public/readme.md.png", false],
     ["scripts/rename-project/rename-project.test.ts", false],
+    ["docs/FORKING.md", false],
     ["public/logo.png", false],
   ])(
     "should answer whether to scan %s when deciding which files the rename reads",
