@@ -63,6 +63,79 @@ bunx cf r2 buckets delete <バケットの名前>
 R2 のバケットは、中のオブジェクトを消して空にしないと消せない。どれもアカウントに届くので、
 モデルは実行しない。
 
+## Custom Domain を付けてデプロイする
+
+Cloudflare に直接デプロイする Worker に Custom Domain を付ける方法は 2 つある
+（`node_modules/void/docs/reference/cli/domains.md`）。
+
+- `void.config.ts` の `cloudflare` に `routes` を書き、`void deploy` で付ける。
+  `void.config.ts` に書いた `routes` は、Void が `void.lock.json` に記録した `routes` を
+  置き換える（`node_modules/void/docs/reference/config.md`）。`void domain add` で付けた
+  あとに `routes` を書くときは、付けたホスト名も `routes` に書く
+
+  ```ts
+  cloudflare: {
+    name: "my-project",
+    routes: [{ custom_domain: true, pattern: "app.example.com" }],
+  },
+  ```
+
+- デプロイ済みの Worker に `bunx void domain add app.example.com` で付ける。ルートは
+  その場で Cloudflare に反映され、DNS と TLS は選んだアカウントのゾーンで Cloudflare が
+  用意する。このとき Void は `void.config.ts` を書き換えず、ルートを `void.lock.json` に
+  記録する（`node_modules/void/dist/` の `changeCloudflareDomain` と `persistCloudflareConfig`）
+  ので、変わった `void.lock.json` はコミットする。サブドメインは 1 つずつ追加する
+
+どちらもアカウントに届く操作なので、モデルは実行しない。
+
+**Custom Domain を足した直後のデプロイは、DNS が反映される前の readiness 確認で失敗することがある。**
+Worker に workers.dev の URL もプレビュー URL も無いとき、`void deploy` は Worker を上げたあと、
+最初の Custom Domain の `/__void/ready` にリクエストを送って動作を確かめる。`routes` を書いて
+`workers_dev` と `preview_urls` を書かなければ、Void は両方を無効として扱うので、この場合に当たる
+（`node_modules/@void/deploy-cloudflare/dist/index.mjs`）。新しいホスト名が DNS でまだ引けない
+うちは、この確認が失敗しやすい。`routes` を書いた初回のデプロイでは、次のメッセージで止まる
+（`bootstrap-readiness-failed`）。
+
+```text
+deploy: the first Worker deployment did not pass /__void/ready.
+Cloudflare requires this bootstrap to be non-versioned, so the new Worker is already active;
+inspect its logs and `void project status` before retrying.
+```
+
+このとき Worker はもう有効で、Custom Domain も付いている。Cloudflare は最初のデプロイを
+版に分けずにすぐ有効にするので、readiness 確認が失敗しても Worker は無効に戻らない。
+
+2 回目からのデプロイ（初回の再実行と、`void domain add` のあとのデプロイを含む）は、新しい版を
+有効にする前に readiness を確かめ、失敗すると前の版に戻す
+（`node_modules/void/docs/integrations/cloudflare.md` の Readiness and rollback）。
+readiness のリクエストは `void deploy` を実行したマシンから、そのマシンの名前解決で送られる。
+そのため、デプロイするマシンから名前が引けないうちに実行すると失敗し、新しい版は有効にならない。
+実行の前に、`/__void/ready` が次の 2 つの経路でどちらも 200 を返すことを確かめる。
+
+1. 公開 DNS で名前が引けて、Cloudflare の IP に向けたリクエストが 200 になる。
+   `--resolve` は名前解決を飛ばして指定の IP に送るので、ローカルのキャッシュに左右されない
+
+   ```bash
+   dig +short app.example.com @1.1.1.1
+   dig +short app.example.com @8.8.8.8
+   curl -sS -o /dev/null -w '%{http_code}\n' \
+     --resolve app.example.com:443:<dig が返した IP> \
+     https://app.example.com/__void/ready
+   ```
+
+2. デプロイするマシンの名前解決でも 200 になる
+
+   ```bash
+   curl -sS -o /dev/null -w '%{http_code}\n' https://app.example.com/__void/ready
+   ```
+
+1 が 200 で 2 が名前解決で失敗するときは、マシンが使うリゾルバのどこか（OS のキャッシュか、
+ルーターやプロバイダの DNS サーバー）が、まだ引けなかったころの答えを否定キャッシュしている。
+macOS の `sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder` が消すのは OS の
+キャッシュだけなので、それでも 2 が失敗するときはキャッシュが切れるのを待つ。
+
+両方が 200 になったら `bun run deploy` を実行し、成功したら `void.lock.json` をコミットする。
+
 ## ログ
 
 `void project logs` がデプロイ済み Worker のログを読む。
