@@ -70,7 +70,7 @@
     "fast-check": "4.11.0",
     "jsdom": "31.0.1",
     "miniflare": "5.20261116.0-beta",
-    "mootant": "0.2.0",
+    "mootant": "0.3.0",
     "oxfmt": "0.79.0",
     "oxlint": "1.94.0",
     "oxlint-plugin-effect": "0.12.1",
