@@ -20,7 +20,10 @@ const PROFILE_QUERY = 'select "id", "name" from "user" where "user"."id" = ?';
 // ときにもこのテストを書き換えることになる。
 const makeFakes = (read: CurrentSession["Service"]["read"]) => {
   const findProfile = vi.fn<UserProfiles["Service"]["findProfile"]>();
-  const layer = CurrentUserReader.layerNoDeps.pipe(
+  // `makeRunHandler` builds through one memo map shared by every runtime in
+  // the worker, so without `Layer.fresh` the reader built here on the fake
+  // session is the one a later file in the same worker receives.
+  const layer = Layer.fresh(CurrentUserReader.layerNoDeps).pipe(
     Layer.provide(
       Layer.merge(
         Layer.succeed(CurrentSession, CurrentSession.of({ read })),
