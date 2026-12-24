@@ -71,7 +71,7 @@ export const resolveImportTarget = (importerSrcPath, specifier) => {
  * Visitors that hand `check` every import and re-export a module makes: its
  * node, its specifier, and whether it brings in types alone.
  *
- * @param {(found: ImportFound) => void} check Receives each statement that names a module.
+ * @param {(found: ImportFound) => void} check - Receives each statement that names a module.
  * @returns {Required<ImportVisitors>} One visitor per kind of import statement.
  */
 export const importVisitorsOf = (check) => {

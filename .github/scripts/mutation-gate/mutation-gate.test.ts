@@ -47,6 +47,7 @@ describe(readReportFile, () => {
     const report = readReportFile(
       new URL("no-such-report.json", import.meta.url)
     );
+
     expect(
       report.kind === "unreadable" && report.detail.includes("ENOENT")
     ).toBeTruthy();
@@ -144,6 +145,7 @@ describe(decideMutationGate, () => {
     "should report no-report with the decode error when the report $what",
     ({ text }) => {
       const verdict = decideMutationGate({ kind: "read", text }, ["src/a.ts"]);
+
       expect(
         verdict.kind === "no-report" && verdict.detail.length > 0
       ).toBeTruthy();
