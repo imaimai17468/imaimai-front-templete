@@ -134,10 +134,12 @@ it. The first production-build audit confirms a row marked provisional or replac
 | CLS | ≤ 0.02 | Every page has measured 0.00, and 0.1 is five times this target |
 | INP | ≤ 200 ms | web.dev's good threshold, kept until an audit measures one, because the trace carries no interaction |
 | Largest client chunk | < 500 kB minified | Vite's `build.chunkSizeWarningLimit` default, so `bun run build` prints no chunk warning |
-| Scripts every page loads | ≤ 250 kB gzip | The entry's chunks (`index`, `react`, `effect`, `utils`) total about 207 kB gzip |
+| Scripts every page loads | ≤ 250 kB gzip | The `pages-client` entry and the root `layout` chunk with their static imports measured 189,633 bytes gzip on 2026-12-24 |
 
-Read the two chunk rows from `bun run build`'s `dist/client/assets/` with the production build,
-and the rest from step 4's runs against the production build. A dev-server run settles only
+Read the two chunk rows from `bun run build`'s `dist/client/assets/`. Every page loads the `pages-client`
+entry and the root `layout` chunk, so the second row is the gzip total of those two and every
+chunk their static `import` statements reach, leaving out what only a dynamic `import()` loads.
+Take the rest from step 4's runs against the production build. A dev-server run settles only
 accessibility, SEO and CLS, and an audit that fails only on an element the dev build alone
 ships, such as the react-grab toolbar, is named in the page's section rather than counted
 against the target.
