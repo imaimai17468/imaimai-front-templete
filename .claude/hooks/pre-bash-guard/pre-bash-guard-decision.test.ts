@@ -582,6 +582,7 @@ describe(decideCommand, () => {
     "should refuse %j with a reason naming the heredoc markers when it holds one",
     (command) => {
       const decision = decideCommand(command);
+
       expect(decision.kind === "refuse" ? decision.reason : "").toContain(
         "holds U+E000, U+E001 or U+E002"
       );
@@ -614,6 +615,7 @@ describe(hookOutput, () => {
 
   it("should name the subcommands that take a message when the command is refused", () => {
     const output = hookOutput("cat .env");
+
     expect([
       output.includes("`git commit`, `git tag`"),
       output.includes("`git notes add`"),

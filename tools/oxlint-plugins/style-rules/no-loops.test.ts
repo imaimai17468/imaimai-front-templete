@@ -16,6 +16,7 @@ describe("no-loops", () => {
     const context = createMockContext();
     const node = { type };
     rule.create(context)[type](node);
+
     expect(context.report).toHaveBeenCalledExactlyOnceWith({
       message: expect.stringContaining("Loops are forbidden"),
       node,
