@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vite-plus/test";
 import { FieldError } from "./field-error.tsx";
 import { render } from "./render.tsx";

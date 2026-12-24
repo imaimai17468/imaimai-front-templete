@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it, vi } from "@effect/vitest";
 import { Effect, Option } from "effect";
 import type { MemoryAuth } from "@/shared/infrastructure/auth/testing/auth-server";

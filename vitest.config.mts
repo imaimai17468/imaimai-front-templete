@@ -59,7 +59,9 @@ export default defineConfig({
   },
   plugins: [react()],
   test: {
-    environment: "jsdom",
+    // A file that needs a DOM names jsdom in a `@vitest-environment` comment.
+    // Building jsdom for all 72 files took a third of the run, and 5 need it.
+    environment: "node",
     // `vitest doctor` measured the suite 18% faster on worker threads than on
     // the default forks. The vm pools fail here, because Better Auth signs
     // cookies with `crypto.subtle`, which a VM context does not expose.
