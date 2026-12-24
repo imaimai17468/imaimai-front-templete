@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { Option } from "effect";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { MemoryAuth } from "@/shared/infrastructure/auth/testing/auth-server";

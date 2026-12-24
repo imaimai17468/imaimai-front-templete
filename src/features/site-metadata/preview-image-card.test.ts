@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { cacheVersionOf } from "./cache-version.ts";
