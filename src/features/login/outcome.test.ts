@@ -31,7 +31,7 @@ describe(socialSignInOutcome, () => {
 
     expect(outcome).toStrictEqual({
       kind: "failed",
-      message: "sign-in failed",
+      message: "サインインできませんでした",
     });
   });
 });
@@ -55,7 +55,7 @@ describe(signInThrewOutcome, () => {
 
     expect(outcome).toStrictEqual({
       kind: "failed",
-      message: "sign-in failed",
+      message: "サインインできませんでした",
     });
   });
 });
