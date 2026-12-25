@@ -17,14 +17,14 @@ describe(SubmitLabel, () => {
   it("should show a spinner beside the progress text when isPending is true", () => {
     expect(rendered(true)).toStrictEqual({
       spinnerCount: 1,
-      text: "Updating…",
+      text: "保存中…",
     });
   });
 
   it("should show the action label alone when isPending is false", () => {
     expect(rendered(false)).toStrictEqual({
       spinnerCount: 0,
-      text: "Update Profile",
+      text: "プロフィールを保存",
     });
   });
 });
