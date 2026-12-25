@@ -4,7 +4,7 @@ mise install                 # Node / Bun / actionlint / shellcheck を mise.tom
 bun run setup                # 依存・git hooks・生成ファイル・.env をまとめて用意
 bun run dev`;
 
-interface Spec {
+export interface Spec {
   readonly heading: string;
   readonly rows: readonly { readonly term: string; readonly detail: string }[];
 }
@@ -15,28 +15,13 @@ export const SPECS: readonly Spec[] = [
     rows: [
       {
         detail:
-          "Void が配線する Better Auth と Google OAuth。/login でサインインし、/profile の loader がサインインしていない訪問を /login へリダイレクトする",
+          "Void が配線する Better Auth と Google OAuth。`/login` でサインインし、`/profile` の loader がサインインしていない訪問を `/login` へリダイレクトする",
         term: "認証",
       },
       {
         detail:
-          "Void Pages と @void/react（React 19）。src/pages/ のファイルが URL になり、ページは src/features/ の機能を組み立てる",
-        term: "ページ",
-      },
-      {
-        detail:
-          "src/features/<feature>/ は機能ごとの平らなディレクトリで、サーバーだけで動く *.server.ts と、コンポーネントの .tsx と、その両方から読む素の .ts を並べる。データの形と規則は src/domain、どの機能のものでもない読み書きは src/data、ドメインを知らない部品は src/shared の ui・lib・infrastructure に置く",
-        term: "コードの置き場",
-      },
-      {
-        detail:
-          "Cloudflare D1 と Drizzle ORM。認証のテーブルは Void が生成するスキーマから @auth-schema で読む",
+          "Cloudflare D1 と Drizzle ORM。認証のテーブルは Void が生成するスキーマから `@auth-schema` で読む",
         term: "データ",
-      },
-      {
-        detail:
-          "ページの index.server.ts が loader と action を持つ。loader の返り値がコンポーネントの props になり、フォームは action へ送られ、書き込みのあと Void が loader を走らせ直す",
-        term: "データ取得",
       },
       {
         detail: "Cloudflare R2。プロフィール画像のアップロードが動く",
@@ -44,7 +29,27 @@ export const SPECS: readonly Spec[] = [
       },
       {
         detail:
-          "shadcn/ui（new-york）と Tailwind CSS v4。bunx shadcn@latest add [component-name] で足す",
+          "Cloudflare Workers。Void がコードの import から D1 と R2 を推測し、`bun run dev` ではローカルに、`bun run deploy` では Cloudflare に Worker と一緒に立てる",
+        term: "実行環境",
+      },
+      {
+        detail:
+          "Void Pages と `@void/react`（React 19）。`src/pages/` のファイルが URL になり、ページは `src/features/` の機能を組み立てる",
+        term: "ページ",
+      },
+      {
+        detail:
+          "ページの `index.server.ts` が loader と action を持つ。loader の返り値がコンポーネントの props になり、フォームは action へ送られ、書き込みのあと Void が loader を走らせ直す",
+        term: "データ取得",
+      },
+      {
+        detail:
+          "`src/features/<feature>/` は機能ごとの平らなディレクトリで、サーバーだけで動く `*.server.ts` と、コンポーネントの `.tsx` と、その両方から読む素の `.ts` を並べる。データの形と規則は `src/domain`、どの機能のものでもない読み書きは `src/data`、ドメインを知らない部品は `src/shared` の ui・lib・infrastructure に置く",
+        term: "コードの置き場",
+      },
+      {
+        detail:
+          "shadcn/ui（new-york）と Tailwind CSS v4。`bunx shadcn@latest add [component-name]` で足す",
         term: "UI",
       },
       {
@@ -54,11 +59,9 @@ export const SPECS: readonly Spec[] = [
       },
       { detail: "Vitest と Testing Library", term: "テスト" },
       {
-        detail:
-          "Cloudflare Workers。Void がコードの import から D1 と R2 を推測し、bun run dev ではローカルに、bun run deploy では Cloudflare に Worker と一緒に立てる",
-        term: "実行環境",
+        detail: "Bun。バージョンは `mise.toml` が固定する",
+        term: "パッケージ",
       },
-      { detail: "Bun。バージョンは mise.toml が固定する", term: "パッケージ" },
     ],
   },
   {
@@ -66,27 +69,27 @@ export const SPECS: readonly Spec[] = [
     rows: [
       {
         detail:
-          "ブラウザで動くページ、コンポーネント、機能の素の .ts は、機能の *.server.ts と src/data から値を import できない。機能の *.server.ts と src/data はコンポーネントとページを、src/domain は src/data とコンポーネントと src/shared の lib・infrastructure を import できない。どれも tools/oxlint-plugins の layer-boundaries が落とす",
-        term: "層の向き",
-      },
-      {
-        detail:
-          "src/ の中で機能を import できるのは、その機能自身のモジュールと src/pages・src/routes・src/middleware だけ。別の機能や src/domain・src/data・src/shared から機能を import すると feature-boundaries が落とす",
-        term: "機能の境界",
-      },
-      {
-        detail:
-          "staged なファイルに oxlint --type-aware と oxfmt --check（vp staged）",
+          "staged なファイルに `oxlint --type-aware` と `oxfmt --check`（`vp staged`）",
         term: "コミット前",
       },
       {
-        detail: "bun run check（Vite+ の git フック）",
+        detail: "`bun run check`（Vite+ の git フック）",
         term: "push 前",
       },
       {
         detail:
-          "純関数のモジュールは分岐 100% を vitest.config.mts が per-file で強制する",
+          "純関数のモジュールは分岐 100% を `vitest.config.mts` がファイルごとに強制する",
         term: "テスト",
+      },
+      {
+        detail:
+          "ブラウザで動くページ、コンポーネント、機能の素の `.ts` は、機能の `*.server.ts` と `src/data` から値を import できない。機能の `*.server.ts` と `src/data` はコンポーネントとページを、`src/domain` は `src/data` とコンポーネントと `src/shared` の lib・infrastructure を import できない。どれも `tools/oxlint-plugins` の layer-boundaries が落とす",
+        term: "層の向き",
+      },
+      {
+        detail:
+          "`src/` の中で機能を import できるのは、その機能自身のモジュールと `src/pages`・`src/routes`・`src/middleware` だけ。別の機能や `src/domain`・`src/data`・`src/shared` から機能を import すると feature-boundaries が落とす",
+        term: "機能の境界",
       },
       {
         detail: "fallow が未使用の依存とエクスポートとファイルを検出する",
@@ -108,23 +111,23 @@ export const SPECS: readonly Spec[] = [
     rows: [
       {
         detail:
-          "規約の本体。毎セッション読み込まれる（CLAUDE.md はこれを読み込むだけ）",
-        term: "AGENTS.md",
+          "規約の本体。毎セッション読み込まれる（`CLAUDE.md` はこれを読み込むだけ）",
+        term: "`AGENTS.md`",
       },
       {
         detail:
           "規約の分冊。対象のファイルやコマンドに触れたとき、フックがそのファイルを読むよう指示する",
-        term: ".claude/hooks/guidance/",
+        term: "`.claude/hooks/guidance/`",
       },
       {
         detail:
           "名前のついた作業の手順。チケット粒度の作業は ticket-work が持つ",
-        term: ".claude/skills/",
+        term: "`.claude/skills/`",
       },
       {
         detail:
           "規約を機械的に強制する側。SessionStart で依存の欠落を報告し、Bash 実行前にガードを掛け、Stop で品質ゲートを回す",
-        term: ".claude/hooks/",
+        term: "`.claude/hooks/`",
       },
     ],
   },
