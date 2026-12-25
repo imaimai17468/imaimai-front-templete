@@ -288,7 +288,7 @@ export default defineConfig({
       },
     },
     {
-      files: ["config/vitest/setup.ts", "src/features/profile/render.tsx"],
+      files: ["config/vitest/setup.ts", "src/shared/testing/render.tsx"],
       rules: {
         // vitest.config.mts sets no `globals`, so the import is what defines
         // `vi` and `onTestFinished` in these two.
