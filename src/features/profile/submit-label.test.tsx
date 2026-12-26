@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vite-plus/test";
-import { render } from "./render.tsx";
+import { render } from "@/shared/testing/render";
 import { SubmitLabel } from "./submit-label.tsx";
 
 const rendered = (isPending: boolean) => {

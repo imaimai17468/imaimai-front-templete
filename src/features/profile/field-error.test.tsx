@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vite-plus/test";
+import { render } from "@/shared/testing/render";
 import { FieldError } from "./field-error.tsx";
-import { render } from "./render.tsx";
 
 describe(FieldError, () => {
   it("should show the message under the id the field points at when the field was refused", () => {

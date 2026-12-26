@@ -1,17 +1,24 @@
 import { PageTitle } from "@/shared/ui/page-title/page-title";
 import { CodeBlock } from "./code-block.tsx";
+import {
+  DISCLOSURE_SUMMARY_CLASS,
+  DisclosureChevron,
+} from "./disclosure-chevron.tsx";
 import { ExternalLink } from "./external-link.tsx";
 import { LINKS, SETUP, SPECS } from "./home.content.ts";
+import { InlineCodeText } from "./inline-code-text.tsx";
 import { Section } from "./section.tsx";
+import { SpecList } from "./spec-list.tsx";
 
 export const HomePage = () => (
   <div className="flex flex-col gap-12 pb-16">
     <section className="flex flex-col gap-3">
-      <PageTitle>imaimai-front-templete</PageTitle>
+      <PageTitle>
+        Void Pages を Cloudflare Workers で動かすフルスタックテンプレート
+      </PageTitle>
       <p className="max-w-prose text-muted-foreground">
-        Void Pages を Cloudflare Workers
-        で動かすフルスタックテンプレート。認証とデータベースとストレージは配線済みで、規約は文書だけでなく
-        lint プラグインと git hook にも置いてある。
+        認証とデータベースとストレージは配線済みで、規約は文書だけでなく lint
+        プラグインと git hook にも置いてある。
       </p>
       <ExternalLink href="https://github.com/imaimai17468/imaimai-front-templete">
         GitHub
@@ -21,40 +28,22 @@ export const HomePage = () => (
     <Section heading="セットアップ">
       <CodeBlock label="セットアップコマンド" code={SETUP} />
       <p className="max-w-prose text-sm text-muted-foreground">
-        http://my-app.localhost:1355 でアクセスできる（portless が名前付き URL
-        を割り当てる）。
-        <code className="font-mono text-foreground">
-          src/features/home/home-page.tsx
-        </code>{" "}
-        を編集して開発を始められます。
+        <InlineCodeText copy="`http://my-app.localhost:1355` で開ける（portless が名前付きの URL を割り当てる）。`src/features/home/home-page.tsx` を編集すると開発を始められる。" />
       </p>
-      <p className="max-w-prose text-sm text-muted-foreground">
-        mise を使わない場合は、
-        <code className="font-mono text-foreground">package.json</code> の
-        engines.node を満たす Node と{" "}
-        <code className="font-mono text-foreground">mise.toml</code>{" "}
-        が指定する版の Bun を手動で用意する。rc を読まないシェルからは{" "}
-        <code className="font-mono text-foreground">mise exec --</code> を通す。
-      </p>
+      <details className="group max-w-prose text-sm text-muted-foreground">
+        <summary className={DISCLOSURE_SUMMARY_CLASS}>
+          mise を使わない場合
+          <DisclosureChevron />
+        </summary>
+        <p>
+          <InlineCodeText copy="`package.json` の engines.node を満たす Node と、`mise.toml` が指定する版の Bun を手動で用意する。rc を読まないシェルからは `mise exec --` を通す。" />
+        </p>
+      </details>
     </Section>
 
     {SPECS.map((spec) => (
       <Section key={spec.heading} heading={spec.heading}>
-        <dl className="flex flex-col gap-3">
-          {spec.rows.map((row) => (
-            <div
-              key={row.term}
-              className="flex flex-col gap-1 sm:flex-row sm:gap-6"
-            >
-              <dt className="text-sm font-medium text-foreground sm:w-36 sm:shrink-0">
-                {row.term}
-              </dt>
-              <dd className="max-w-prose text-sm text-muted-foreground">
-                {row.detail}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <SpecList rows={spec.rows} />
       </Section>
     ))}
 
@@ -69,12 +58,7 @@ export const HomePage = () => (
     </Section>
 
     <p className="max-w-prose text-sm text-muted-foreground">
-      データベースと認証の設定は{" "}
-      <code className="font-mono text-foreground">docs/DATABASE_SETUP.md</code>
-      、デプロイとロールバックは{" "}
-      <code className="font-mono text-foreground">docs/DEPLOYMENT.md</code>
-      、新規プロジェクトへの流用は{" "}
-      <code className="font-mono text-foreground">docs/FORKING.md</code>。
+      <InlineCodeText copy="データベースと認証の設定は `docs/DATABASE_SETUP.md`、デプロイとロールバックは `docs/DEPLOYMENT.md`、新規プロジェクトへの流用は `docs/FORKING.md`。" />
     </p>
   </div>
 );
