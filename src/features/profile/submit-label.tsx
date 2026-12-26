@@ -5,9 +5,9 @@ export const SubmitLabel = ({ isPending }: { readonly isPending: boolean }) => {
     return (
       <>
         <Loader2 className="size-4 motion-safe:animate-spin" />
-        Updating…
+        保存中…
       </>
     );
   }
-  return <>Update Profile</>;
+  return <>プロフィールを保存</>;
 };

@@ -169,12 +169,12 @@ export const updateProfileResult: (
   Effect.catchTags({
     NotAuthenticated: () =>
       Effect.succeed({
-        message: "Not authenticated",
+        message: "サインインしていません",
         status: "failed",
       } satisfies UpdateProfileResult),
     UserNameUpdateFailed: () =>
       Effect.succeed({
-        message: "Failed to update profile",
+        message: "プロフィールを保存できませんでした",
         status: "failed",
       } satisfies UpdateProfileResult),
     ...dieOnPersistenceError,
@@ -198,17 +198,17 @@ export const uploadAvatarResult: (
   Effect.catchTags({
     AvatarTypeUnsupported: () =>
       Effect.succeed({
-        message: "Unsupported image type",
+        message: "この形式の画像は使えません",
         status: "failed",
       } satisfies UploadAvatarResult),
     AvatarUploadFailed: () =>
       Effect.succeed({
-        message: "Failed to upload avatar",
+        message: "画像をアップロードできませんでした",
         status: "failed",
       } satisfies UploadAvatarResult),
     NotAuthenticated: () =>
       Effect.succeed({
-        message: "Not authenticated",
+        message: "サインインしていません",
         status: "failed",
       } satisfies UploadAvatarResult),
     ...dieOnPersistenceError,

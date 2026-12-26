@@ -6,11 +6,11 @@ import { render } from "./render.tsx";
 describe(FieldError, () => {
   it("should show the message under the id the field points at when the field was refused", () => {
     const { container } = render(
-      <FieldError id="name-error" message="Name is required" />
+      <FieldError id="name-error" message="名前を入力してください" />
     );
 
     expect(container.querySelector("#name-error")?.textContent).toBe(
-      "Name is required"
+      "名前を入力してください"
     );
   });
 

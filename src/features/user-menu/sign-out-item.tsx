@@ -17,6 +17,6 @@ export const SignOutItem = () => (
     }}
   >
     <LogOut className="size-4" />
-    <span>Log out</span>
+    <span>サインアウト</span>
   </DropdownMenuItem>
 );

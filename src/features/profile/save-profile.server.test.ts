@@ -31,7 +31,9 @@ describe("the profile form", () => {
   it("should return the name alone when no avatar was picked", () =>
     expect(
       validateStandard(ProfileFormSchema, { name: "Updated User" })
-    ).resolves.toStrictEqual({ value: { name: "Updated User" } }));
+    ).resolves.toStrictEqual({
+      value: { name: "Updated User" },
+    }));
 
   it("should return the file beside the name when the avatar size is acceptable", () => {
     const avatar = pngFile(1);
@@ -42,23 +44,23 @@ describe("the profile form", () => {
   });
 
   it.each([
-    ["empty", "", "Name is required"],
+    ["empty", "", "名前を入力してください"],
     [
       "over 50 characters",
       String.repeat(51)("a"),
-      "Name must be 50 characters or less",
+      "名前は 50 文字以内にしてください",
     ],
   ])("should reject when the name is %s", (_label, name, message) =>
     expect(issueMessages({ name })).resolves.toStrictEqual([message])
   );
 
   it.each([
-    ["not a File", "a.png", "No file selected"],
-    ["empty", pngFile(0), "No file selected"],
+    ["not a File", "a.png", "画像が選ばれていません"],
+    ["empty", pngFile(0), "ファイルが空です。別の画像を選んでください。"],
     [
       "over the size limit",
       pngFile(MAX_AVATAR_BYTES + 1),
-      `Avatar must be ${MAX_AVATAR_MEGABYTES}MB or smaller`,
+      `${MAX_AVATAR_MEGABYTES}MB 以下の画像を選んでください`,
     ],
   ])("should reject when the avatar is %s", (_label, avatar, message) =>
     expect(
@@ -177,7 +179,10 @@ describe(submitProfileResult, () => {
         const answer = yield* submit({ avatar: AVATAR, name: "New Name" });
 
         expect({ answer, names: setName.mock.calls.length }).toStrictEqual({
-          answer: { answered: "failed", message: "Failed to upload avatar" },
+          answer: {
+            answered: "failed",
+            message: "画像をアップロードできませんでした",
+          },
           names: 1,
         });
       })
@@ -196,7 +201,10 @@ describe(submitProfileResult, () => {
           answer,
           avatarCalls: replaceAvatar.mock.calls.length,
         }).toStrictEqual({
-          answer: { answered: "failed", message: "Failed to update profile" },
+          answer: {
+            answered: "failed",
+            message: "プロフィールを保存できませんでした",
+          },
           avatarCalls: 0,
         });
       })

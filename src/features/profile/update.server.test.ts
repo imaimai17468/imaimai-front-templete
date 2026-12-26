@@ -75,7 +75,7 @@ describe(updateProfileResult, () => {
         const result = yield* updateProfile({ name: "Updated User" });
 
         expect({ result, updateCalls: setName.mock.calls }).toStrictEqual({
-          result: { message: "Not authenticated", status: "failed" },
+          result: { message: "サインインしていません", status: "failed" },
           updateCalls: [],
         });
       })
@@ -130,7 +130,7 @@ describe(updateProfileResult, () => {
           },
         ],
         result: {
-          message: "Failed to update profile",
+          message: "プロフィールを保存できませんでした",
           status: "failed",
         },
       });
@@ -163,7 +163,7 @@ describe(updateProfileResult, () => {
             },
           ],
           result: {
-            message: "Failed to update profile",
+            message: "プロフィールを保存できませんでした",
             status: "failed",
           },
         });
@@ -208,7 +208,7 @@ describe(uploadAvatarResult, () => {
           updateCalls: replaceAvatar.mock.calls,
         }).toStrictEqual({
           result: {
-            message: "Not authenticated",
+            message: "サインインしていません",
             status: "failed",
           },
           updateCalls: [],
@@ -255,7 +255,7 @@ describe(uploadAvatarResult, () => {
         const result = yield* uploadAvatar(pngFile(1));
 
         expect(result).toStrictEqual({
-          message: "Unsupported image type",
+          message: "この形式の画像は使えません",
           status: "failed",
         });
       })
@@ -273,7 +273,7 @@ describe(uploadAvatarResult, () => {
         const result = yield* uploadAvatar(pngFile(1));
 
         expect(result).toStrictEqual({
-          message: "Failed to upload avatar",
+          message: "画像をアップロードできませんでした",
           status: "failed",
         });
       })

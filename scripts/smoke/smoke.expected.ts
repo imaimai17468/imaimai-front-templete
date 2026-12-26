@@ -31,7 +31,7 @@ export const ROUTES: readonly Route[] = [
   {
     headers: EXPECTED_DOCUMENT_HEADERS,
     location: null,
-    marker: "Sign in With Google",
+    marker: "Google でサインイン",
     method: "GET",
     path: "/login",
     status: 200,
@@ -39,7 +39,7 @@ export const ROUTES: readonly Route[] = [
   {
     headers: EXPECTED_DOCUMENT_HEADERS,
     location: null,
-    marker: "Sign-in failed",
+    marker: "サインインできませんでした",
     method: "GET",
     path: "/login?error=access_denied",
     status: 200,

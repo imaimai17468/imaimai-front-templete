@@ -20,7 +20,7 @@ const loggedRecord = {
   stack: STACK,
 };
 
-const FIXED_MESSAGE = "The request could not be completed";
+const FIXED_MESSAGE = "処理を完了できませんでした";
 
 const silenceConsoleError = () =>
   vi.spyOn(console, "error").mockImplementation((): void => {});

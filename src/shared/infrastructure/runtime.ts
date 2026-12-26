@@ -33,7 +33,7 @@ class HandlerFailed extends Schema.TaggedError<
   { readonly brand: unique symbol }
 >()("HandlerFailed", { message: Schema.String }) {}
 
-const HANDLER_FAILED_MESSAGE = "The request could not be completed";
+const HANDLER_FAILED_MESSAGE = "処理を完了できませんでした";
 
 const HANDLER_DEFECT_EVENT = "gateway.handlerDefect";
 

@@ -203,7 +203,7 @@ describe("CurrentUserReader.read", () => {
 
         expect(rejection).toHaveProperty(
           "message",
-          "The request could not be completed"
+          "処理を完了できませんでした"
         );
       })
   );

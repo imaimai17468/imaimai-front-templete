@@ -8,15 +8,9 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { UserAvatar } from "@/shared/ui/user-avatar/user-avatar";
-import { avatarSizeVerdict, MAX_AVATAR_MEGABYTES } from "./avatar-size.ts";
-import type { AvatarSizeRejection } from "./avatar-size.ts";
+import { AVATAR_SIZE_MESSAGES, avatarSizeVerdict } from "./avatar-size.ts";
 import { FieldError } from "./field-error.tsx";
 import { SubmitLabel } from "./submit-label.tsx";
-
-const AVATAR_SIZE_TOASTS = {
-  empty: "That file is empty. Please select another one.",
-  "too-large": `Please keep file size under ${MAX_AVATAR_MEGABYTES}MB`,
-} satisfies Record<AvatarSizeRejection, string>;
 
 export const ProfileForm = ({ user }: { readonly user: UserWithEmail }) => {
   const nameId = useId();
@@ -40,7 +34,7 @@ export const ProfileForm = ({ user }: { readonly user: UserWithEmail }) => {
       onSuccess: () => {
         form.setData("avatar", undefined);
         setPreviewUrl(null);
-        toast.success("Profile updated successfully");
+        toast.success("プロフィールを保存しました");
       },
     }
   );
@@ -55,7 +49,7 @@ export const ProfileForm = ({ user }: { readonly user: UserWithEmail }) => {
 
     const verdict = avatarSizeVerdict(file.size);
     if (verdict !== "accepted") {
-      toast.error(AVATAR_SIZE_TOASTS[verdict]);
+      toast.error(AVATAR_SIZE_MESSAGES[verdict]);
       return;
     }
 
@@ -76,9 +70,9 @@ export const ProfileForm = ({ user }: { readonly user: UserWithEmail }) => {
       <div className="flex items-center gap-6">
         <div className="relative">
           <UserAvatar avatarUrl={avatarUrl} name={name} size="lg" />
-          <label className="absolute right-0 bottom-0 cursor-pointer rounded-full border bg-primary p-2 text-primary-foreground transition-transform before:absolute before:-inset-1.5 hover:scale-110 active:scale-100 has-focus-visible:ring-2 has-focus-visible:ring-ring has-disabled:pointer-events-none has-disabled:opacity-50">
+          <label className="absolute right-0 bottom-0 cursor-pointer rounded-full border bg-background p-2 text-foreground transition-colors before:absolute before:-inset-1.5 hover:bg-accent has-focus-visible:ring-2 has-focus-visible:ring-ring has-disabled:pointer-events-none has-disabled:opacity-50">
             <Camera className="size-4" />
-            <span className="sr-only">Change profile image</span>
+            <span className="sr-only">プロフィール画像を変更</span>
             <input
               type="file"
               accept="image/*"
@@ -90,28 +84,26 @@ export const ProfileForm = ({ user }: { readonly user: UserWithEmail }) => {
             />
           </label>
         </div>
-        <div className="flex flex-1 flex-col gap-2">
-          <div>
-            <p className="text-sm font-medium">Profile Image</p>
-            <p className="text-sm text-muted-foreground">
-              {`Click to change image (max ${MAX_AVATAR_MEGABYTES}MB)`}
-            </p>
-          </div>
-          {form.data.avatar !== undefined && (
-            <p className="text-xs text-muted-foreground">
-              New image selected. Click &quot;Update Profile&quot; to save.
-            </p>
-          )}
+        <div className="flex flex-1 flex-col gap-1">
+          <p className="text-sm font-medium">プロフィール画像</p>
+          {/* Two lines held while empty: the notice wraps to two in the column a
+              phone leaves it, so picking an image moves nothing. */}
+          <p
+            aria-live="polite"
+            className="min-h-10 text-sm text-muted-foreground"
+          >
+            {form.data.avatar !== undefined &&
+              "保存すると新しい画像に変わります"}
+          </p>
           <FieldError id={`${avatarId}-error`} message={form.errors.avatar} />
         </div>
       </div>
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor={nameId}>Name</Label>
+        <Label htmlFor={nameId}>名前</Label>
         <Input
           id={nameId}
           name="name"
-          placeholder="Enter your name"
           value={form.data.name}
           onChange={(e) => {
             form.setData("name", e.target.value);
@@ -119,15 +111,9 @@ export const ProfileForm = ({ user }: { readonly user: UserWithEmail }) => {
           required
           maxLength={MAX_NAME_LENGTH}
           disabled={form.pending}
-          aria-describedby={`${nameId}-description ${nameId}-error`}
+          aria-describedby={`${nameId}-error`}
           aria-invalid={form.errors.name !== undefined}
         />
-        <p
-          id={`${nameId}-description`}
-          className="text-sm text-muted-foreground"
-        >
-          The name displayed on your profile
-        </p>
         <FieldError id={`${nameId}-error`} message={form.errors.name} />
       </div>
 

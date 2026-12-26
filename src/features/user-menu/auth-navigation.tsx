@@ -13,8 +13,8 @@ export const AuthNavigation = ({
   }
 
   return (
-    <Button asChild size="sm" className="min-h-11">
-      <Link href="/login">Sign In</Link>
+    <Button asChild variant="outline" size="sm" className="min-h-11">
+      <Link href="/login">サインイン</Link>
     </Button>
   );
 };
