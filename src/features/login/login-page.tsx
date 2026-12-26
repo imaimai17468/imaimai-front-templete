@@ -9,12 +9,12 @@ export const LoginPage = ({
   readonly signInFailed: boolean;
 }) => (
   <div className="absolute inset-0 flex flex-col items-center justify-center gap-8 px-4">
-    <PageTitle>Sign In</PageTitle>
+    <PageTitle>サインイン</PageTitle>
     {signInFailed && (
       <Alert variant="destructive" className="max-w-md">
         <AlertTriangle />
-        <AlertTitle>Sign-in failed</AlertTitle>
-        <AlertDescription>Please try again.</AlertDescription>
+        <AlertTitle>サインインできませんでした</AlertTitle>
+        <AlertDescription>もう一度お試しください。</AlertDescription>
       </Alert>
     )}
     <SignInButton />

@@ -49,7 +49,6 @@ export const SignInButton = () => {
   return (
     <Button
       type="button"
-      variant="outline"
       className="min-h-11 cursor-pointer"
       disabled={pending}
       onClick={() => {
@@ -57,7 +56,7 @@ export const SignInButton = () => {
       }}
     >
       {pending && <Loader2 className="motion-safe:animate-spin" />}
-      Sign in With Google
+      Google でサインイン
     </Button>
   );
 };

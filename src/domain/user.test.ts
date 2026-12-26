@@ -36,7 +36,7 @@ describe("UpdateUserSchema Standard Schema validation", () => {
   it("should return the required message when the name is empty", () =>
     validateUpdateUser({ name: "" }).then((result) => {
       expect(result).toStrictEqual({
-        issues: [{ message: "Name is required", path: ["name"] }],
+        issues: [{ message: "名前を入力してください", path: ["name"] }],
       });
     }));
 
@@ -46,7 +46,7 @@ describe("UpdateUserSchema Standard Schema validation", () => {
     }).then((result) => {
       expect(result).toStrictEqual({
         issues: [
-          { message: "Name must be 50 characters or less", path: ["name"] },
+          { message: "名前は 50 文字以内にしてください", path: ["name"] },
         ],
       });
     }));
@@ -150,16 +150,16 @@ describe("UserWithEmailSchema decoding", () => {
 });
 
 describe(displayName, () => {
-  it("should fall back to User when the row holds no name", () => {
+  it("should fall back to ユーザー when the row holds no name", () => {
     const result = displayName(ABSENT_FIELD);
 
-    expect(result).toBe("User");
+    expect(result).toBe("ユーザー");
   });
 
-  it("should fall back to User when the name was cleared to an empty string", () => {
+  it("should fall back to ユーザー when the name was cleared to an empty string", () => {
     const result = displayName("");
 
-    expect(result).toBe("User");
+    expect(result).toBe("ユーザー");
   });
 
   it("should return the name when the row holds one", () => {

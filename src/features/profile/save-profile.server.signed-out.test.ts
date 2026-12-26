@@ -22,7 +22,7 @@ layer(Layer.empty)("submitProfile for a signed-out request", (it) => {
 
         expect(answer).toStrictEqual({
           answered: "failed",
-          message: "Not authenticated",
+          message: "サインインしていません",
         });
       })
   );

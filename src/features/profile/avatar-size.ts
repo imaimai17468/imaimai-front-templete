@@ -16,6 +16,16 @@ export const MAX_AVATAR_BYTES = MAX_AVATAR_MEGABYTES * 1024 * 1024;
 /** Why an upload's byte length is unacceptable. */
 export type AvatarSizeRejection = "empty" | "too-large";
 
+/**
+ * What the reader is told for each rejection, read by the client pre-check's
+ * toast and the server's validator alike, so a size refused in either place is
+ * worded the same.
+ */
+export const AVATAR_SIZE_MESSAGES = {
+  empty: "ファイルが空です。別の画像を選んでください。",
+  "too-large": `${MAX_AVATAR_MEGABYTES}MB 以下の画像を選んでください`,
+} satisfies Record<AvatarSizeRejection, string>;
+
 /** An upload's byte length is either `"accepted"` or the reason it is rejected. */
 export type AvatarSizeVerdict = "accepted" | AvatarSizeRejection;
 

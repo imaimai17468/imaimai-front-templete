@@ -14,7 +14,7 @@ export type SignInOutcome =
 /** One press of the sign-in button, whichever build picked the provider. */
 export type SignIn = () => Promise<SignInOutcome>;
 
-const FALLBACK_MESSAGE = "sign-in failed";
+const FALLBACK_MESSAGE = "サインインできませんでした";
 
 /**
  * Better Auth's redirect fetch plugin assigns `window.location.href` from the

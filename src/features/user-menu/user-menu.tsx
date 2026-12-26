@@ -43,7 +43,7 @@ export const UserMenu = ({ user }: { readonly user: UserWithEmail }) => {
         <DropdownMenuItem asChild>
           <Link href="/profile" className="cursor-pointer">
             <UserIcon className="size-4" />
-            <span>Profile</span>
+            <span>プロフィール</span>
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />

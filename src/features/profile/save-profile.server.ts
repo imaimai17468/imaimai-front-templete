@@ -7,7 +7,7 @@ import {
 import type { CurrentUser } from "@/data/user/read";
 import { UpdateUserSchema } from "@/domain/user";
 import { makeRunHandler } from "@/shared/infrastructure/runtime";
-import { avatarSizeVerdict, MAX_AVATAR_MEGABYTES } from "./avatar-size.ts";
+import { AVATAR_SIZE_MESSAGES, avatarSizeVerdict } from "./avatar-size.ts";
 import type { AvatarSizeRejection } from "./avatar-size.ts";
 import {
   ProfileWriter,
@@ -19,16 +19,11 @@ import type {
   UploadAvatarResult,
 } from "./update.server.ts";
 
-const AVATAR_REJECTION_MESSAGES = {
-  empty: "No file selected",
-  "too-large": `Avatar must be ${MAX_AVATAR_MEGABYTES}MB or smaller`,
-} satisfies Record<AvatarSizeRejection, string>;
-
 const rejectsFor = (rejection: AvatarSizeRejection) =>
   Schema.makeFilter<File>(
     (file) => avatarSizeVerdict(file.size) !== rejection,
     {
-      message: AVATAR_REJECTION_MESSAGES[rejection],
+      message: AVATAR_SIZE_MESSAGES[rejection],
     }
   );
 
@@ -36,7 +31,7 @@ const rejectsFor = (rejection: AvatarSizeRejection) =>
 // same-origin POST, so a client-side ceiling alone bounds nothing.
 const AvatarFileSchema = Schema.declare<File>(
   (input): input is File => input instanceof File,
-  { message: AVATAR_REJECTION_MESSAGES.empty }
+  { message: "画像が選ばれていません" }
 ).check(rejectsFor("empty"), rejectsFor("too-large"));
 
 /**

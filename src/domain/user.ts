@@ -41,9 +41,9 @@ export const MAX_NAME_LENGTH = 50;
 export const UpdateUserSchema = Schema.toStandardSchemaV1(
   Schema.Struct({
     name: Schema.String.check(
-      Schema.isMinLength(1, { message: "Name is required" }),
+      Schema.isMinLength(1, { message: "名前を入力してください" }),
       Schema.isMaxLength(MAX_NAME_LENGTH, {
-        message: `Name must be ${MAX_NAME_LENGTH} characters or less`,
+        message: `名前は ${MAX_NAME_LENGTH} 文字以内にしてください`,
       })
     ),
   })
@@ -79,5 +79,5 @@ export const displayName = (name: UserWithEmail["name"]): string => {
   if (isShownName(name)) {
     return name;
   }
-  return "User";
+  return "ユーザー";
 };
