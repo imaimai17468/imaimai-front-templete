@@ -44,9 +44,17 @@ Found .void-wrangler.jsonc without a deployment destination. Run void deploy int
    初回のデプロイが D1 と R2 を作り、その ID をこのファイルに書く。CI で初回を実行すると
    ID がリポジトリに残らず、次のデプロイがリソースを作り直すので、ワークフローは
    `void.lock.json` が無いと失敗して止まる
-2. Cloudflare のダッシュボードで、デプロイが触る Workers Scripts、D1、R2 の Edit 権限を持つ
-   API トークンを作り、`gh secret set CLOUDFLARE_API_TOKEN` で登録する。トークンが複数のアカウントに届くときは
+2. デプロイが触る Workers Scripts、D1、R2 の書き込み権限を持つ API トークンを `cf` で作り、
+   `gh secret set CLOUDFLARE_API_TOKEN` で登録する。トークンの値は作成時の応答に一度だけ出るので、
+   そのまま `gh secret set` のプロンプトに貼る。トークンが複数のアカウントに届くときは
    `gh variable set CLOUDFLARE_ACCOUNT_ID --body <アカウント ID>` も登録する
+
+   ```bash
+   bunx cf auth login
+   bunx cf user tokens permission-groups list   # Workers Scripts、D1、Workers R2 Storage の Write の ID を探す
+   bunx cf user tokens create --name <トークンの名前> --policies '[{"effect":"allow","permission_groups":[{"id":"<ID>"},{"id":"<ID>"},{"id":"<ID>"}],"resources":{"com.cloudflare.api.account.<アカウント ID>":"*"}}]'
+   gh secret set CLOUDFLARE_API_TOKEN
+   ```
 
 デプロイはマイグレーションをリモート D1 に当てるので、新しいデプロイは走っているデプロイを
 止めずに待つ。承認してからデプロイしたいときは、GitHub の Environment に承認者を付け、

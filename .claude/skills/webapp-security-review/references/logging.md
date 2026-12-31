@@ -25,7 +25,7 @@ A log is reviewed from two sides: whether it holds enough to tell afterwards who
 
 **Logging does not decide an outcome.** Each caller of `orNone`, `wroteOneRow` and `succeeded` returns its failure answer whether or not the log line was written, and `Console.error` cannot fail. Right is keeping it that way: a check that refuses when logging fails, or allows because it did, couples authorization to a sink nobody tests.
 
-**Topics with no counterpart here.** The Worker has no binding to its own logs and no collector, so log storage, rotation, access and retention are the Cloudflare account's settings, the user's to review in the dashboard. The Worker cannot delete or rewrite its past log entries, which answers the book's concern about an attacker erasing a log kept in the application's own database. Alerting on a burst of failures is not configured anywhere in the repository.
+**Topics with no counterpart here.** The Worker has no binding to its own logs and no collector, so log storage, rotation, access and retention are the Cloudflare account's settings, the user's to review; `bunx cf workers get <Worker name>` shows the Worker's part of them under `observability.logs` (`enabled`, `persist`, `head_sampling_rate`). The Worker cannot delete or rewrite its past log entries, which answers the book's concern about an attacker erasing a log kept in the application's own database. Alerting on a burst of failures is not configured anywhere in the repository.
 
 ## Reproduce locally
 
