@@ -26,6 +26,10 @@ Void のプラットフォーム）を選ぶ。選んだデプロイ先は gitig
 [DATABASE_SETUP.md](./DATABASE_SETUP.md)、デプロイ後の運用は
 [DEPLOYMENT.md](./DEPLOYMENT.md) を参照。
 
+main への push で自動でデプロイするワークフローは入っていて、初回のデプロイのあとに
+GitHub に `CLOUDFLARE_API_TOKEN` を登録すると動き出す。手順は
+[DEPLOYMENT.md の「main への push で自動でデプロイする」](./DEPLOYMENT.md#main-への-push-で自動でデプロイする)。
+
 Better Auth はリクエストの origin を base URL にするので、環境ごとの設定は無い。
 
 ## 3. 残すもの / 捨てるもの

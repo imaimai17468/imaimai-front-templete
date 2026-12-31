@@ -1,0 +1,77 @@
+name: Deploy
+
+# Deploys main to Cloudflare once CI has passed on it, through the same
+# `void deploy --platform cloudflare` that `bun run deploy` runs by hand. A
+# repository without the CLOUDFLARE_API_TOKEN secret, such as a fresh fork of
+# this template, finishes the run green without deploying, so CD starts the
+# moment that secret is added. docs/DEPLOYMENT.md says what to do first.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+# One deploy at a time, and a newer one waits rather than cancelling the one
+# running, because `void deploy` applies D1 migrations and a deploy cut off
+# between a migration and the upload leaves the two out of step.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: deploy
+    # Only a CI run that a push to main started and that passed. A pull
+    # request's run also reports branch main as its base, so the event check
+    # keeps its code from deploying.
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # A job cannot read a secret in its `if`, so this step reads it and the
+      # steps below depend on its answer. The token stays out of every step
+      # but the deploy, so the dependency install never sees it.
+      - name: Check the Cloudflare token is set
+        id: token
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::CLOUDFLARE_API_TOKEN is not set, so this run does not deploy. docs/DEPLOYMENT.md sets it up."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout the commit CI passed
+        if: steps.token.outputs.present == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      # The first deploy creates the D1 database and the R2 bucket and writes
+      # their IDs to void.lock.json. Made here, those IDs would leave with the
+      # runner and the next deploy would create the resources again, so the
+      # first deploy runs by hand and its lock file is committed.
+      - name: Check void.lock.json is committed
+        if: steps.token.outputs.present == 'true'
+        run: |
+          if [ ! -f void.lock.json ]; then
+            echo "::error file=void.lock.json::run bun run deploy once by hand and commit void.lock.json before deploying from CI (docs/DEPLOYMENT.md)"
+            exit 1
+          fi
+
+      - name: Set up the toolchain and dependencies
+        if: steps.token.outputs.present == 'true'
+        uses: ./.github/actions/setup
+
+      - name: Deploy to Cloudflare
+        if: steps.token.outputs.present == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          # Needed only when the token reaches more than one account.
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: bunx void deploy --platform cloudflare
