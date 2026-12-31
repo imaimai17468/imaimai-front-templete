@@ -34,6 +34,24 @@ Found .void-wrangler.jsonc without a deployment destination. Run void deploy int
 | Cloudflare | `CLOUDFLARE_API_TOKEN` と、トークンが複数のアカウントに届くときは `CLOUDFLARE_ACCOUNT_ID` を置いて `bunx void connect --platform cloudflare` を実行する。デプロイだけなら `bunx void deploy --platform cloudflare` でもよい。Worker とアカウントは `void.config.ts` と `void.lock.json` から決まる |
 | Void のプラットフォーム | `VOID_TOKEN` と `VOID_API_URL` を置いて `bunx void connect "$VOID_API_URL" --no-login` を実行し、プロジェクトを `VOID_PROJECT` か `--project <slug>` で選ぶ |
 
+### main への push で自動でデプロイする
+
+`.github/workflows/deploy.yaml` は、main への push で CI が通ったあとに
+`void deploy --platform cloudflare` を実行する。リポジトリに secret の
+`CLOUDFLARE_API_TOKEN` が無いあいだは、デプロイせずに成功で終わる。有効にする手順は 2 つ。
+
+1. 手元で `bun run deploy` を一度実行し、できた `void.lock.json` をコミットして main に入れる。
+   初回のデプロイが D1 と R2 を作り、その ID をこのファイルに書く。CI で初回を実行すると
+   ID がリポジトリに残らず、次のデプロイがリソースを作り直すので、ワークフローは
+   `void.lock.json` が無いと失敗して止まる
+2. Cloudflare のダッシュボードで、デプロイが触る Workers Scripts、D1、R2 の Edit 権限を持つ
+   API トークンを作り、`gh secret set CLOUDFLARE_API_TOKEN` で登録する。トークンが複数のアカウントに届くときは
+   `gh variable set CLOUDFLARE_ACCOUNT_ID --body <アカウント ID>` も登録する
+
+デプロイはマイグレーションをリモート D1 に当てるので、新しいデプロイは走っているデプロイを
+止めずに待つ。承認してからデプロイしたいときは、GitHub の Environment に承認者を付け、
+`deploy` ジョブに `environment:` を足す。
+
 デプロイ先が決まっているフォークでは、`package.json` の `deploy` スクリプトに
 `--platform cloudflare` か `--platform void` を書き足してよい。書き足しても
 `void secret` と `void project logs` は `.void/project.json` を読むので、`void connect` は省けない。
