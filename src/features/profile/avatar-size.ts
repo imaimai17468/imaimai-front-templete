@@ -27,7 +27,7 @@ export const AVATAR_SIZE_MESSAGES = {
 } satisfies Record<AvatarSizeRejection, string>;
 
 /** An upload's byte length is either `"accepted"` or the reason it is rejected. */
-export type AvatarSizeVerdict = "accepted" | AvatarSizeRejection;
+type AvatarSizeVerdict = "accepted" | AvatarSizeRejection;
 
 /**
  * Classifies an upload's byte length as `"accepted"` or an
