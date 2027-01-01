@@ -2,7 +2,7 @@ import type { BetterAuthOptions, BetterAuthPlugin } from "better-auth";
 import { Option, Schema } from "effect";
 import type { VoidAuthConfigContext } from "void/auth";
 
-export interface GoogleCredentials {
+interface GoogleCredentials {
   readonly clientId: string;
   readonly clientSecret: string;
 }
@@ -39,7 +39,7 @@ export const googleCredentialsFrom = (
     })
   );
 
-export interface AuthOptionsInput {
+interface AuthOptionsInput {
   readonly google: GoogleCredentials;
   readonly isDevBuild: boolean;
 }
