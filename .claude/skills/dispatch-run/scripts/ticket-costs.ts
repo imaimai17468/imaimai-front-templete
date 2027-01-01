@@ -10,9 +10,11 @@ import { isRecord, parseJson } from "./orchestrate-decisions.ts";
 import type { RemainingBudget } from "./orchestrate-decisions.ts";
 
 const MODELS = ["opus", "fable", "sonnet", "haiku"] as const;
+
 export type Model = (typeof MODELS)[number];
 
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
+
 export type Effort = (typeof EFFORTS)[number];
 
 /**
@@ -20,6 +22,7 @@ export type Effort = (typeof EFFORTS)[number];
  * whose work is finding what a gate cannot check.
  */
 const KINDS = ["gate", "judgment"] as const;
+
 export type Kind = (typeof KINDS)[number];
 
 /** The five-hour window at one moment, in the field names the log stores. */
@@ -68,9 +71,11 @@ export const fiveHourSnapshot = (
   if (budget.kind === "unknown") {
     return undefined;
   }
+
   const window = budget.windows.find(
     (reading) => reading.label === FIVE_HOUR_LABEL
   );
+
   return window?.kind === "window"
     ? {
         resets_at: Math.round(nowSeconds + window.resetsInSeconds),
@@ -79,10 +84,11 @@ export const fiveHourSnapshot = (
     : undefined;
 };
 
-const isOneOf = <T extends string>(
+const isOneOf = <T extends string, Value>(
   values: readonly T[],
-  value: unknown
-): value is T => values.some((candidate) => candidate === value);
+  value: Value
+): value is Value & T =>
+  values.some((candidate) => Object.is(candidate, value));
 
 const error = <T>(message: string): Parsed<T> => ({ kind: "error", message });
 
@@ -90,7 +96,7 @@ const withWindow = <T extends object>(
   event: T,
   window: WindowSnapshot | undefined
 ): T & { readonly window?: WindowSnapshot } =>
-  window === undefined ? event : { ...event, window };
+  window === undefined ? event : { window, ...event };
 
 const RECORD_DISPATCH_USAGE = `usage: bun .claude/skills/dispatch-run/scripts/orchestrate.ts record-dispatch <branch> <${MODELS.join("|")}> <${EFFORTS.join("|")}> <${KINDS.join("|")}>`;
 
@@ -107,16 +113,21 @@ export const dispatchEvent = (
   if (!isFourArgs(args) || args[0] === "") {
     return error(RECORD_DISPATCH_USAGE);
   }
+
   const [branch, model, effort, kind] = args;
+
   if (!isOneOf(MODELS, model)) {
     return error(`model must be one of ${MODELS.join(", ")}`);
   }
+
   if (!isOneOf(EFFORTS, effort)) {
     return error(`effort must be one of ${EFFORTS.join(", ")}`);
   }
+
   if (!isOneOf(KINDS, kind)) {
     return error(`kind must be one of ${KINDS.join(", ")}`);
   }
+
   return {
     kind: "ok",
     value: withWindow(
@@ -142,8 +153,10 @@ export const doneEvent = (
   if (!isFourArgs(args) || args[0] === "") {
     return error(RECORD_DONE_USAGE);
   }
+
   const [branch, ...numbers] = args;
   const [subagentTokens, toolUses, durationMs] = numbers.map(count);
+
   if (
     subagentTokens === undefined ||
     toolUses === undefined ||
@@ -153,6 +166,7 @@ export const doneEvent = (
       "subagent_tokens, tool_uses and duration_ms must be whole numbers, as the Agent completion notice prints them"
     );
   }
+
   return {
     kind: "ok",
     value: withWindow(
@@ -202,6 +216,7 @@ const isDoneEvent = (value: unknown): value is DoneEvent =>
 
 const lineEvent = (line: string): CostEvent | undefined => {
   const json = parseJson(line);
+
   return json !== undefined &&
     (isDispatchEvent(json.value) || isDoneEvent(json.value))
     ? json.value
@@ -216,10 +231,13 @@ export interface CostLog {
 /** Every event the log holds, and how many non-blank lines held none. */
 export const costLog = (text: string): CostLog => {
   const lines = text.split("\n").filter((line) => line.trim() !== "");
+
   const events = lines.flatMap((line) => {
     const event = lineEvent(line);
+
     return event === undefined ? [] : [event];
   });
+
   return { events, skippedLines: lines.length - events.length };
 };
 
@@ -267,18 +285,24 @@ const pairing = (events: readonly CostEvent[]): Pairing => {
     .forEach((event) => {
       if (event.event === "dispatch") {
         open.push(event);
+
         return;
       }
+
       const index = open.findLastIndex(
         (candidate) => candidate.branch === event.branch
       );
+
       const dispatch = open[index];
+
       if (dispatch === undefined) {
         return;
       }
+
       open.splice(index, 1);
       spans.push({ dispatch, done: event });
     });
+
   return { orphans: open, spans };
 };
 
@@ -295,6 +319,7 @@ const orphanEnd = (
   Math.min(
     orphan.window?.resets_at ?? Number.POSITIVE_INFINITY,
     ...events
+      .values()
       .filter((event) => event.branch === orphan.branch && event.at > orphan.at)
       .map((event) => event.at)
   );
@@ -308,6 +333,7 @@ const soloWindowSpent = (
 ): number | undefined => {
   const before = span.dispatch.window;
   const after = span.done.window;
+
   if (
     before === undefined ||
     after === undefined ||
@@ -316,11 +342,13 @@ const soloWindowSpent = (
   ) {
     return undefined;
   }
+
   return after.used_percentage - before.used_percentage;
 };
 
 const tickets = (events: readonly CostEvent[]): readonly Ticket[] => {
   const { orphans, spans } = pairing(events);
+
   const inFlight: readonly InFlight[] = [
     ...spans.map((span) => ({ dispatch: span.dispatch, end: span.done.at })),
     ...orphans.map((orphan) => ({
@@ -328,6 +356,7 @@ const tickets = (events: readonly CostEvent[]): readonly Ticket[] => {
       end: orphanEnd(orphan, events),
     })),
   ];
+
   return spans.map((span) => ({
     durationMs: span.done.duration_ms,
     effort: span.dispatch.effort,
@@ -349,6 +378,7 @@ const median = (values: readonly number[]): number => {
       Math.floor((values.length - 1) / 2),
       Math.floor(values.length / 2) + 1
     );
+
   return middle.reduce((sum, value) => sum + value, 0) / middle.length;
 };
 
@@ -373,12 +403,15 @@ const costGroup = (
     (ticket) =>
       ticket.model === model && ticket.effort === effort && ticket.kind === kind
   );
+
   if (group.length === 0) {
     return [];
   }
+
   const solo = group.flatMap((ticket) =>
     ticket.windowSpent === undefined ? [] : [ticket.windowSpent]
   );
+
   return [
     {
       count: group.length,
@@ -413,16 +446,19 @@ const formatGroup = (group: CostGroup): string => {
     group.soloMedianWindowSpent === undefined
       ? "5h window per ticket unknown, no solo run yet"
       : `5h window ${group.soloMedianWindowSpent.toFixed(1)}% per ticket over ${group.soloCount} solo`;
+
   return `${group.model} ${group.effort} ${group.kind}: tickets ${group.count}, median ${Math.round(group.medianSubagentTokens)} subagent_tokens, ${(group.medianDurationMs / MS_PER_MINUTE).toFixed(1)} min, ${window}`;
 };
 
 /** The lines `ticket-costs` prints. */
 export const formatCosts = (log: CostLog, path: string): readonly string[] => {
   const groups = costGroups(tickets(log.events));
+
   const skipped =
     log.skippedLines >= 1
       ? [`skipped ${log.skippedLines} lines of ${path} that hold no event`]
       : [];
+
   return groups.length === 0
     ? [`no completed ticket in ${path} yet`, ...skipped]
     : [...groups.map(formatGroup), ...skipped];

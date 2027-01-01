@@ -1,5 +1,5 @@
 import { userTable } from "@auth-schema";
-import { DateTime, Effect, Option, Schema } from "effect";
+import { DateTime, Effect, Option, Schema, Struct } from "effect";
 import { and, db, eq } from "void/db";
 import type { SQL } from "void/db";
 import { reportError } from "@/shared/infrastructure/report-error";
@@ -84,7 +84,7 @@ export const writeUserRow = (
   persistenceEffect(() =>
     db
       .update(userTable)
-      .set({ ...columns, updatedAt: DateTime.toDateUtc(updatedAt) })
+      .set(Struct.assign(columns, { updatedAt: DateTime.toDateUtc(updatedAt) }))
       .where(and(eq(userTable.id, userId), ...stillHolds))
       .returning({ id: userTable.id })
       .then((rows) => rows.length)
@@ -123,18 +123,22 @@ export const wroteOneRow = Effect.fn("wroteOneRow")(function* (
   write: Effect.Effect<number, UserPersistenceError>
 ) {
   const rowsTouched = yield* orNone(event, write);
+
   if (Option.isNone(rowsTouched)) {
     return "failed" satisfies RowWrite;
   }
+
   if (rowsTouched.value === 1) {
     return "one-row" satisfies RowWrite;
   }
+
   yield* reportError(
     event,
     UnexpectedRowCount.make({
       message: `expected 1 row, got ${String(rowsTouched.value)}`,
     })
   );
+
   return "other-count" satisfies RowWrite;
 });
 

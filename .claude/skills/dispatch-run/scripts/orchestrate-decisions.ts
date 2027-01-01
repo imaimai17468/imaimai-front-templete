@@ -15,9 +15,11 @@ export const freeGibFromMemoryPressure = (
   totalBytes: number
 ): number | undefined => {
   const match = /free percentage: (?<percent>\d+)%/u.exec(output);
+
   if (match?.groups === undefined) {
     return undefined;
   }
+
   return (Number(match.groups.percent) / 100) * (totalBytes / GIB);
 };
 
@@ -28,9 +30,11 @@ export const freeGibFromMemoryPressure = (
 export const freeGibFromFreeB = (output: string): number | undefined => {
   const row = output.split("\n").find((line) => line.startsWith("Mem:"));
   const available = row?.trim().split(/\s+/u)[6];
+
   if (available === undefined) {
     return undefined;
   }
+
   return Number(available) / GIB;
 };
 
@@ -135,9 +139,11 @@ const windowReading = (
   nowSeconds: number
 ): BudgetWindowReading => {
   const window: unknown = limits[spec.key];
+
   if (!isRateWindowJson(window)) {
     return { kind: "no-window", label: spec.label };
   }
+
   return window.resets_at <= nowSeconds
     ? { kind: "expired", label: spec.label }
     : {
@@ -160,28 +166,39 @@ export const remainingBudget = (
   if (file.kind === "absent") {
     return unknownBudget({ kind: "absent" });
   }
+
   if (file.kind === "unreadable") {
     return unknownBudget({ detail: file.detail, kind: "unreadable" });
   }
+
   const json = parseJson(file.text);
+
   if (json === undefined) {
     return unknownBudget({ kind: "no-json" });
   }
+
   const parsed = json.value;
+
   if (!isWrittenFile(parsed)) {
     return unknownBudget({ kind: "no-written-at" });
   }
+
   const limits: unknown = parsed.rate_limits;
+
   if (!isRecord(limits)) {
     return unknownBudget({ kind: "no-rate-limits" });
   }
+
   const ageSeconds = Math.max(0, nowSeconds - parsed.written_at);
+
   if (ageSeconds > STALE_AFTER_SECONDS) {
     return unknownBudget({ ageSeconds, kind: "stale" });
   }
+
   const windows = BUDGET_WINDOWS.map((spec) =>
     windowReading(spec, limits, nowSeconds)
   );
+
   return windows.every((window) => window.kind !== "window")
     ? unknownBudget({ kind: "no-windows" })
     : { ageSeconds, kind: "budget", windows };
@@ -193,16 +210,19 @@ const SECONDS_PER_DAY = 86_400;
 
 /** A span in the two largest units it reaches, down to whole seconds. */
 const formatSeconds = (seconds: number): string => {
-  const whole = Math.max(0, Math.floor(seconds));
+  const whole = Math.floor(seconds);
   const days = Math.floor(whole / SECONDS_PER_DAY);
   const hours = Math.floor((whole % SECONDS_PER_DAY) / SECONDS_PER_HOUR);
   const minutes = Math.floor((whole % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE);
+
   if (days >= 1) {
     return `${days}d${hours}h`;
   }
+
   if (hours >= 1) {
     return `${hours}h${minutes}m`;
   }
+
   return minutes >= 1 ? `${minutes}m` : `${whole}s`;
 };
 
@@ -210,9 +230,11 @@ const formatWindow = (window: BudgetWindowReading): string => {
   if (window.kind === "no-window") {
     return `${window.label} unknown`;
   }
+
   if (window.kind === "expired") {
     return `${window.label} unknown, that window has reset`;
   }
+
   return `${window.label} ${Math.round(window.usedPercentage)}% resets in ${formatSeconds(window.resetsInSeconds)}`;
 };
 
@@ -233,9 +255,11 @@ const formatUnknown = (reason: BudgetUnknown, path: string): string => {
   if (reason.kind === "stale") {
     return `unknown ${path} is ${formatSeconds(reason.ageSeconds)} old, past the ${formatSeconds(STALE_AFTER_SECONDS)} this command treats as current`;
   }
+
   if (reason.kind === "unreadable") {
     return `unknown ${path} could not be read: ${reason.detail}`;
   }
+
   return `unknown ${path} ${UNKNOWN_STATEMENTS[reason.kind]}`;
 };
 
@@ -281,10 +305,13 @@ export const prListing = (parsed: unknown): PrListing => {
   if (!Array.isArray(parsed)) {
     return { kind: "unreadable" };
   }
+
   const first: unknown = parsed[0];
+
   if (first === undefined) {
     return { kind: "none" };
   }
+
   return isPullRequest(first)
     ? { kind: "pull-request", pullRequest: first }
     : { kind: "unreadable" };
@@ -329,8 +356,10 @@ export const watchedBranches = (
 ): readonly WatchedBranch[] =>
   resolved.map((entry) => {
     const before = previous.find((watched) => watched.branch === entry.branch);
+
     return {
-      ...entry,
+      branch: entry.branch,
+      pullRequest: entry.pullRequest,
       unchangedPolls:
         before !== undefined &&
         sameProgress(before.pullRequest, entry.pullRequest)
@@ -358,25 +387,34 @@ export const watchEvent = (
   pollMs: number
 ): WatchEvent | undefined => {
   const conflicting = watched
+    .values()
     .filter(
       (entry) =>
         entry.pullRequest?.state === "OPEN" &&
         entry.pullRequest.mergeable === "CONFLICTING"
     )
-    .map((entry) => entry.branch);
+    .map((entry) => entry.branch)
+    .toArray();
+
   if (conflicting.length > 0) {
     return { branches: conflicting, kind: "conflict" };
   }
+
   const waiting = watched.filter(
     (entry) =>
       entry.pullRequest === undefined || entry.pullRequest.state === "OPEN"
   );
+
   if (waiting.length === 0) {
     return { kind: "all-closed" };
   }
+
   const stalled = waiting
+    .values()
     .filter((entry) => entry.unchangedPolls * pollMs >= STALLED_AFTER_MS)
-    .map((entry) => entry.branch);
+    .map((entry) => entry.branch)
+    .toArray();
+
   return stalled.length > 0
     ? { branches: stalled, kind: "stalled" }
     : undefined;
@@ -427,6 +465,7 @@ export const branchNames = (
         !FORBIDDEN_IN_REF.test(arg) &&
         !ALL_DIGITS.test(arg)
     );
+
   return usable ? args : undefined;
 };
 
@@ -468,6 +507,7 @@ const parsePorcelainEntries = (
       entries.at(-1)?.lines.push(line);
     }
   });
+
   return entries;
 };
 
@@ -519,12 +559,15 @@ export const worktreeProbe = (
   if (worktree.prunable) {
     return { kind: "verdict", verdict: { kind: "keep", reason: "prunable" } };
   }
+
   if (worktree.branch === undefined) {
     return { kind: "verdict", verdict: { kind: "keep", reason: "detached" } };
   }
+
   if (run.includes(worktree.branch)) {
     return { branch: worktree.branch, kind: "probe" };
   }
+
   return {
     kind: "verdict",
     verdict: {
@@ -607,15 +650,19 @@ export const ancestryKeepReason = (
   if (ancestry.kind === "ancestor") {
     return undefined;
   }
+
   if (ancestry.kind === "not-ancestor") {
     return `commits ${holder} does not hold`;
   }
+
   if (ancestry.kind === "absent") {
     return `${holder} is at commit ${ancestry.commit}, which this repository does not have`;
   }
+
   if (ancestry.kind === "unfetched") {
     return `git could not fetch ${holder}: ${ancestry.reason}`;
   }
+
   return `git could not compare with ${holder}: ${ancestry.reason}`;
 };
 
@@ -651,19 +698,25 @@ export type WorktreeFacts =
 export const worktreeVerdict = (facts: WorktreeFacts): WorktreeVerdict => {
   if (facts.kind === "no-pull-request") {
     const mainReason = ancestryKeepReason(facts.mainAncestry, MAIN_REF);
+
     return mainReason === undefined
       ? { kind: "remove" }
       : { kind: "keep", reason: `no pull request, ${mainReason}` };
   }
+
   const { mainAncestry, pullRequest, pullRequestAncestry } = facts;
+
   if (pullRequest.state !== "MERGED" && pullRequest.state !== "CLOSED") {
     return { kind: "keep", reason: `pull request ${pullRequest.state}` };
   }
+
   const pullRequestReason = ancestryKeepReason(
     pullRequestAncestry,
     "the pull request"
   );
+
   const mainReason = ancestryKeepReason(mainAncestry, MAIN_REF);
+
   return pullRequestReason === undefined || mainReason === undefined
     ? { kind: "remove" }
     : { kind: "keep", reason: `${pullRequestReason}, and ${mainReason}` };
@@ -677,9 +730,11 @@ export const formatVerdict = (
   if (verdict.kind === "remove") {
     return `removed ${worktree.path}`;
   }
+
   if (verdict.kind === "branch-kept") {
     return `removed ${worktree.path} (branch kept: ${verdict.reason})`;
   }
+
   return `kept ${worktree.path} (${verdict.reason})`;
 };
 
@@ -709,6 +764,7 @@ export const strandedAgentBranches = (
       createdBranchOf(worktree.path),
     ])
   );
+
   return branches.filter(
     (branch) => branch.startsWith(AGENT_BRANCH_PREFIX) && !held.has(branch)
   );

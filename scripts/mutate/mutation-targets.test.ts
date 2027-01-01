@@ -96,7 +96,7 @@ describe(mutateCommand, () => {
     expect(
       mutateCommand(
         ["src/shared/lib"],
-        ["src/shared/lib/utils.ts", "src/libs.ts"]
+        ["src/shared/lib/utils.ts", "src/shared/libs.ts"]
       )
     ).toStrictEqual({ args: ["run", "src/shared/lib/utils.ts"], kind: "run" });
   });

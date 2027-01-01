@@ -12,10 +12,13 @@ import type { CostEvent, DispatchEvent, DoneEvent } from "./ticket-costs.ts";
 const NOW = 1_791_964_866;
 const RESETS_AT = NOW + 3600;
 const LOG_PATH = "/repo/.claude/ticket-costs.jsonl";
+
 const RECORD_DISPATCH_USAGE =
   "usage: bun .claude/skills/dispatch-run/scripts/orchestrate.ts record-dispatch <branch> <opus|fable|sonnet|haiku> <low|medium|high|xhigh|max> <gate|judgment>";
+
 const RECORD_DONE_USAGE =
   "usage: bun .claude/skills/dispatch-run/scripts/orchestrate.ts record-done <branch> <subagent_tokens> <tool_uses> <duration_ms>";
+
 const COUNTS_MESSAGE =
   "subagent_tokens, tool_uses and duration_ms must be whole numbers, as the Agent completion notice prints them";
 
@@ -31,6 +34,25 @@ describe(fiveHourSnapshot, () => {
           kind: "window",
           label: "5h",
           resetsInSeconds: 3600.4,
+          usedPercentage: 31,
+        },
+      ]),
+      NOW
+    );
+
+    expect(snapshot).toStrictEqual({
+      resets_at: RESETS_AT,
+      used_percentage: 31,
+    });
+  });
+
+  it("should give the epoch second the countdown points to when the countdown's fraction rounds up", () => {
+    const snapshot = fiveHourSnapshot(
+      budget([
+        {
+          kind: "window",
+          label: "5h",
+          resetsInSeconds: 3599.6,
           usedPercentage: 31,
         },
       ]),
@@ -329,6 +351,19 @@ describe(formatCosts, () => {
         done("feat/a", NOW + 600, { window: at(17.25) }),
       ])
     ).toStrictEqual([soloLine("7.3", 1)]);
+  });
+
+  it("should round the median subagent_tokens to the nearest token when the median falls halfway", () => {
+    expect(
+      costs([
+        dispatch("feat/a", NOW),
+        done("feat/a", NOW + 600, { subagent_tokens: 100 }),
+        dispatch("feat/b", NOW + 600),
+        done("feat/b", NOW + 1200, { subagent_tokens: 101 }),
+      ])
+    ).toStrictEqual([
+      `opus high gate: tickets 2, median 101 subagent_tokens, 10.0 min, ${UNKNOWN_SOLO}`,
+    ]);
   });
 
   it("should leave the window spent unknown when another ticket overlapped it", () => {

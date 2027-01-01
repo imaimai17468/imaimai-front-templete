@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 
 // The pattern the HTML Standard gives for a valid e-mail address, which is
 // what `input type=email` accepts. Every class in it is ASCII, so the `u` flag
@@ -29,10 +29,9 @@ export const UserSchema = Schema.Struct({
  */
 export type User = typeof UserSchema.Encoded;
 
-export const UserWithEmailSchema = Schema.Struct({
-  ...UserSchema.fields,
-  email: Schema.String.check(isEmailAddress),
-});
+export const UserWithEmailSchema = UserSchema.mapFields(
+  Struct.assign({ email: Schema.String.check(isEmailAddress) })
+);
 
 export type UserWithEmail = typeof UserWithEmailSchema.Encoded;
 
@@ -79,5 +78,6 @@ export const displayName = (name: UserWithEmail["name"]): string => {
   if (isShownName(name)) {
     return name;
   }
+
   return "ユーザー";
 };

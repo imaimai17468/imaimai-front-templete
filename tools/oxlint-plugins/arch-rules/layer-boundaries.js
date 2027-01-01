@@ -168,7 +168,8 @@ const LAYER_RULES = Object.fromEntries(
   Object.entries(LAYER_RULES_BY_ROUTE).map(([layer, rules]) => [
     layer,
     {
-      ...rules,
+      externals: rules.externals,
+      paths: rules.paths,
       layers: rules.layers?.flatMap((ban) =>
         ban.layer === "route" ? [ban, { ...ban, layer: "page" }] : [ban]
       ),
@@ -189,9 +190,11 @@ const ROUTES_ROOT = "src/pages";
  */
 const privateOwnerOf = (srcPath) => {
   const segments = srcPath.split("/");
+
   const index = segments
     .slice(0, -1)
     .findIndex((segment) => segment.startsWith(PRIVATE_DIRECTORY_PREFIX));
+
   return index === -1 ? null : segments.slice(0, index).join("/");
 };
 
@@ -208,10 +211,13 @@ const mayReadPrivate = (importerPath, ownerPath) => {
   if (!importerPath.startsWith(`${ownerPath}/`)) {
     return false;
   }
+
   if (ownerPath !== ROUTES_ROOT) {
     return true;
   }
+
   const rest = importerPath.slice(ownerPath.length + 1);
+
   return !rest.includes("/") || rest.startsWith(PRIVATE_DIRECTORY_PREFIX);
 };
 
@@ -219,10 +225,13 @@ const layerBoundaries = {
   /** @returns {import("./file-paths.js").ImportVisitors} The visitors oxlint runs on this file. */
   create(context) {
     const srcPath = srcPathOf(context);
+
     if (srcPath === null) {
       return {};
     }
+
     const rules = LAYER_RULES[layerOf(srcPath)];
+
     if (rules === undefined) {
       return {};
     }
@@ -232,40 +241,53 @@ const layerBoundaries = {
         (ban) =>
           specifier === ban.source || specifier.startsWith(`${ban.source}/`)
       );
+
       if (externalViolation !== undefined) {
         return externalViolation.message;
       }
+
       const target = resolveImportTarget(srcPath, specifier);
+
       if (target === null) {
         return null;
       }
+
       const pathViolation = rules.paths?.find(
         (ban) => target === ban.target || target.startsWith(`${ban.target}/`)
       );
+
       if (pathViolation !== undefined) {
         return pathViolation.message;
       }
+
       const targetLayer = layerOf(target);
+
       const layerViolation = rules.layers?.find(
         (ban) =>
           ban.layer === targetLayer && !(ban.values === true && isTypeOnly)
       );
+
       if (layerViolation !== undefined) {
         return layerViolation.message;
       }
+
       const owner = privateOwnerOf(target);
+
       if (owner === null || mayReadPrivate(srcPath, owner)) {
         return null;
       }
+
       const scope =
         owner === ROUTES_ROOT
           ? `the route files directly in \`${owner}/\``
           : `\`${owner}/\``;
+
       return `A \`_\` directory is private to ${scope}. A second route reaching this module makes it shared, so move it out of \`src/pages/\` into \`src/features/\`, \`src/domain/\`, \`src/data/\` or \`src/shared/\`, whichever matches what it knows.`;
     };
 
     return importVisitorsOf(({ isTypeOnly, node, specifier }) => {
       const message = findViolationMessage(specifier, isTypeOnly);
+
       if (message !== null) {
         context.report({ message, node });
       }
