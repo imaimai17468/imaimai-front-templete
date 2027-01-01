@@ -46,7 +46,7 @@ A route file reads the request, hands it to a gateway function where it needs on
 
 - **A service declaration and the real implementation live in the same file.** The service is the substitution point, so a test provides a different `Layer` and needs no binding.
 - **Name a service for the column or the object it reaches**: `UserNames`, `UserAvatarKeys`, `AvatarBucket`.
-- **A test of the session itself runs inside `authContext.run({ state, user }, ...)` from `void/auth`**, as `src/shared/infrastructure/auth/session/current-session.test.ts` does. Every other gateway test provides a `CurrentSession` layer instead.
+- **A test of the session itself runs its read inside `run(fn, { session })` of a `createTestEnv()` from `void/testing`**, acquired once per file through a scoped `Layer`, as `src/shared/infrastructure/auth/session/current-session.test.ts` does. Every other gateway test provides a `CurrentSession` layer instead.
 
 ## Rows
 

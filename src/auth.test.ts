@@ -8,7 +8,7 @@ const configured = authConfig({
     GOOGLE_CLIENT_ID: "google-id",
     GOOGLE_CLIENT_SECRET: "google-secret",
   },
-  request: new Request("http://localhost/api/auth"),
+  origin: "http://localhost",
 });
 
 describe("the auth config Void loads", () => {
