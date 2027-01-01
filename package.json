@@ -73,7 +73,7 @@
     "mootant": "0.7.0",
     "oxfmt": "0.84.0",
     "oxlint": "1.99.0",
-    "oxlint-plugin-effect": "0.12.1",
+    "oxlint-plugin-effect": "0.32.4",
     "oxlint-plugin-react-doctor": "0.9.23",
     "oxlint-tailwindcss": "1.17.3",
     "portless": "0.18.1",

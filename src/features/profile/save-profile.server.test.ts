@@ -20,10 +20,12 @@ const issueMessages = (input: {
   readonly avatar?: File | string;
   readonly name: string;
 }) =>
-  validateStandard(ProfileFormSchema, input).then((result) =>
-    pipe(
-      result.issues ?? [],
-      Array.map(({ message }) => message)
+  Effect.promise(() => validateStandard(ProfileFormSchema, input)).pipe(
+    Effect.map((result) =>
+      pipe(
+        result.issues ?? [],
+        Array.map(({ message }) => message)
+      )
     )
   );
 
@@ -43,18 +45,24 @@ describe("the profile form", () => {
     ).resolves.toStrictEqual({ value: { avatar, name: "Updated User" } });
   });
 
-  it.each([
+  it.effect.each([
     ["empty", "", "名前を入力してください"],
     [
       "over 50 characters",
       String.repeat(51)("a"),
       "名前は 50 文字以内にしてください",
     ],
-  ])("should reject when the name is %s", (_label, name, message) =>
-    expect(issueMessages({ name })).resolves.toStrictEqual([message])
+  ] satisfies [string, string, string][])(
+    "should reject when the name is %s",
+    ([_label, name, message]) =>
+      Effect.gen(function* () {
+        const messages = yield* issueMessages({ name });
+
+        expect(messages).toStrictEqual([message]);
+      })
   );
 
-  it.each([
+  it.effect.each([
     ["not a File", "a.png", "画像が選ばれていません"],
     ["empty", pngFile(0), "ファイルが空です。別の画像を選んでください。"],
     [
@@ -62,10 +70,14 @@ describe("the profile form", () => {
       pngFile(MAX_AVATAR_BYTES + 1),
       `${MAX_AVATAR_MEGABYTES}MB 以下の画像を選んでください`,
     ],
-  ])("should reject when the avatar is %s", (_label, avatar, message) =>
-    expect(
-      issueMessages({ avatar, name: "Updated User" })
-    ).resolves.toStrictEqual([message])
+  ] satisfies [string, File | string, string][])(
+    "should reject when the avatar is %s",
+    ([_label, avatar, message]) =>
+      Effect.gen(function* () {
+        const messages = yield* issueMessages({ avatar, name: "Updated User" });
+
+        expect(messages).toStrictEqual([message]);
+      })
   );
 });
 

@@ -1,5 +1,5 @@
-import { Option } from "effect";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "@effect/vitest";
+import { Effect, Option } from "effect";
 import {
   avatarContentMatchesMime,
   avatarContentTypeForKey,
@@ -144,7 +144,7 @@ describe(avatarContentMatchesMime, () => {
       ).resolves.toBeTruthy()
   );
 
-  it.each([
+  it.effect.each([
     ["PNG MIME with JPEG bytes", "image/png", [0xff, 0xd8, 0xff]],
     [
       "JPEG MIME with PNG bytes",
@@ -163,27 +163,39 @@ describe(avatarContentMatchesMime, () => {
     ],
     ["GIF MIME with a truncated header", "image/gif", [0x47, 0x49, 0x46]],
     ["unsupported MIME", "image/svg+xml", [0x3c, 0x73, 0x76, 0x67]],
-  ])("should reject content when %s", (_label, mimeType, bytes) =>
-    avatarContentMatchesMime(imageFile(mimeType, bytes)).then((matches) => {
-      expect({ matches }).toStrictEqual({ matches: false });
-    })
+  ] satisfies [string, string, number[]][])(
+    "should reject content when %s",
+    ([_label, mimeType, bytes]) =>
+      Effect.gen(function* () {
+        const matches = yield* Effect.promise(() =>
+          avatarContentMatchesMime(imageFile(mimeType, bytes))
+        );
+
+        expect({ matches }).toStrictEqual({ matches: false });
+      })
   );
 
-  it("should buffer only the first 12 bytes when checking a WebP file with a payload", () => {
-    const file = imageFile(
-      "image/webp",
-      [0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0]
-    );
-    const readBytes = vi.spyOn(Blob.prototype, "arrayBuffer");
-    const expectedHeader: unknown = expect.objectContaining({ size: 12 });
+  it.effect(
+    "should buffer only the first 12 bytes when checking a WebP file with a payload",
+    () =>
+      Effect.gen(function* () {
+        const file = imageFile(
+          "image/webp",
+          [0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0]
+        );
+        const readBytes = vi.spyOn(Blob.prototype, "arrayBuffer");
+        const expectedHeader: unknown = expect.objectContaining({ size: 12 });
 
-    return avatarContentMatchesMime(file).then((matches) => {
-      expect({ matches, reads: readBytes.mock.contexts }).toStrictEqual({
-        matches: true,
-        reads: [expectedHeader],
-      });
-    });
-  });
+        const matches = yield* Effect.promise(() =>
+          avatarContentMatchesMime(file)
+        );
+
+        expect({ matches, reads: readBytes.mock.contexts }).toStrictEqual({
+          matches: true,
+          reads: [expectedHeader],
+        });
+      })
+  );
 });
 
 describe(avatarContentTypeForKey, () => {

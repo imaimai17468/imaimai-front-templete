@@ -1,10 +1,6 @@
-import { Option } from "effect";
-
 /**
- * The encoded spelling of an absent field, for a fixture whose subject is a
- * schema's encoded side.
- *
- * `effect/noNullish` reports a written `null`, and an encoded field stays
- * nullable so the value survives JSON, so the two demands meet here.
+ * The `null` a fixture writes for a nullable field left empty, such as a
+ * schema's encoded side, which stays nullable so the value survives JSON, or a
+ * session that carries no user.
  */
-export const ABSENT_FIELD = Option.getOrNull(Option.none<string>());
+export const ABSENT_FIELD = null;
