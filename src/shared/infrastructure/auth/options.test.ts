@@ -100,13 +100,17 @@ const readSessionExpiryAfter = (elapsed: number) =>
   );
 
 describe(authOptions, () => {
-  it.each([
+  it.effect.each([
     { build: "dev", isDevBuild: true },
     { build: "production", isDevBuild: false },
   ])(
     "should enable database-backed rate limiting when the $build build runs without NODE_ENV=production",
     ({ isDevBuild }) =>
-      buildMemoryAuth(isDevBuild).$context.then(({ rateLimit }) => {
+      Effect.gen(function* () {
+        const { rateLimit } = yield* Effect.promise(
+          () => buildMemoryAuth(isDevBuild).$context
+        );
+
         expect({
           enabled: rateLimit.enabled,
           storage: rateLimit.storage,
@@ -248,26 +252,38 @@ describe("the auth schema the options declare", () => {
     });
   });
 
-  it("should register the index under its own plugin id and add no column when Better Auth starts", () =>
-    buildMemoryAuth(false).$context.then((context) => {
-      expect(
-        context.getPlugin("account-identity-index")?.schema?.account?.fields
-      ).toStrictEqual({});
-    }));
+  it.effect(
+    "should register the index under its own plugin id and add no column when Better Auth starts",
+    () =>
+      Effect.gen(function* () {
+        const context = yield* Effect.promise(
+          () => buildMemoryAuth(false).$context
+        );
 
-  it("should refuse Better Auth's own name update when a signed-in user posts to it", () =>
-    buildMemoryAuth(true)
-      .handler(
-        new Request("http://localhost/api/auth/update-user", {
-          body: '{"name":"Over the limit"}',
-          headers: {
-            "content-type": "application/json",
-            origin: "http://localhost",
-          },
-          method: "POST",
-        })
-      )
-      .then((response) => {
+        expect(
+          context.getPlugin("account-identity-index")?.schema?.account?.fields
+        ).toStrictEqual({});
+      })
+  );
+
+  it.effect(
+    "should refuse Better Auth's own name update when a signed-in user posts to it",
+    () =>
+      Effect.gen(function* () {
+        const response = yield* Effect.promise(() =>
+          buildMemoryAuth(true).handler(
+            new Request("http://localhost/api/auth/update-user", {
+              body: '{"name":"Over the limit"}',
+              headers: {
+                "content-type": "application/json",
+                origin: "http://localhost",
+              },
+              method: "POST",
+            })
+          )
+        );
+
         expect(response.status).toBe(404);
-      }));
+      })
+  );
 });

@@ -1142,12 +1142,17 @@ const makeDriver =
     }));
     const running = runExitForOracle(
       runCalls(scenes, jobs).pipe(Effect.provide(TestConsole.layer))
-    ).catch(Exit.die);
-    return runForOracle(releaseUntilSettled(scheduler, running, 0))
-      .then(() => running)
-      .then((exit) => {
-        record(exit, stores, observe);
-      });
+    );
+    return runForOracle(
+      releaseUntilSettled(scheduler, running, 0).pipe(
+        Effect.andThen(Effect.promise(() => running)),
+        Effect.andThen((exit) =>
+          Effect.sync(() => {
+            record(exit, stores, observe);
+          })
+        )
+      )
+    );
   };
 
 /**
@@ -1729,6 +1734,7 @@ const withKeptObject = (
   key: string
 ): readonly Observation[] =>
   trace
+    .values()
     .filter(
       (observation) =>
         !Option.exists(
@@ -1753,7 +1759,8 @@ const withKeptObject = (
         ),
         () => observation
       )
-    );
+    )
+    .toArray();
 
 /** The trace with every report named `name` dropped. */
 const withoutReports = (

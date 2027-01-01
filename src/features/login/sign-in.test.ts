@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { Option } from "effect";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "@effect/vitest";
+import { Effect, Option } from "effect";
 import type { MemoryAuth } from "@/shared/infrastructure/auth/testing/auth-server";
 import {
   connectBrowserTo,
@@ -50,83 +50,106 @@ const importSignIn = () => import("./sign-in.ts");
  * Better Auth's client keeps the `fetch` it found when it was created, so the
  * module is evaluated again after `fetch` was routed to `auth`.
  */
-const loadSignInAgainst = (auth: MemoryAuth) => {
-  const browser = connectBrowserTo(auth);
-  vi.spyOn(globalThis, "fetch").mockImplementation(browser.fetch);
-  vi.resetModules();
-  return importSignIn().then(({ signIn }) => ({ browser, signIn }));
-};
+const loadSignInAgainst = (auth: MemoryAuth) =>
+  Effect.gen(function* () {
+    const browser = connectBrowserTo(auth);
+    vi.spyOn(globalThis, "fetch").mockImplementation(browser.fetch);
+    vi.resetModules();
+    const { signIn } = yield* Effect.promise(importSignIn);
+    return { browser, signIn };
+  });
 
 describe(createSignIn, () => {
-  it("should sign in with the dev user's credentials when a dev build has not turned Google on", () =>
-    pressSignIn(true, Option.none()).then(() => {
-      expect(providerCalls()).toStrictEqual({ email: 1, google: 0 });
-    }));
+  it.effect(
+    "should sign in with the dev user's credentials when a dev build has not turned Google on",
+    () =>
+      Effect.gen(function* () {
+        yield* Effect.promise(() => pressSignIn(true, Option.none()));
 
-  it("should hand the sign-in to Google when a dev build sets VITE_GOOGLE_SIGN_IN", () =>
-    pressSignIn(true, Option.some("1")).then(() => {
-      expect(providerCalls()).toStrictEqual({ email: 0, google: 1 });
-    }));
+        expect(providerCalls()).toStrictEqual({ email: 1, google: 0 });
+      })
+  );
 
-  it("should hand the sign-in to Google when the build is a production build", () =>
-    pressSignIn(false, Option.none()).then(() => {
-      expect(providerCalls()).toStrictEqual({ email: 0, google: 1 });
-    }));
+  it.effect(
+    "should hand the sign-in to Google when a dev build sets VITE_GOOGLE_SIGN_IN",
+    () =>
+      Effect.gen(function* () {
+        yield* Effect.promise(() => pressSignIn(true, Option.some("1")));
 
-  it("should create the dev user when a dev build finds no account to sign in to", () => {
-    stubBuild(true, Option.none());
-    vi.clearAllMocks();
-    client.signInWithEmail.mockResolvedValue(
-      Option.some({ message: Option.some("Invalid email or password") })
-    );
-    client.signUpWithEmail.mockResolvedValue(Option.none());
+        expect(providerCalls()).toStrictEqual({ email: 0, google: 1 });
+      })
+  );
 
-    return createSignIn(client)().then((outcome) => {
-      expect({
-        outcome,
-        signUpCalls: client.signUpWithEmail.mock.calls,
-      }).toStrictEqual({
-        outcome: { kind: "signed-in" },
-        signUpCalls: [[DEV_USER]],
-      });
-    });
-  });
+  it.effect(
+    "should hand the sign-in to Google when the build is a production build",
+    () =>
+      Effect.gen(function* () {
+        yield* Effect.promise(() => pressSignIn(false, Option.none()));
+
+        expect(providerCalls()).toStrictEqual({ email: 0, google: 1 });
+      })
+  );
+
+  it.effect(
+    "should create the dev user when a dev build finds no account to sign in to",
+    () =>
+      Effect.gen(function* () {
+        stubBuild(true, Option.none());
+        vi.clearAllMocks();
+        client.signInWithEmail.mockResolvedValue(
+          Option.some({ message: Option.some("Invalid email or password") })
+        );
+        client.signUpWithEmail.mockResolvedValue(Option.none());
+
+        const outcome = yield* Effect.promise(() => createSignIn(client)());
+
+        expect({
+          outcome,
+          signUpCalls: client.signUpWithEmail.mock.calls,
+        }).toStrictEqual({
+          outcome: { kind: "signed-in" },
+          signUpCalls: [[DEV_USER]],
+        });
+      })
+  );
 });
 
 describe("signIn through Better Auth", () => {
-  it("should leave the dev user signed in when a dev build presses sign-in for the first time", () => {
-    stubBuild(true, Option.none());
-    const auth = buildMemoryAuth(true);
+  it.effect(
+    "should leave the dev user signed in when a dev build presses sign-in for the first time",
+    () =>
+      Effect.gen(function* () {
+        stubBuild(true, Option.none());
+        const auth = buildMemoryAuth(true);
+        const { browser, signIn } = yield* loadSignInAgainst(auth);
+        const outcome = yield* Effect.promise(signIn);
+        const cookie = browser.cookie();
+        const session = yield* Effect.promise(() =>
+          auth.api.getSession({ headers: new Headers({ cookie }) })
+        );
 
-    return loadSignInAgainst(auth)
-      .then(({ browser, signIn }) =>
-        signIn().then((outcome) => ({ cookie: browser.cookie(), outcome }))
-      )
-      .then(({ cookie, outcome }) =>
-        auth.api
-          .getSession({ headers: new Headers({ cookie }) })
-          .then((session) => ({
-            email: Option.fromNullOr(session).pipe(
-              Option.map(({ user }) => user.email)
-            ),
-            outcome,
-          }))
-      )
-      .then((signedIn) => {
-        expect(signedIn).toStrictEqual({
+        expect({
+          email: Option.fromNullOr(session).pipe(
+            Option.map(({ user }) => user.email)
+          ),
+          outcome,
+        }).toStrictEqual({
           email: Option.some(DEV_USER.email),
           outcome: { kind: "signed-in" },
         });
-      });
-  });
+      })
+  );
 
-  it("should be leaving for Google when a production build presses sign-in", () => {
-    stubBuild(false, Option.none());
+  it.effect(
+    "should be leaving for Google when a production build presses sign-in",
+    () =>
+      Effect.gen(function* () {
+        stubBuild(false, Option.none());
+        const { signIn } = yield* loadSignInAgainst(buildMemoryAuth(false));
 
-    return loadSignInAgainst(buildMemoryAuth(false))
-      .then(({ signIn }) => signIn())
-      .then((outcome) => {
+        const outcome = yield* Effect.promise(signIn);
+
         expect(outcome).toStrictEqual({ kind: "redirecting" });
-      });
-  });
+      })
+  );
 });
