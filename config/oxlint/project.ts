@@ -132,6 +132,15 @@ export default defineConfig({
     "rules/no-unused-internal": "error",
     "rules/require-disable-reason": "error",
     complexity: "error",
+    // @cloudflare/workers-types declares the global `Buffer` as `any`, and
+    // that declaration wins over @types/node's, so a global use is unchecked.
+    "no-restricted-globals": [
+      "error",
+      {
+        message: 'Import it: `import { Buffer } from "node:buffer"`.',
+        name: "Buffer",
+      },
+    ],
     "prefer-const": "error",
     "no-var": "error",
     "no-param-reassign": "error",
