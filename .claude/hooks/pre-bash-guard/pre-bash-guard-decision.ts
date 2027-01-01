@@ -6,7 +6,7 @@
  * (`bun --env-file=.env`), or behind the `@` that `curl -d` uploads.
  */
 
-export type GuardDecision =
+type GuardDecision =
   | { readonly kind: "allow" }
   | { readonly kind: "refuse"; readonly reason: string };
 
