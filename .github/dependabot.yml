@@ -17,10 +17,9 @@ updates:
     # These pins restate the versions vite-plus bundles, or the ones void
     # depends on, and `bun run check:pins` fails on a pin that moves alone.
     # They move with their owner: `vp migrate` re-pins the vite-plus side,
-    # and a void bump that changes Drizzle or miniflare names the new
-    # versions in its own check:pins failure. The workers types are pinned
-    # twice, in devDependencies and overrides, and an update would move only
-    # the first.
+    # and a void bump that changes Drizzle, miniflare or the workers types
+    # miniflare depends on names the new versions in its own check:pins
+    # failure.
     ignore:
       - dependency-name: "vite"
       - dependency-name: "vitest"

@@ -1,10 +1,11 @@
+import miniflarePackage from "../node_modules/miniflare/package.json" with { type: "json" };
 /**
  * Vite+ bundles exact versions of the tools it drives, and Void depends on the
  * Drizzle this project's code shares with it and on the Miniflare the tests'
- * local bindings start. This project restates those
- * versions so each package resolves one copy, and a dependency bump that moves
- * one side without the other splits the graph the restatement exists to keep
- * single. This compares the two sides and fails on every disagreement.
+ * local bindings start, whose Workers types this project also reads. This
+ * project restates those versions so each package resolves one copy, and a
+ * dependency bump that moves one side without the other splits the graph the
+ * restatement exists to keep single. This compares the two sides and fails on every disagreement.
  */
 import tsrsPackage from "../node_modules/tsrs/package.json" with { type: "json" };
 import vitePlus from "../node_modules/vite-plus/package.json" with { type: "json" };
@@ -113,6 +114,14 @@ const PINS: readonly Pin[] = [
     declared: exactVersionOf(declared.miniflare),
     label: "devDependencies.miniflare",
     source: VOID,
+  },
+  {
+    bundled: exactVersionOf(
+      miniflarePackage.dependencies["@cloudflare/workers-types"]
+    ),
+    declared: exactVersionOf(declared["@cloudflare/workers-types"]),
+    label: "devDependencies.@cloudflare/workers-types",
+    source: `miniflare ${miniflarePackage.version}`,
   },
   {
     bundled: exactVersionOf(declared["@cloudflare/workers-types"]),
