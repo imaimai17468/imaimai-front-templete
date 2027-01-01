@@ -8,7 +8,7 @@ export const HOOK_EVENTS = [
   "UserPromptSubmit",
 ] as const;
 
-export type HookEvent = (typeof HOOK_EVENTS)[number];
+type HookEvent = (typeof HOOK_EVENTS)[number];
 
 /**
  * A `.claude/hooks/guidance/` file and what brings it into a session: a file
@@ -23,7 +23,7 @@ export interface ScopedRule {
 }
 
 /** A rule a call brought into scope, and what the session did to bring it. */
-export interface Reach {
+interface Reach {
   readonly reason: string;
   readonly rule: ScopedRule;
 }

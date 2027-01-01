@@ -14,7 +14,7 @@ const NEXT = {
   light: "dark",
 } satisfies Record<Theme, Theme>;
 
-export interface ThemeCycle {
+interface ThemeCycle {
   current: Theme;
   next: Theme;
 }
