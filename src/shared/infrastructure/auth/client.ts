@@ -12,9 +12,11 @@ export interface AuthClientFailure {
 
 type AuthClientError = Awaited<ReturnType<typeof authClient.signOut>>["error"];
 
-const reportedFailure = (
-  error: AuthClientError
-): Option.Option<AuthClientFailure> =>
+const reportedFailure = ({
+  error,
+}: {
+  readonly error: AuthClientError;
+}): Option.Option<AuthClientFailure> =>
   Option.fromNullOr(error).pipe(
     Option.map(({ message }) => ({ message: Option.fromUndefinedOr(message) }))
   );
@@ -22,20 +24,15 @@ const reportedFailure = (
 export const signInWithEmail = (credentials: {
   readonly email: string;
   readonly password: string;
-}) =>
-  authClient.signIn
-    .email(credentials)
-    .then(({ error }) => reportedFailure(error));
+}) => authClient.signIn.email(credentials).then(reportedFailure);
 
 // サインインと同じ形で別のエンドポイントを叩く。メソッドを引数にして 1 本に
 // すると、呼び出し側からどちらを叩いているかが消える。
-// fallow-ignore-next-line code-duplication
 export const signUpWithEmail = (account: {
   readonly email: string;
   readonly name: string;
   readonly password: string;
-}) =>
-  authClient.signUp.email(account).then(({ error }) => reportedFailure(error));
+}) => authClient.signUp.email(account).then(reportedFailure);
 
 export const startGoogleSignIn = () =>
   authClient.signIn
@@ -44,6 +41,6 @@ export const startGoogleSignIn = () =>
       errorCallbackURL: "/login",
       provider: "google",
     })
-    .then(({ error }) => reportedFailure(error));
+    .then(reportedFailure);
 
 export const endSession = () => authClient.signOut();
