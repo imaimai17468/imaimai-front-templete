@@ -9,6 +9,7 @@ export const FieldError = ({
   if (message === undefined) {
     return null;
   }
+
   return (
     <p id={id} className="text-sm text-destructive">
       {message}

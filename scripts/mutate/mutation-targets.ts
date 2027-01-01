@@ -54,6 +54,7 @@ const filesNamed = (
 ): readonly string[] => {
   const directory = `${named.replace(/\/$/u, "")}/`;
   const under = trackedFiles.filter((file) => file.startsWith(directory));
+
   return under.length > 0 ? under : [named];
 };
 
@@ -74,21 +75,26 @@ export const mutateCommand = (
     strict: false,
     tokens: true,
   });
+
   const flags = tokens.flatMap((token) => {
     if (token.kind !== "option") {
       return [];
     }
+
     return token.value === undefined
       ? [token.rawName]
       : [token.rawName, token.value];
   });
+
   const named = positionals.flatMap((arg) => filesNamed(arg, trackedFiles));
   const targets = mutationTargets(named.length > 0 ? named : trackedFiles);
+
   if (targets.length === 0) {
     return {
       kind: "nothing",
       reason: "None of these files is mutated, so there is nothing to run.",
     };
   }
+
   return { args: ["run", ...targets, ...flags], kind: "run" };
 };

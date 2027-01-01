@@ -58,28 +58,36 @@ export class AvatarReader extends Context.Service<
         key: Option.Option<string>
       ) {
         const caller = yield* currentSession.read;
+
         if (Option.isNone(caller)) {
           return yield* AvatarUnauthorized.make();
         }
+
         const ownKey = key.pipe(
           Option.filter((candidate) =>
             isOwnAvatarKey(candidate, caller.value.id)
           )
         );
+
         if (Option.isNone(ownKey)) {
           return yield* AvatarInvalidKey.make();
         }
+
         const answer = yield* orNone(
           "user.readAvatar",
           bucket.get(ownKey.value)
         );
+
         if (Option.isNone(answer)) {
           return yield* AvatarReadFailed.make();
         }
+
         const avatar = answer.value;
+
         if (Option.isNone(avatar)) {
           return yield* AvatarNotFound.make();
         }
+
         return avatar.value;
       });
 
@@ -107,6 +115,7 @@ export const getAvatarResponse: (
 )(
   function* (request: Request) {
     const reader = yield* AvatarReader;
+
     return yield* reader.read(
       Option.fromNullOr(new URL(request.url).searchParams.get("key"))
     );

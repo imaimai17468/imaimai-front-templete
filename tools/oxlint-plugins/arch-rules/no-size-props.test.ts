@@ -10,6 +10,7 @@ describe("no-size-props", () => {
     // Arrange
     const context = makeContext();
     const visitors = rule.create(context);
+
     const node = {
       name: { name: "width" },
       parent: {
@@ -36,6 +37,7 @@ describe("no-size-props", () => {
     // Arrange
     const context = makeContext();
     const visitors = rule.create(context);
+
     const node = {
       name: { name: "height" },
       parent: {
@@ -54,6 +56,7 @@ describe("no-size-props", () => {
     // Arrange
     const context = makeContext();
     const visitors = rule.create(context);
+
     const node = {
       name: { name: "width" },
       parent: {
@@ -84,6 +87,7 @@ describe("no-size-props", () => {
     // Arrange
     const context = makeContext();
     const visitors = rule.create(context);
+
     const node = {
       name: { name: "height" },
       parent: {
@@ -106,6 +110,7 @@ describe("no-size-props", () => {
     // Arrange
     const context = makeContext();
     const visitors = rule.create(context);
+
     const node = {
       name: { name: "width" },
       parent: {
@@ -124,6 +129,7 @@ describe("no-size-props", () => {
     // Arrange
     const context = makeContext();
     const visitors = rule.create(context);
+
     const node = {
       name: { name: "height" },
       parent: {
@@ -142,6 +148,7 @@ describe("no-size-props", () => {
     // Arrange
     const context = makeContext();
     const visitors = rule.create(context);
+
     const node = {
       name: { name: "className" },
       parent: {
@@ -162,6 +169,7 @@ describe("no-size-props (defensive branches)", () => {
     // Arrange
     const context = makeContext();
     const visitors = rule.create(context);
+
     const node = {
       name: { name: "width" },
       parent: {

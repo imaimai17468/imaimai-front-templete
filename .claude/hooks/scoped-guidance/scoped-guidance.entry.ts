@@ -65,17 +65,21 @@ interface RuleFiles {
 
 const readRuleFiles = (projectDir: string): RuleFiles => {
   const dir = path.join(projectDir, ".claude/hooks/guidance");
+
   const names = fs
     .readdirSync(dir)
     .filter((name) => name.endsWith(".md"))
     .toSorted();
+
   const rules = names.flatMap((name) => {
     const rule = parseScopedRule(
       name,
       fs.readFileSync(path.join(dir, name), "utf-8")
     );
+
     return rule === undefined ? [] : [rule];
   });
+
   return { count: names.length, rules };
 };
 
@@ -103,9 +107,11 @@ const reachedPaths = (payload: HookPayload, projectDir: string): string[] => {
   if (payload.hook_event_name === "PostToolUse") {
     return changedFiles(projectDir);
   }
+
   return namedPaths(payload.tool_name, payload.tool_input).flatMap(
     (written) => {
       const relative = projectRelative(written, payload.cwd, projectDir);
+
       return relative === undefined ? [] : [relative];
     }
   );
@@ -119,6 +125,7 @@ const callFacts = (payload: HookPayload, projectDir: string): CallFacts => {
   if (payload.hook_event_name === "UserPromptSubmit") {
     return { command: "", event: payload.hook_event_name, paths: [] };
   }
+
   return {
     command:
       payload.tool_name === "Bash" ? (payload.tool_input.command ?? "") : "",
@@ -136,8 +143,10 @@ const claimsFirstReach = (prefix: string | undefined, rule: ScopedRule) => {
   if (prefix === undefined) {
     return true;
   }
+
   try {
     fs.mkdirSync(ruleMarker(prefix, rule.name));
+
     return true;
   } catch {
     return false;
@@ -168,17 +177,23 @@ const run = (
   const root = projectDir ?? payload.cwd;
   const ruleFiles = readRuleFiles(root);
   const reaches = reachesFor(ruleFiles.rules, callFacts(payload, root));
+
   if (reaches.length === 0) {
     return "";
   }
+
   const prefix = markerPrefix(payload.session_id, payload.agent_id, tmpDir);
+
   const reachedFirst = reaches.filter((reach) =>
     claimsFirstReach(prefix, reach.rule)
   );
+
   markCompleteWhenAllReached(prefix, ruleFiles, payload.agent_id);
+
   if (reachedFirst.length === 0) {
     return "";
   }
+
   return JSON.stringify({
     hookSpecificOutput: {
       additionalContext: pointerContext(reachedFirst),
@@ -193,6 +208,7 @@ try {
     process.env.CLAUDE_PROJECT_DIR,
     process.env.SCOPED_GUIDANCE_TMP ?? os.tmpdir()
   );
+
   if (printed !== "") {
     console.log(printed);
   }

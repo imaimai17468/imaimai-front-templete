@@ -28,18 +28,24 @@ export const gateCoverage = (
   gateJob: string
 ): GateCoverage => {
   const decoded = decodeWorkflow(workflow);
+
   if (Result.isFailure(decoded)) {
     return { detail: decoded.failure.message, kind: "malformed" };
   }
+
   const { jobs } = decoded.success;
   const gate = jobs[gateJob];
+
   if (gate === undefined) {
     return { kind: "gate-missing" };
   }
+
   const awaited = new Set([gate.needs].flat());
+
   const missing = Object.keys(jobs).filter(
     (job) => job !== gateJob && !awaited.has(job)
   );
+
   return missing.length === 0
     ? { kind: "covered" }
     : { jobs: missing, kind: "jobs-missing" };
@@ -59,12 +65,15 @@ export const gateCoverageReport = (
   if (coverage.kind === "covered") {
     return { exitCode: 0, message: `${gateJob} waits on every job.` };
   }
+
   if (coverage.kind === "malformed") {
     return failure(`The workflow has no readable jobs map: ${coverage.detail}`);
   }
+
   if (coverage.kind === "gate-missing") {
     return failure(`The workflow has no job named ${gateJob}.`);
   }
+
   return failure(
     `${gateJob} does not wait on: ${coverage.jobs.join(", ")}. Add them to its needs.`
   );

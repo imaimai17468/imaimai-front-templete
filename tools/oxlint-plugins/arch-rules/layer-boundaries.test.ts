@@ -25,6 +25,7 @@ const reportCount = (filename: string, specifier: string, typeOnly = false) => {
     ...importNode(specifier),
     importKind: typeOnly ? "type" : "value",
   });
+
   return context.report.mock.calls.length;
 };
 
@@ -32,6 +33,7 @@ const reportCount = (filename: string, specifier: string, typeOnly = false) => {
 const messagesFor = (filename: string, specifier: string) => {
   const context = makeLayerContext(filename);
   rule.create(context).ImportDeclaration?.(importNode(specifier));
+
   return context.report.mock.calls.map(([{ message }]) => message);
 };
 
@@ -41,6 +43,7 @@ describe("layer-boundaries", () => {
     const context = makeLayerContext(
       "/repo/src/pages/account/profile/index.server.ts"
     );
+
     const visitors = rule.create(context);
 
     // Act
@@ -88,6 +91,7 @@ describe("layer-boundaries", () => {
     const context = makeLayerContext(
       "/repo/src/features/user-menu/user-menu.tsx"
     );
+
     const visitors = rule.create(context);
 
     // Act
@@ -102,6 +106,7 @@ describe("layer-boundaries", () => {
     const context = makeLayerContext(
       "/repo/src/features/profile/profile-page.tsx"
     );
+
     const visitors = rule.create(context);
 
     // Act
@@ -479,6 +484,7 @@ describe("layer-boundaries", () => {
     const context = makeLayerContext(
       "/repo/src/features/user-menu/user-menu.tsx"
     );
+
     const visitors = rule.create(context);
 
     // Act
@@ -543,6 +549,7 @@ describe("layer-boundaries", () => {
     const context = makeLayerContext(
       "/repo/src/pages/_components/root-layout.tsx"
     );
+
     const visitors = rule.create(context);
 
     // Act
@@ -557,6 +564,7 @@ describe("layer-boundaries", () => {
     const context = makeLayerContext(
       "/repo/src/pages/account/profile/_components/profile-form/profile-form.tsx"
     );
+
     const visitors = rule.create(context);
 
     // Act
@@ -595,6 +603,7 @@ describe("layer-boundaries", () => {
     const context = makeLayerContext(
       "/repo/src/pages/account/profile/settings/index.tsx"
     );
+
     const visitors = rule.create(context);
 
     // Act
@@ -732,10 +741,13 @@ describe("layer-boundaries", () => {
   const ADAPTER = "/repo/src/shared/lib/storage/r2.ts";
   const ENTITY = "/repo/src/domain/user.ts";
   const GATEWAY = "/repo/src/data/user/read.ts";
+
   const PERSISTENCE =
     "Routes and components must not touch persistence. D1, R2 and the schema are owned by gateways.";
+
   const ENTITY_RESOURCE =
     "Entities import nothing from the layers above. D1, R2, the schema and the Worker's secrets belong to gateways.";
+
   const SESSION =
     "Routes and components must not resolve request authentication. Delegate to a gateway.";
 

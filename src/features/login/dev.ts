@@ -47,20 +47,25 @@ export const createDevSignIn =
     Effect.runPromise(
       Effect.gen(function* () {
         const signInFailure = yield* attempt(() => signIn(user));
+
         if (Option.isNone(signInFailure)) {
           return { kind: "signed-in" } satisfies SignInOutcome;
         }
+
         const signUpFailure = yield* attempt(() => signUp(user));
+
         if (Option.isSome(signUpFailure)) {
           const reported = Option.getOrElse(
             signUpFailure.value.message,
             () => SIGN_UP_FALLBACK_MESSAGE
           );
+
           return {
             kind: "failed",
             message: `${reported} ${RECOVERY}`,
           } satisfies SignInOutcome;
         }
+
         return { kind: "signed-in" } satisfies SignInOutcome;
       }).pipe(
         Effect.catchTag("DevSignInThrew", (error) =>

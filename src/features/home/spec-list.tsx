@@ -11,6 +11,7 @@ const SUMMARY_ROW_COUNT = 4;
 /** The first rows of a spec, with the rest folded under a control that opens them. */
 export const SpecList = ({ rows }: { readonly rows: Spec["rows"] }) => {
   const rest = rows.slice(SUMMARY_ROW_COUNT);
+
   return (
     <div className="flex flex-col gap-3">
       <SpecRows rows={rows.slice(0, SUMMARY_ROW_COUNT)} />

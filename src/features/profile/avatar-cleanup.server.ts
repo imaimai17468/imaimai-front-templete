@@ -126,6 +126,7 @@ export const ownAvatarKeys = (
   const [own, foreign] = Array.partition(keys, (key) =>
     Result.liftPredicate(key, (held) => isOwnAvatarKey(held, userId), identity)
   );
+
   return Effect.all(
     foreign.map((key) =>
       reportError(

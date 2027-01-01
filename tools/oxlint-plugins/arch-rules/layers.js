@@ -56,34 +56,42 @@ const roleOf = (segments) =>
 /** Which layer a `src/`-relative path sits in, or `null` for none. */
 export const layerOf = (srcPath) => {
   const domainRoot = domainRootOf(srcPath);
+
   if (domainRoot !== null) {
     return ROLE_BY_ROOT.get(domainRoot);
   }
+
   // A feature is flat, so its modules are told apart by name: a server module,
   // a component, and a plain module that both of them may read.
   if (featureOf(srcPath) !== null) {
     if (SERVER_MODULE.test(srcPath)) {
       return "gateway";
     }
+
     return srcPath.endsWith(".tsx") ? "component" : "module";
   }
+
   // shadcn CLI output. `components.json` writes to this one path, so the
   // exception is anchored to it rather than to the segment name, which would
   // also take a `ui/` directory somewhere else out of its own layer.
   if (srcPath.startsWith("src/shared/ui/")) {
     return "component";
   }
+
   if (
     srcPath.startsWith("src/shared/lib/") ||
     srcPath.startsWith("src/shared/infrastructure/")
   ) {
     return "adapter";
   }
+
   if (srcPath.startsWith("src/pages/")) {
     const role = roleOf(srcPath.split("/"));
+
     if (role !== null) {
       return role;
     }
+
     // A page module Void ships to the browser, where its `.server` companion
     // (`index.server.ts`, or `.tsx` and the other extensions Void reads) runs
     // on the server alone.
@@ -91,8 +99,10 @@ export const layerOf = (srcPath) => {
       return "page";
     }
   }
+
   if (routeRootOf(srcPath) !== null) {
     return "route";
   }
+
   return null;
 };

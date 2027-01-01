@@ -6,6 +6,7 @@ const noLoops = {
           "Loops are forbidden. Use functional alternatives: map, filter, reduce, flatMap, forEach, some, every, find.",
         node,
       });
+
     return {
       DoWhileStatement: report,
       ForInStatement: report,

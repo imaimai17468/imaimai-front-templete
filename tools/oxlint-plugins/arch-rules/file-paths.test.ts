@@ -59,7 +59,7 @@ describe(isTestStem, () => {
       const isTest = isTestStem(stem);
 
       // Assert
-      expect(isTest).toBeTruthy();
+      expect(isTest).toBe(true);
     }
   );
 
@@ -68,7 +68,7 @@ describe(isTestStem, () => {
     const isTest = isTestStem("src/shared/lib/env.test-utils");
 
     // Assert
-    expect(isTest).toBeFalsy();
+    expect(isTest).toBe(false);
   });
 });
 

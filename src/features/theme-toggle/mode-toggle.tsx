@@ -18,6 +18,7 @@ const emptySubscribe = () => () => {
 
 export const ModeToggle = () => {
   const { theme, setTheme } = useTheme();
+
   const mounted = useSyncExternalStore(
     emptySubscribe,
     () => true,

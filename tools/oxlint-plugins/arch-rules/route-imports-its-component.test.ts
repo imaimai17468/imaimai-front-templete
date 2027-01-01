@@ -133,6 +133,7 @@ describe("route-imports-its-component", () => {
     const context = makeLayerContext(
       "/repo/src/pages/index/_components/home-page.tsx"
     );
+
     const visitors = rule.create(context);
 
     // Act

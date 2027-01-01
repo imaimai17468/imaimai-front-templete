@@ -25,5 +25,7 @@ const report = buildGateReport(
     parseChangedFiles(readFileSync(0, "utf-8"))
   )
 );
+
 console.log(report.lines.join("\n"));
+
 process.exit(report.exitCode);

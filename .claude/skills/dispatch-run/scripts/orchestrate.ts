@@ -130,6 +130,7 @@ const freeGib = (): number | undefined => {
         Number(run("sysctl", ["-n", "hw.memsize"]).trim())
       );
     }
+
     return freeGibFromFreeB(run("free", ["-b"]));
   } catch {
     return undefined;
@@ -168,6 +169,7 @@ const rateLimitsFile = (): RateLimitsFile => {
 /** The account's five-hour window now, or undefined where none can be read. */
 const fiveHourNow = () => {
   const nowSeconds = Date.now() / MS_PER_SECOND;
+
   return fiveHourSnapshot(
     remainingBudget(rateLimitsFile(), nowSeconds),
     nowSeconds
@@ -194,6 +196,7 @@ const costLogText = (logPath: string): string => {
     if (isErrnoFailure(error) && error.code === FILE_NOT_FOUND) {
       return "";
     }
+
     throw error;
   }
 };
@@ -213,12 +216,15 @@ const branchPr = (branch: string, state: string): PullRequest | undefined => {
       "headRefOid,mergeable,state",
     ])
   );
+
   const listing = prListing(parsed);
+
   if (listing.kind === "unreadable") {
     throw new Error(
       `gh pr list --head ${branch} returned a shape without headRefOid/mergeable/state`
     );
   }
+
   return listing.kind === "none" ? undefined : listing.pullRequest;
 };
 
@@ -250,7 +256,9 @@ const poll = (
       previous,
       branches.map((branch) => ({ branch, pullRequest: prOf(branch) }))
     );
+
     const event = watchEvent(watched, POLL_MS);
+
     return event === undefined
       ? { kind: "wait", watched }
       : { exitCode: 0, kind: "exit", line: formatEvent(event) };
@@ -268,11 +276,14 @@ const watchPrs = async (
   previous: readonly WatchedBranch[]
 ): Promise<void> => {
   const result = poll(branches, previous);
+
   if (result.kind === "exit") {
     console.log(result.line);
     process.exitCode = result.exitCode;
+
     return;
   }
+
   await delay(POLL_MS);
   await watchPrs(branches, result.watched);
 };
@@ -284,6 +295,7 @@ const isDirty = (worktreePath: string): boolean =>
 const deleteBranch = (branch: string): string | undefined => {
   try {
     run("git", ["branch", "-D", branch]);
+
     return undefined;
   } catch (error) {
     return commandMessage(error);
@@ -304,6 +316,7 @@ const removeWorktree = (
   if (worktree.locked) {
     run("git", ["worktree", "unlock", worktree.path]);
   }
+
   try {
     run("git", ["worktree", "remove", worktree.path]);
   } catch (error) {
@@ -316,9 +329,12 @@ const removeWorktree = (
         worktree.path,
       ]);
     }
+
     throw error;
   }
+
   const reason = deleteBranch(branch);
+
   return reason === undefined
     ? { kind: "remove" }
     : { kind: "branch-kept", reason };
@@ -347,8 +363,10 @@ const ancestry = (commit: string, descendant: string): Ancestry => {
       ? { commit: descendant, kind: "absent" }
       : { kind: "failed", reason: commandMessage(error) };
   }
+
   try {
     run("git", ["merge-base", "--is-ancestor", commit, descendant]);
+
     return { kind: "ancestor" };
   } catch (error) {
     return isCommandFailure(error) && error.status === ANSWERED_NO_STATUS
@@ -370,6 +388,7 @@ const fetchMain = (): MainFetch => {
       MAIN_REMOTE,
       `+refs/heads/${MAIN_BRANCH}:refs/remotes/${MAIN_REF}`,
     ]);
+
     return { kind: "fetched" };
   } catch (error) {
     return { kind: "failed", reason: commandMessage(error) };
@@ -389,6 +408,7 @@ const mainRefAncestry = (branch: string, mainFetch: MainFetch): Ancestry =>
 const worktreeFacts = (branch: string, mainFetch: MainFetch): WorktreeFacts => {
   const pullRequest = prOf(branch);
   const mainAncestry = mainRefAncestry(branch, mainFetch);
+
   return pullRequest === undefined
     ? { kind: "no-pull-request", mainAncestry }
     : {
@@ -410,15 +430,20 @@ const verdictFor = (
   mainFetch: MainFetch
 ): WorktreeVerdict => {
   const probe = worktreeProbe(worktree, branches);
+
   if (probe.kind === "verdict") {
     return probe.verdict;
   }
+
   try {
     const local = localVerdict(isDirty(worktree.path));
+
     if (local !== undefined) {
       return local;
     }
+
     const verdict = worktreeVerdict(worktreeFacts(probe.branch, mainFetch));
+
     return verdict.kind === "remove"
       ? removeWorktree(worktree, probe.branch)
       : verdict;
@@ -441,17 +466,21 @@ const deleteMergedBranch = (
 
 const cleanWorktrees = (branches: readonly string[]): void => {
   const mainFetch = fetchMain();
+
   const worktrees = agentWorktrees(
     run("git", ["worktree", "list", "--porcelain"])
   );
+
   worktrees.forEach((worktree) => {
     console.log(
       formatVerdict(worktree, verdictFor(worktree, branches, mainFetch))
     );
   });
+
   const remaining = agentWorktrees(
     run("git", ["worktree", "list", "--porcelain"])
   );
+
   const names = run("git", [
     "for-each-ref",
     "--format=%(refname:short)",
@@ -459,6 +488,7 @@ const cleanWorktrees = (branches: readonly string[]): void => {
   ])
     .split("\n")
     .filter((line) => line !== "");
+
   strandedAgentBranches(names, remaining).forEach((branch) => {
     console.log(formatBranch(branch, deleteMergedBranch(branch, mainFetch)));
   });
@@ -473,9 +503,11 @@ const usage: (line: string) => never = (line) => {
 
 if (command === "free-gib") {
   const gib = freeGib();
+
   if (gib === undefined) {
     usage("could not read free memory from the platform command");
   }
+
   console.log(gib.toFixed(1));
 } else if (command === "remaining-budget") {
   console.log(
@@ -486,29 +518,36 @@ if (command === "free-gib") {
   );
 } else if (command === "watch-prs") {
   const branches = branchNames(rest);
+
   if (branches === undefined) {
     usage(
       "usage: bun .claude/skills/dispatch-run/scripts/orchestrate.ts watch-prs <branch>..."
     );
   }
+
   await watchPrs(branches, []);
 } else if (command === "clean-worktrees") {
   const branches = branchNames(rest);
+
   if (branches === undefined) {
     usage(
       "usage: bun .claude/skills/dispatch-run/scripts/orchestrate.ts clean-worktrees <branch>..."
     );
   }
+
   cleanWorktrees(branches);
 } else if (command === "record-dispatch" || command === "record-done") {
   const at = Math.round(Date.now() / MS_PER_SECOND);
+
   const parsed: Parsed<CostEvent> =
     command === "record-dispatch"
       ? dispatchEvent(rest, at, fiveHourNow())
       : doneEvent(rest, at, fiveHourNow());
+
   if (parsed.kind === "error") {
     usage(parsed.message);
   }
+
   const logPath = costLogPath();
   mkdirSync(path.dirname(logPath), { recursive: true });
   appendFileSync(logPath, `${JSON.stringify(parsed.value)}\n`);

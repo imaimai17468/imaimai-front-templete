@@ -181,11 +181,13 @@ export const cleanUpAvatar = Effect.fn("cleanUpAvatar")(function* (
         )
       ),
   });
+
   const own = yield* ownAvatarKeys(
     "avatarCleanup.remove",
     job.userId,
     unreferenced
   );
+
   const removals = yield* Effect.all(
     own.map((key) =>
       steps
@@ -202,7 +204,9 @@ export const cleanUpAvatar = Effect.fn("cleanUpAvatar")(function* (
     ),
     { mode: "result" }
   );
+
   const [removed, abandoned] = Array.partition(removals, (removal) => removal);
+
   return yield* Array.match(abandoned, {
     onEmpty: () => Effect.succeed(removed.flat()),
     onNonEmpty: ([first]) => Effect.fail(first),

@@ -88,6 +88,7 @@ const makeFakes = () => {
   ): Effect.Effect<A | E> =>
     Effect.gen(function* () {
       const writer = yield* AvatarWriter;
+
       return yield* call(writer);
     }).pipe(
       Effect.provide(layer),
@@ -190,6 +191,7 @@ describe("AvatarWriter.replace", () => {
         const result = yield* runOrFailure((writer) =>
           writer.replace("user-1", validPng())
         );
+
         const reported = yield* capturedReports;
 
         expect({
@@ -237,6 +239,7 @@ describe("AvatarWriter.replace", () => {
       const result = yield* runOrFailure((writer) =>
         writer.replace("user-1", validPng())
       );
+
       const reported = yield* capturedReports;
 
       expect({
@@ -266,6 +269,7 @@ describe("AvatarWriter.replace", () => {
       const result = yield* runOrFailure((writer) =>
         writer.replace("user-1", validPng())
       );
+
       const reported = yield* capturedReports;
 
       expect({
@@ -297,6 +301,7 @@ describe("AvatarWriter.replace", () => {
         const result = yield* runOrFailure((writer) =>
           writer.replace("user-1", validPng())
         );
+
         const reported = yield* capturedReports;
 
         expect({
@@ -324,11 +329,13 @@ describe("AvatarWriter.replace", () => {
       Effect.gen(function* () {
         const { findAvatarKey, runOrFailure, schedule, setAvatarKey } =
           makeFakes();
+
         setAvatarKey.mockReturnValue(Effect.succeed(0));
 
         const result = yield* runOrFailure((writer) =>
           writer.replace("user-1", validPng())
         );
+
         const reported = yield* capturedReports;
 
         expect({
@@ -358,6 +365,7 @@ describe("AvatarWriter.replace", () => {
       Effect.gen(function* () {
         const { findAvatarKey, runOrFailure, schedule, setAvatarKey } =
           makeFakes();
+
         setAvatarKey.mockReturnValue(persistenceFailure("D1 failed"));
         findAvatarKey
           .mockReturnValueOnce(Effect.succeedSome(Option.some(OLD_KEY)))
@@ -380,6 +388,7 @@ describe("AvatarWriter.replace", () => {
       Effect.gen(function* () {
         const { findAvatarKey, runOrFailure, schedule, setAvatarKey } =
           makeFakes();
+
         setAvatarKey.mockReturnValue(persistenceFailure("D1 failed"));
         findAvatarKey
           .mockReturnValueOnce(Effect.succeedSome(Option.some(OLD_KEY)))
@@ -388,6 +397,7 @@ describe("AvatarWriter.replace", () => {
         const result = yield* runOrFailure((writer) =>
           writer.replace("user-1", validPng())
         );
+
         const reported = yield* capturedReports;
 
         expect({
@@ -421,6 +431,7 @@ describe("AvatarWriter.replace", () => {
       Effect.gen(function* () {
         const { findAvatarKey, runOrFailure, schedule, setAvatarKey } =
           makeFakes();
+
         setAvatarKey.mockReturnValue(persistenceFailure("D1 failed"));
         findAvatarKey
           .mockReturnValueOnce(Effect.succeedSome(Option.none()))
@@ -458,6 +469,7 @@ describe("AvatarWriter.replace", () => {
       Effect.gen(function* () {
         const { findAvatarKey, runOrFailure, schedule, setAvatarKey } =
           makeFakes();
+
         setAvatarKey.mockReturnValue(persistenceFailure("D1 failed"));
         findAvatarKey
           .mockReturnValueOnce(Effect.succeedSome(Option.some(OLD_KEY)))
@@ -485,6 +497,7 @@ describe("AvatarWriter.replace", () => {
         const result = yield* runOrFailure((writer) =>
           writer.replace("user-1", validPng())
         );
+
         const reported = yield* capturedReports;
 
         expect({ reported, result }).toStrictEqual({
@@ -523,6 +536,7 @@ describe("AvatarWriter.replace", () => {
         const result = yield* runOrFailure((writer) =>
           writer.replace("user-1", validPng())
         );
+
         const reported = yield* capturedReports;
 
         expect({
@@ -547,6 +561,7 @@ describe("AvatarWriter.replace", () => {
       Effect.gen(function* () {
         const { findAvatarKey, runOrFailure, schedule, setAvatarKey } =
           makeFakes();
+
         findAvatarKey.mockReturnValue(Effect.succeedSome(Option.none()));
 
         const result = yield* runOrFailure((writer) =>
@@ -588,10 +603,13 @@ const makeSharedRow = () => {
       if (Option.getOrNull(store.row) !== Option.getOrNull(previousKey)) {
         return 0;
       }
+
       store.row = Option.some(avatarKey);
+
       return 1;
     })
   );
+
   return { ...fakes, store };
 };
 

@@ -87,6 +87,7 @@ const answerFromExit = <A>(exit: Exit.Exit<A>): Effect.Effect<A> =>
  */
 export const makeRunHandler = <R>(layer: Layer.Layer<R>) => {
   const runtime = ManagedRuntime.make(layer, { memoMap: appMemoMap });
+
   return <A>(handler: Effect.Effect<A, never, R>): Promise<A> =>
     runtime
       .runPromiseExit(handler)

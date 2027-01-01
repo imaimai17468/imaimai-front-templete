@@ -15,6 +15,7 @@ const reported = (message: string) =>
 const makeFakes = () => {
   const signIn = vi.fn<DevSignInDeps["signIn"]>();
   const signUp = vi.fn<DevSignInDeps["signUp"]>();
+
   return { devSignIn: createDevSignIn({ signIn, signUp }), signIn, signUp };
 };
 

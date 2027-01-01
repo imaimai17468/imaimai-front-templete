@@ -9,5 +9,6 @@ export const SubmitLabel = ({ isPending }: { readonly isPending: boolean }) => {
       </>
     );
   }
+
   return <>プロフィールを保存</>;
 };

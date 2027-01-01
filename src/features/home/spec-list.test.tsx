@@ -12,6 +12,7 @@ const rowsOf = (count: number) =>
 const rendered = (count: number) => {
   const { container } = render(<SpecList rows={rowsOf(count)} />);
   const folded = container.querySelector("details");
+
   return {
     foldedTerms: folded?.querySelectorAll("dt").length ?? 0,
     shownTerms: container.querySelectorAll(":scope dl:not(details dl) dt")

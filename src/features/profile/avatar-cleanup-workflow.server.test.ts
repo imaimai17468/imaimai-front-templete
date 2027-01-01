@@ -32,6 +32,7 @@ const persistenceFailure = (message: string) =>
  */
 const makeSteps = () => {
   const log: string[] = [];
+
   const steps = CleanupSteps.of({
     do: (name, attempt) =>
       Effect.sync(() => {
@@ -45,6 +46,7 @@ const makeSteps = () => {
         log.push(`sleep ${name} ${String(Duration.toMillis(duration))}`);
       }),
   });
+
   return { log, steps };
 };
 
@@ -116,6 +118,7 @@ describe(cleanUpAvatar, () => {
         const removed = yield* run(
           AvatarRemovalJob.make({ key: "user-2/avatar.png", userId: "user-1" })
         );
+
         const reported = yield* capturedReports;
 
         expect({
@@ -249,6 +252,7 @@ type StepSleep = (name: string, duration: number) => Promise<void>;
 const makeCloudflareSteps = () => {
   const stepDo = vi.fn<StepDo>((_name, _config, callback) => callback());
   const sleep = vi.fn<StepSleep>().mockResolvedValue();
+
   return { sleep, stepDo, steps: { do: stepDo, sleep } };
 };
 
@@ -261,6 +265,7 @@ const withCloudflare = <A>(
 ) =>
   Effect.gen(function* () {
     const steps = yield* CleanupSteps;
+
     return yield* use(steps);
   }).pipe(
     Effect.provide(CleanupSteps.layerFor(cloudflare.steps)),
@@ -416,6 +421,7 @@ describe("cleanUpAvatar once Cloudflare gives up on a step", () => {
             userId: "user-1",
           })
         );
+
         const reported = yield* capturedReports;
 
         expect({ outcome, reported }).toStrictEqual({
@@ -437,9 +443,11 @@ describe("cleanUpAvatar once Cloudflare gives up on a step", () => {
     () =>
       Effect.gen(function* () {
         const cloudflare = makeCloudflareSteps();
+
         const { find, remove, run } = makeFakes(
           CleanupSteps.layerFor(cloudflare.steps)
         );
+
         find.mockReturnValue(Effect.succeedNone);
         remove
           .mockReturnValueOnce(persistenceFailure("R2 delete failed"))

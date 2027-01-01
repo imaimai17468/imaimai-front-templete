@@ -26,5 +26,6 @@ export const render = (
 ): RenderResult => {
   onTestFinished(cleanup);
   const result = renderIntoDocument(ui, options);
+
   return { ...result, ...within(result.container) };
 };

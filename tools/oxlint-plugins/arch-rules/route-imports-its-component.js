@@ -8,9 +8,11 @@ const wrapperName = (callee) => {
   if (callee?.type === "Identifier") {
     return callee.name;
   }
+
   if (callee?.type === "MemberExpression") {
     return callee.property.name;
   }
+
   return null;
 };
 
@@ -27,12 +29,14 @@ const isFunctionInit = (init) => {
   ) {
     return true;
   }
+
   if (
     init?.type === "CallExpression" &&
     COMPONENT_WRAPPERS.has(wrapperName(init.callee))
   ) {
     return isFunctionInit(init.arguments[0]);
   }
+
   return false;
 };
 
@@ -50,9 +54,11 @@ const componentsDeclaredBy = (statement) => {
     statement.type === "ExportDefaultDeclaration"
       ? statement.declaration
       : statement;
+
   if (!declaration) {
     return [];
   }
+
   if (
     declaration.type === "FunctionDeclaration" ||
     declaration.type === "FunctionExpression"
@@ -61,6 +67,7 @@ const componentsDeclaredBy = (statement) => {
       ? [declaration.id.name]
       : [];
   }
+
   if (declaration.type === "VariableDeclaration") {
     return declaration.declarations
       .filter(
@@ -69,6 +76,7 @@ const componentsDeclaredBy = (statement) => {
       )
       .map((declarator) => declarator.id.name);
   }
+
   return [];
 };
 
@@ -80,6 +88,7 @@ const componentsDeclaredBy = (statement) => {
 const routeImportsItsComponent = {
   create(context) {
     const srcPath = srcPathOf(context);
+
     if (
       srcPath === null ||
       layerOf(srcPath) !== "page" ||
@@ -87,6 +96,7 @@ const routeImportsItsComponent = {
     ) {
       return {};
     }
+
     return {
       Program(node) {
         for (const statement of node.body) {

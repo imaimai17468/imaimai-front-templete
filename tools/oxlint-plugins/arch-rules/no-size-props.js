@@ -5,10 +5,13 @@ const noSizeProps = {
     return {
       JSXAttribute(node) {
         const propName = node.name.name;
+
         if (propName !== "width" && propName !== "height") {
           return;
         }
+
         const elementName = node.parent.name;
+
         if (
           elementName.type === "JSXMemberExpression" ||
           isComponentName(elementName.name)

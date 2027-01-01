@@ -43,8 +43,10 @@ export const avatarSizeVerdict = (size: number): AvatarSizeVerdict => {
   if (size <= 0) {
     return "empty";
   }
+
   if (size > MAX_AVATAR_BYTES) {
     return "too-large";
   }
+
   return "accepted";
 };

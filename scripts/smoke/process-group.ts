@@ -46,14 +46,17 @@ export const toProcessGroup = (leader: number, kill: Kill): ProcessGroup => {
   const signal = (signalName: StopSignal | 0): boolean => {
     try {
       kill(-leader, signalName);
+
       return true;
     } catch (error) {
       if (isNoSuchProcess(error)) {
         return false;
       }
+
       throw error;
     }
   };
+
   return {
     isAlive: () => signal(0),
     send: (signalName) => {
@@ -67,6 +70,7 @@ export const chooseStopRequest = (
   earlierRequests: readonly number[]
 ): StopRequest => {
   const [first] = earlierRequests;
+
   return first === undefined ? "graceful" : "forced";
 };
 
@@ -82,10 +86,13 @@ const waitForGroupEnd = async (
   if (!group.isAlive()) {
     return true;
   }
+
   if (polls <= 0) {
     return false;
   }
+
   await pause();
+
   return await waitForGroupEnd(group, pause, polls - 1);
 };
 
@@ -100,9 +107,12 @@ export const stopGroup = async (
   polls: number
 ): Promise<GroupStop> => {
   group.send("SIGTERM");
+
   if (await waitForGroupEnd(group, pause, polls)) {
     return "terminated";
   }
+
   group.send("SIGKILL");
+
   return (await waitForGroupEnd(group, pause, polls)) ? "killed" : "survived";
 };

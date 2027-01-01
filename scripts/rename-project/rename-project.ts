@@ -108,9 +108,11 @@ const renamedText = (
   const withManifestName = MANIFESTS.has(path)
     ? String.replace(nameField(from), nameField(to))(text)
     : text;
+
   const withServiceKeys = SOURCE_FILE.test(path)
     ? String.replaceAll(serviceKey(from), `$1${to}/`)(withManifestName)
     : withManifestName;
+
   return String.replaceAll(devHost(from), `${to}.localhost`)(withServiceKeys);
 };
 
@@ -131,28 +133,34 @@ export const planRename = (
   ) {
     return { kind: "rejected", reason: "usage: bun run rename-project <name>" };
   }
+
   if (worktree === "dirty") {
     return {
       kind: "rejected",
       reason: "commit or stash your changes before renaming",
     };
   }
+
   if (!PROJECT_NAME.test(from)) {
     return {
       kind: "rejected",
       reason: `package.json names the project ${from}, which this command cannot rename`,
     };
   }
+
   const to = Array.headNonEmpty(argv);
   const problems = nameProblem(to, from);
+
   if (Array.isReadonlyArrayNonEmpty(problems)) {
     return { kind: "rejected", reason: `${to}: ${problems.join("; ")}` };
   }
+
   return {
     files: pipe(
       files,
       Array.flatMap((file) => {
         const text = renamedText(file, from, to);
+
         return text === file.text ? [] : [{ path: file.path, text }];
       })
     ),

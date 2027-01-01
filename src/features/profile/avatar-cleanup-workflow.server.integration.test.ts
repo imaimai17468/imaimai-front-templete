@@ -61,6 +61,7 @@ layer(Layer.mergeAll(LocalBindings.layer, AvatarBucket.layer), {
             )
           )
         );
+
         const kept = yield* within(stored(key));
 
         expect({ kept, removed }).toStrictEqual({
@@ -94,7 +95,7 @@ layer(Layer.mergeAll(LocalBindings.layer, AvatarBucket.layer), {
         );
         const kept = yield* within(stored(key));
 
-        expect(kept).toBeFalsy();
+        expect(kept).toBe(false);
       })
   );
 

@@ -41,15 +41,19 @@ export const ProfileForm = ({ user }: { readonly user: UserWithEmail }) => {
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+
     if (file === undefined) {
       return;
     }
+
     // 選択は form.data が持つので、同じファイルを選び直しても change が届く。
     e.target.value = "";
 
     const verdict = avatarSizeVerdict(file.size);
+
     if (verdict !== "accepted") {
       toast.error(AVATAR_SIZE_MESSAGES[verdict]);
+
       return;
     }
 

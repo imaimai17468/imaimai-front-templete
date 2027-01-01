@@ -105,6 +105,7 @@ describe(updateProfileResult, () => {
       const { setName, updateProfile } = makeFakes(
         Effect.succeedSome(authenticatedUser)
       );
+
       setName.mockReturnValue(
         Effect.fail(
           UserPersistenceError.make({
@@ -144,6 +145,7 @@ describe(updateProfileResult, () => {
         const { setName, updateProfile } = makeFakes(
           Effect.succeedSome(authenticatedUser)
         );
+
         setName.mockReturnValue(Effect.succeed(0));
 
         const result = yield* updateProfile({ name: "Updated User" });
@@ -175,6 +177,7 @@ describe(updateProfileResult, () => {
     () =>
       Effect.gen(function* () {
         const driverFailure = DriverFailed.make({ message: "D1 failed" });
+
         const { updateProfile } = makeFakes(
           Effect.fail(UserPersistenceError.make({ cause: driverFailure }))
         );
@@ -223,6 +226,7 @@ describe(uploadAvatarResult, () => {
         const { replaceAvatar, uploadAvatar } = makeFakes(
           Effect.succeedSome(authenticatedUser)
         );
+
         const file = pngFile(1);
 
         const result = yield* uploadAvatar(file);
@@ -248,6 +252,7 @@ describe(uploadAvatarResult, () => {
         const { replaceAvatar, uploadAvatar } = makeFakes(
           Effect.succeedSome(authenticatedUser)
         );
+
         replaceAvatar.mockReturnValue(
           Effect.fail(AvatarTypeUnsupported.make())
         );
@@ -268,6 +273,7 @@ describe(uploadAvatarResult, () => {
         const { replaceAvatar, uploadAvatar } = makeFakes(
           Effect.succeedSome(authenticatedUser)
         );
+
         replaceAvatar.mockReturnValue(Effect.fail(AvatarUploadFailed.make()));
 
         const result = yield* uploadAvatar(pngFile(1));
@@ -284,9 +290,11 @@ describe(uploadAvatarResult, () => {
     () =>
       Effect.gen(function* () {
         const writerFailure = DriverFailed.make({ message: "R2 failed" });
+
         const { replaceAvatar, uploadAvatar } = makeFakes(
           Effect.succeedSome(authenticatedUser)
         );
+
         replaceAvatar.mockReturnValue(Effect.die(writerFailure));
 
         const cause = yield* uploadAvatar(pngFile(1)).pipe(
@@ -308,6 +316,7 @@ describe(uploadAvatarResult, () => {
     () =>
       Effect.gen(function* () {
         const driverFailure = DriverFailed.make({ message: "D1 failed" });
+
         const { uploadAvatar } = makeFakes(
           Effect.fail(UserPersistenceError.make({ cause: driverFailure }))
         );

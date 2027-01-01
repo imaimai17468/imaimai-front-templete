@@ -17,6 +17,7 @@ const loadClientAgainst = (auth: MemoryAuth) => {
   const browser = connectBrowserTo(auth);
   vi.spyOn(globalThis, "fetch").mockImplementation(browser.fetch);
   vi.resetModules();
+
   return Effect.promise(importClient).pipe(
     Effect.map((client) => ({ browser, client }))
   );
@@ -71,6 +72,7 @@ describe("auth client calls", () => {
         );
 
         const failure = yield* Effect.promise(() => client.startGoogleSignIn());
+
         const bodies = yield* Effect.forEach(
           browser.sent(),
           (request) => Effect.promise(() => request.json()),
@@ -100,6 +102,7 @@ describe("auth client calls", () => {
         const heldCookie = browser.cookie();
 
         yield* Effect.promise(() => client.endSession());
+
         const session = yield* Effect.promise(() =>
           auth.api.getSession({ headers: new Headers({ cookie: heldCookie }) })
         );

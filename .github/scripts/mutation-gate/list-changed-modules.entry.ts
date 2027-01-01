@@ -14,6 +14,7 @@ import { mutationTargets } from "../../../scripts/mutate/mutation-targets.ts";
 import { parseChangedFiles } from "./mutation-gate.ts";
 
 const modules = mutationTargets(parseChangedFiles(readFileSync(0, "utf-8")));
+
 if (modules.length > 0) {
   console.log(modules.join("\n"));
 }

@@ -20,6 +20,7 @@ const PROFILE_QUERY = 'select "id", "name" from "user" where "user"."id" = ?';
 // ときにもこのテストを書き換えることになる。
 const makeFakes = (read: CurrentSession["Service"]["read"]) => {
   const findProfile = vi.fn<UserProfiles["Service"]["findProfile"]>();
+
   // `makeRunHandler` builds through one memo map shared by every runtime in
   // the worker, so without `Layer.fresh` the reader built here on the fake
   // session is the one a later file in the same worker receives.
@@ -55,6 +56,7 @@ const failingProfileRead = () => {
       })
     )
   );
+
   return fakes;
 };
 
@@ -102,6 +104,7 @@ describe("CurrentUserReader.read", () => {
         const { findProfile, readCurrentUser: read } = makeFakes(
           Effect.succeed(authenticatedCaller)
         );
+
         findProfile.mockReturnValue(Effect.succeedSome(profileRow()));
 
         yield* read();
@@ -115,6 +118,7 @@ describe("CurrentUserReader.read", () => {
       const { findProfile, readCurrentUser: read } = makeFakes(
         Effect.succeed(authenticatedCaller)
       );
+
       findProfile.mockReturnValue(Effect.succeedNone);
 
       const result = yield* read();
@@ -130,6 +134,7 @@ describe("CurrentUserReader.read", () => {
         const { findProfile, readCurrentUser: read } = makeFakes(
           Effect.succeed(authenticatedCaller)
         );
+
         findProfile.mockReturnValue(Effect.succeedSome(profileRow()));
 
         const result = yield* read();
@@ -145,6 +150,7 @@ describe("CurrentUserReader.read", () => {
         const { findProfile, readCurrentUser: read } = makeFakes(
           Effect.succeed(authenticatedCaller)
         );
+
         findProfile.mockReturnValue(
           Effect.succeedSome(
             profileRow({
@@ -169,6 +175,7 @@ describe("CurrentUserReader.read", () => {
         const { findProfile, readCurrentUser: read } = makeFakes(
           Effect.succeed(authenticatedCaller)
         );
+
         findProfile.mockReturnValue(
           Effect.succeedSome(profileRow({ image: Option.some(PROVIDER_IMAGE) }))
         );
@@ -215,6 +222,7 @@ describe("CurrentUserReader.read", () => {
         const errorSpy = vi
           .spyOn(console, "error")
           .mockImplementation((): void => {});
+
         const { answer } = failingProfileRead();
 
         yield* rejectionOf(answer);

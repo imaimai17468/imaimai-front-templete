@@ -46,21 +46,25 @@ const matchesSignature = (mimeType: string, bytes: Uint8Array): boolean => {
     case "image/png": {
       return hasSignature(bytes, PNG_SIGNATURE);
     }
+
     case "image/jpeg": {
       return hasSignature(bytes, JPEG_SIGNATURE);
     }
+
     case "image/webp": {
       return (
         hasSignature(bytes, RIFF_SIGNATURE) &&
         hasSignature(bytes, WEBP_SIGNATURE, 8)
       );
     }
+
     case "image/gif": {
       return (
         hasSignature(bytes, GIF87A_SIGNATURE) ||
         hasSignature(bytes, GIF89A_SIGNATURE)
       );
     }
+
     default: {
       return false;
     }
@@ -80,9 +84,11 @@ export const avatarContentMatchesMime = (file: File): Promise<boolean> =>
 // variants, so the lookup is case-insensitive and admits "jpeg".
 const canonicalAvatarExtension = (extension: string): string => {
   const lowerCaseExtension = String.toLowerCase(extension);
+
   if (lowerCaseExtension === "jpeg") {
     return "jpg";
   }
+
   return lowerCaseExtension;
 };
 
@@ -90,6 +96,7 @@ const contentTypeForExtension = (
   extension: string
 ): Option.Option<AvatarContentType> => {
   const canonical = canonicalAvatarExtension(extension);
+
   return Array.findFirst(
     AVATAR_FORMATS,
     ([, storedExtension]) => storedExtension === canonical
@@ -103,6 +110,7 @@ const parseAvatarKey = (
   key: string
 ): Option.Option<{ ownerId: string; contentType: AvatarContentType }> => {
   const groups = AVATAR_KEY_PATTERN.exec(key)?.groups;
+
   return Option.all({
     contentType: Option.fromUndefinedOr(groups?.extension).pipe(
       Option.flatMap(contentTypeForExtension)

@@ -67,10 +67,12 @@ const failedQueryReport = (
   operations: readonly string[]
 ): ErrorReport => {
   const driverError = Option.liftPredicate(error.cause, Predicate.isError);
+
   const driverMessage = driverError.pipe(
     Option.map((driver) => `\n${driver.name}: ${driver.message}`),
     Option.getOrElse(() => "")
   );
+
   return {
     event,
     message: `${FAILED_QUERY_PREFIX}${error.query}${driverMessage}`,
@@ -90,9 +92,11 @@ export const errorReport = (
   operations: readonly string[]
 ): ErrorReport => {
   const failedQuery = decodeFailedQuery(cause);
+
   if (Option.isSome(failedQuery)) {
     return failedQueryReport(event, failedQuery.value, operations);
   }
+
   if (Predicate.isError(cause)) {
     return {
       event,
@@ -102,6 +106,7 @@ export const errorReport = (
       stack: Option.liftPredicate(cause.stack, Predicate.isString),
     };
   }
+
   return {
     event,
     message: globalThis.String(cause),

@@ -94,14 +94,19 @@ export class CurrentUserReader extends Context.Service<
 
       const read = Effect.gen(function* () {
         const caller = yield* currentSession.read;
+
         if (Option.isNone(caller)) {
           return Option.none();
         }
+
         const profile = yield* profiles.findProfile(caller.value.id);
+
         if (Option.isNone(profile)) {
           return Option.none();
         }
+
         const row = profile.value;
+
         const user = yield* encodeUserWithEmail({
           // An avatar this app uploaded wins over the social provider's
           // image, because the provider's URL is frozen at signup while the
@@ -118,6 +123,7 @@ export class CurrentUserReader extends Context.Service<
           name: Option.some(row.name),
           updatedAt: row.updatedAt,
         });
+
         return Option.some(user);
       });
 
@@ -144,6 +150,7 @@ export const readCurrentUser: Effect.Effect<
   CurrentUserReader
 > = Effect.gen(function* () {
   const reader = yield* CurrentUserReader;
+
   return yield* reader.read;
 }).pipe(Effect.catchTags(dieOnPersistenceError));
 
@@ -173,6 +180,7 @@ export const shareCurrentUserThen = (
   if (String.startsWith(API_PATH_PREFIX)(path)) {
     return next();
   }
+
   return runCurrentUserHandler(
     readCurrentUser.pipe(
       Effect.map(currentUserOrNull),

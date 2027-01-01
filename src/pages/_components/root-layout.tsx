@@ -12,6 +12,7 @@ if (import.meta.env.DEV && !import.meta.env.SSR) {
 
 export const RootLayout = ({ children }: { readonly children: ReactNode }) => {
   const { currentUser } = useShared();
+
   return (
     <ThemeProvider
       attribute="class"

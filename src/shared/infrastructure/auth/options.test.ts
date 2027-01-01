@@ -89,9 +89,11 @@ const readSessionExpiryAfter = (elapsed: number) =>
         const auth = buildMemoryAuth(true);
         const cookie = yield* signUpForCookieHeader(auth);
         vi.setSystemTime(SIGNED_UP_AT + elapsed);
+
         const read = yield* Effect.promise(() =>
           auth.api.getSession({ headers: new Headers({ cookie }) })
         );
+
         return Option.fromNullOr(read).pipe(
           Option.map(({ session }) => session.expiresAt.getTime())
         );
@@ -181,7 +183,7 @@ describe(authOptions, () => {
           AUTH_SERVER_SECRET
         );
 
-        expect(signed).toBeTruthy();
+        expect(signed).toBe(true);
       })
   );
 

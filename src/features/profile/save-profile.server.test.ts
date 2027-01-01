@@ -104,10 +104,12 @@ const makeFakes = () => {
   replaceAvatar.mockReturnValue(
     Effect.succeed({ avatarUrl: "/api/avatars?key=new", cleanup: "scheduled" })
   );
+
   const reader = Layer.succeed(
     CurrentUserReader,
     CurrentUserReader.of({ read: Effect.succeedSome(SIGNED_IN_USER) })
   );
+
   const layer = Layer.mergeAll(
     ProfileWriter.layerNoDeps.pipe(
       Layer.provide(
@@ -123,6 +125,7 @@ const makeFakes = () => {
     ),
     reader
   );
+
   return {
     replaceAvatar,
     setName,

@@ -36,6 +36,7 @@ const pressSignIn = (dev: boolean, googleSignIn: Option.Option<string>) => {
   client.startGoogleSignIn.mockRejectedValue(
     DriverFailed.make({ message: "unreachable in a test" })
   );
+
   return createSignIn(client)();
 };
 
@@ -56,6 +57,7 @@ const loadSignInAgainst = (auth: MemoryAuth) =>
     vi.spyOn(globalThis, "fetch").mockImplementation(browser.fetch);
     vi.resetModules();
     const { signIn } = yield* Effect.promise(importSignIn);
+
     return { browser, signIn };
   });
 
@@ -124,6 +126,7 @@ describe("signIn through Better Auth", () => {
         const { browser, signIn } = yield* loadSignInAgainst(auth);
         const outcome = yield* Effect.promise(signIn);
         const cookie = browser.cookie();
+
         const session = yield* Effect.promise(() =>
           auth.api.getSession({ headers: new Headers({ cookie }) })
         );

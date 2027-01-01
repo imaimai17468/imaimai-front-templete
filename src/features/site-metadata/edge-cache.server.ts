@@ -71,6 +71,7 @@ export const edgeCacheKey = (url: string, version: string): Request => {
   const key = new URL(url);
   key.search = new URLSearchParams({ [VERSION_PARAMETER]: version }).toString();
   key.hash = "";
+
   return new Request(key);
 };
 
@@ -104,8 +105,10 @@ export const edgeCachedResponse = Effect.fn("edgeCachedResponse")(function* (
   if (request.method !== "GET") {
     return route.render();
   }
+
   const cache = yield* EdgeCache;
   const key = edgeCacheKey(request.url, yield* route.version);
+
   const cached = yield* cache
     .match(key)
     .pipe(
@@ -115,9 +118,11 @@ export const edgeCachedResponse = Effect.fn("edgeCachedResponse")(function* (
         )
       )
     );
+
   if (Option.isSome(cached)) {
     return cached.value;
   }
+
   const response = route.render();
   const context = yield* Effect.context();
   route.waitUntil(
@@ -131,6 +136,7 @@ export const edgeCachedResponse = Effect.fn("edgeCachedResponse")(function* (
         )
     )
   );
+
   return response;
 });
 

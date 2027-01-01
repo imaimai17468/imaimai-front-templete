@@ -26,6 +26,7 @@ const FORKING_CASE_TIMEOUT_MS = 30_000;
 const SETUP = path.resolve(import.meta.dirname, "setup.sh");
 const LOCAL_ENV = ".env";
 const EXAMPLE = "scripts/setup/placeholders.dotenv";
+
 /** The bytes the repository ships, so losing that file fails this suite rather than `bun run setup`. */
 const EXAMPLE_BODY = readFileSync(
   path.resolve(import.meta.dirname, "../..", EXAMPLE),
@@ -81,6 +82,7 @@ const setupLines = (output: string): string[] =>
 /** What the checkout's local env file holds, or null where the path holds no regular file. */
 const localEnvBody = (dir: string): string | null => {
   const file = path.join(dir, LOCAL_ENV);
+
   return statSync(file, { throwIfNoEntry: false })?.isFile() === true
     ? readFileSync(file, "utf-8")
     : null;
@@ -107,6 +109,7 @@ describe("setup.sh", { timeout: FORKING_CASE_TIMEOUT_MS }, () => {
     mkdirSync(path.join(dir, "scripts", "setup"), { recursive: true });
     copyFileSync(SETUP, path.join(dir, "scripts", "setup", "setup.sh"));
     writeFileSync(path.join(dir, EXAMPLE), EXAMPLE_BODY);
+
     return dir;
   };
 
@@ -118,6 +121,7 @@ describe("setup.sh", { timeout: FORKING_CASE_TIMEOUT_MS }, () => {
       writeFileSync(stub, STUB_BODIES[name]);
       chmodSync(stub, 0o755);
     });
+
     return dir;
   };
 
@@ -131,6 +135,7 @@ describe("setup.sh", { timeout: FORKING_CASE_TIMEOUT_MS }, () => {
         timeout: FORKING_CASE_TIMEOUT_MS,
       }
     );
+
     return {
       failure: setupLines(result.stderr).join("\n"),
       status: result.status,

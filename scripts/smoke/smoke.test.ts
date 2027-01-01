@@ -102,7 +102,7 @@ describe("smoke", () => {
         '{"version":1,"persistRoot":"/tmp/app-smoke-1"}',
         "/tmp/app-smoke-1"
       )
-    ).toBeTruthy();
+    ).toBe(true);
   });
 
   it.each([
@@ -113,7 +113,7 @@ describe("smoke", () => {
   ])(
     "should not report the record as this run's when it holds %s",
     (_label, recordText) => {
-      expect(pointsAt(recordText, "/tmp/app-smoke-1")).toBeFalsy();
+      expect(pointsAt(recordText, "/tmp/app-smoke-1")).toBe(false);
     }
   );
 
@@ -122,19 +122,19 @@ describe("smoke", () => {
   });
 
   it("should count a route as served when it answered with the expected status and a whole body", () => {
-    expect(served(answered())).toBeTruthy();
+    expect(served(answered())).toBe(true);
   });
 
   it("should not count a route as served when it did not answer", () => {
-    expect(served(unanswered)).toBeFalsy();
+    expect(served(unanswered)).toBe(false);
   });
 
   it("should not count a route as served when the status differs from the expected one", () => {
-    expect(served(answered({ status: 500 }))).toBeFalsy();
+    expect(served(answered({ status: 500 }))).toBe(false);
   });
 
   it("should not count a route as served when the body lacks what the route must render", () => {
-    expect(served(answered({ missing: ["</html>"] }))).toBeFalsy();
+    expect(served(answered({ missing: ["</html>"] }))).toBe(false);
   });
 
   it("should name the reason when the route did not answer", () => {

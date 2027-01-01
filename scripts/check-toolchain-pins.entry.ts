@@ -131,6 +131,7 @@ if (mismatches.length > 0) {
         `  ${pin.label}: declared ${String(pin.declared)}, ${pin.source} has ${String(pin.bundled)}`
     )
     .join("\n");
+
   console.error(
     [
       "These pins disagree with the package they restate:",

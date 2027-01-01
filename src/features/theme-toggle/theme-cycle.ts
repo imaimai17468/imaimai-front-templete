@@ -26,6 +26,7 @@ const resolveCurrentTheme = (stored: StoredTheme, mounted: boolean): Theme => {
       Option.getOrElse((): Theme => "light")
     );
   }
+
   return "light";
 };
 
@@ -34,6 +35,7 @@ export const resolveThemeCycle = (
   mounted: boolean
 ): ThemeCycle => {
   const current = resolveCurrentTheme(stored, mounted);
+
   return { current, next: NEXT[current] };
 };
 
@@ -46,6 +48,7 @@ export const toggleLabel = (mounted: boolean, current: Theme): string => {
   if (mounted) {
     return ACTION_LABELS[current];
   }
+
   return "テーマを切り替え";
 };
 
