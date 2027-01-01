@@ -87,10 +87,10 @@ jobs:
       - name: Check the build job waits on every other job
         run: bun .github/scripts/ci-gate/check-ci-gate.entry.ts
 
-      - name: Detect unused code (fallow)
+      - name: Detect unused code, import cycles and boundary violations (fallow)
         run: bun run dead-code
 
-      # The script rather than a bare `fallow dupes`, because the scope it
+      # The script rather than a bare `fallow duplication`, because the scope it
       # passes is what the ceiling is measured over.
       - name: Detect duplication (fallow)
         run: bun run dupes
