@@ -43,10 +43,12 @@ export const applyDocumentHeaders = (
   if (!isDocument(response)) {
     return Record.empty();
   }
+
   return pipe(
     DOCUMENT_HEADERS,
     Record.map((value, name) => {
       setHeader(name, value);
+
       return value;
     })
   );

@@ -41,6 +41,7 @@ const selectSignIn = (client: SignInClient): SignIn => {
   if (import.meta.env.DEV && import.meta.env.VITE_GOOGLE_SIGN_IN !== "1") {
     return signInAsDevUser(client);
   }
+
   return signInWithGoogle(client);
 };
 

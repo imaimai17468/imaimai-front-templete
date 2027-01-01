@@ -36,6 +36,7 @@ const BODY_OPEN = {
   checked: "\uE002",
   prose: "\uE000",
 } satisfies Record<BodyReading, string>;
+
 const BODY_CLOSE = "\uE001";
 const BODY_MARKER = /[\uE000-\uE002]/u;
 
@@ -324,6 +325,7 @@ const removeProse = (piece: string, isNested: boolean): string => {
   if (isNested) {
     return piece.replaceAll(PROSE_BODY, proseRemoved);
   }
+
   return NEVER_PROSE_PIECE.test(piece) ? piece : proseRemoved(piece);
 };
 
@@ -391,6 +393,7 @@ const PIPES_ON = /(?<!\|)\|(?!\|)/u;
  */
 const isCatSentIntoProse = (after: string): boolean => {
   const piped = after.slice(after.indexOf("|") + 1);
+
   return (
     NOTHING_AFTER.test(after) ||
     (PIPE.test(after) && isMessageCommand(piped) && !PIPES_ON.test(piped))
@@ -417,6 +420,7 @@ const isPlainCommandBefore = (
       ...[...CONTROL_OPERATORS].map((operator) => text.lastIndexOf(operator))
     ) + 1
   );
+
   return (
     !UNPAIRED_QUOTE.test(text) &&
     !NESTING.test(operatorCommand) &&
@@ -441,7 +445,9 @@ const classifyBody = (
   const before = outlineQuoting(
     prefix.replaceAll(HEREDOC, writeOnOneLine("prose"))
   );
+
   const after = outlineQuoting(tail);
+
   const isCatIntoProse =
     isCatSentIntoProse(after) &&
     (isPlainCommandBefore(before, isCatCommand) ||
@@ -449,6 +455,7 @@ const classifyBody = (
         before.slice(0, before.search(CAT_SUBSTITUTION_START)),
         isMessageCommand
       ));
+
   const isReadAsProse =
     !(quote === "" && EXPANDING_BODY.test(body)) &&
     !hasAmbiguousOperatorLine(`${prefix}<<${tail}`) &&
@@ -458,6 +465,7 @@ const classifyBody = (
     ((isPlainCommandBefore(before, isMessageCommand) &&
       !PIPES_ON.test(after)) ||
       isCatIntoProse);
+
   return isReadAsProse ? "prose" : "checked";
 };
 
@@ -513,11 +521,14 @@ const simpleCommands = (command: string): SimpleCommand[] => {
     markHeredocs(command).matchAll(SHELL_TOKEN),
     ([token]) => token
   );
+
   const operators = tokens.filter((token) => CONTROL_OPERATORS.has(token));
+
   const texts = tokens
     .map((token) => (CONTROL_OPERATORS.has(token) ? COMMAND_BOUNDARY : token))
     .join("")
     .split(COMMAND_BOUNDARY);
+
   return texts.map((text, index) => ({
     pipesOn:
       operators[index] === "|" &&
@@ -533,6 +544,7 @@ const simpleCommands = (command: string): SimpleCommand[] => {
  */
 const spellings = (text: string): readonly string[] => {
   const unescaped = text.replaceAll("\\", "");
+
   return [unescaped, unescaped.replaceAll(/["']/gu, "")];
 };
 
@@ -557,10 +569,12 @@ const readMessageFileOperands = (simpleCommand: string): string[] => {
   const fileFlag = GIT_MESSAGE_COMMAND.test(simpleCommand)
     ? GIT_FILE_FLAG
     : GH_FILE_FLAG;
+
   const words = Array.from(
     simpleCommand.matchAll(SHELL_WORD),
     ([word]) => word
   );
+
   return words.flatMap((word, index) =>
     fileFlag.test(word.replaceAll(QUOTING, ""))
       ? words.slice(index, index + 2)
@@ -581,7 +595,9 @@ const readOwnTexts = (
   if (pipesOn) {
     return [simpleCommand];
   }
+
   const globalOptions = readMessageCommandGlobalOptions(simpleCommand);
+
   return globalOptions === undefined
     ? [simpleCommand.replaceAll(PROSE_BODY, proseRemoved)]
     : [globalOptions, ...readMessageFileOperands(simpleCommand)];
@@ -609,19 +625,25 @@ const readTextsToCheck = (command: string): string[] => {
       text,
     }))
   );
+
   const nestedFrom = pieces.findIndex(({ text }) => opensNestedQuoting(text));
+
   const piecesByCommand = Map.groupBy(
-    pieces.map((piece, index) => ({
-      ...piece,
+    pieces.map(({ simpleCommand, text }, index) => ({
       isNested: nestedFrom !== -1 && index >= nestedFrom,
+      simpleCommand,
+      text,
     })),
     (piece) => piece.simpleCommand
   );
+
   return [...piecesByCommand].flatMap(([{ pipesOn }, commandPieces]) => {
     const simpleCommand = commandPieces.map(({ text }) => text).join("");
+
     if (!GIT_OR_GH_COMMAND.test(simpleCommand)) {
       return [simpleCommand];
     }
+
     return [
       ...readOwnTexts(simpleCommand, pipesOn),
       simpleCommand.replaceAll(QUOTED_SPAN, proseRemoved),
@@ -636,6 +658,7 @@ export const decideCommand = (command: string): GuardDecision => {
   if (BODY_MARKER.test(command)) {
     return { kind: "refuse", reason: MARKER_REFUSAL };
   }
+
   return readTextsToCheck(command).some(namesEnvFile)
     ? { kind: "refuse", reason: REFUSAL }
     : { kind: "allow" };
@@ -648,9 +671,11 @@ export const decideCommand = (command: string): GuardDecision => {
  */
 export const hookOutput = (command: string): string => {
   const decision = decideCommand(command);
+
   if (decision.kind === "allow") {
     return "";
   }
+
   return JSON.stringify({
     hookSpecificOutput: {
       hookEventName: "PreToolUse",

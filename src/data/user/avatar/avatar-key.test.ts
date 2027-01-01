@@ -54,7 +54,7 @@ describe(isOwnAvatarKey, () => {
     // uppercase + jpeg together (both tolerances at once)
     ["user-123/avatar.JPEG", "user-123"],
   ])("should accept the key %s when the caller owns it", (key, userId) => {
-    expect(isOwnAvatarKey(key, userId)).toBeTruthy();
+    expect(isOwnAvatarKey(key, userId)).toBe(true);
   });
 
   it.each([
@@ -96,7 +96,7 @@ describe(isOwnAvatarKey, () => {
       "user-123/avatars/123E4567-e89b-42d3-a456-426614174000.png",
     ],
   ])("should reject the key when it is %s (%j)", (_label, key) => {
-    expect(isOwnAvatarKey(key, "user-123")).toBeFalsy();
+    expect(isOwnAvatarKey(key, "user-123")).toBe(false);
   });
 
   it.each([
@@ -118,7 +118,7 @@ describe(isOwnAvatarKey, () => {
     ],
     ["caller id is empty", "/avatar.png", ""],
   ])("should reject the key when %s", (_label, key, userId) => {
-    expect(isOwnAvatarKey(key, userId)).toBeFalsy();
+    expect(isOwnAvatarKey(key, userId)).toBe(false);
   });
 });
 
@@ -141,7 +141,7 @@ describe(avatarContentMatchesMime, () => {
     (_label, mimeType, bytes) =>
       expect(
         avatarContentMatchesMime(imageFile(mimeType, bytes))
-      ).resolves.toBeTruthy()
+      ).resolves.toBe(true)
   );
 
   it.effect.each([
@@ -183,6 +183,7 @@ describe(avatarContentMatchesMime, () => {
           "image/webp",
           [0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0]
         );
+
         const readBytes = vi.spyOn(Blob.prototype, "arrayBuffer");
         const expectedHeader: unknown = expect.objectContaining({ size: 12 });
 

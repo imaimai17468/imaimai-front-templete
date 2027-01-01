@@ -60,6 +60,7 @@ description: "step one: clarify"
 `
   );
   write(root, ".claude/skills/ticket-work/notes.md", "# not a skill\n");
+
   return root;
 };
 
@@ -211,6 +212,7 @@ description: work: clarify
     const unreadable = path.join(root, ".claude/hooks/guidance/private");
     fs.mkdirSync(unreadable);
     fs.chmodSync(unreadable, 0);
+
     try {
       expect(frontmatterReport(root).files).toStrictEqual([
         ".claude/hooks/guidance/alpha.md",

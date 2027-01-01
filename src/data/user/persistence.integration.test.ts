@@ -41,6 +41,7 @@ layer(LocalBindings.layer, { timeout: 30_000 })(
           const rowsTouched = yield* within(
             writeUserRow("renamed-user", { name: "After" }, WRITTEN_AT)
           );
+
           const stored = yield* within(storedName("renamed-user"));
 
           expect({ rowsTouched, stored }).toStrictEqual({
@@ -84,6 +85,7 @@ layer(LocalBindings.layer, { timeout: 30_000 })(
               eq(userTable.name, "Read earlier")
             )
           );
+
           const stored = yield* within(storedName("raced-user"));
 
           expect({

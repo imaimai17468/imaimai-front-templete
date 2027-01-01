@@ -1345,8 +1345,10 @@ describe(ancestryAfterFetch, () => {
 
   it("should leave the comparison unrun when the fetch failed", () => {
     const calls: string[] = [];
+
     const counted = (): Ancestry => {
       calls.push("compared");
+
       return { kind: "ancestor" };
     };
 

@@ -11,6 +11,7 @@ import { hookOutput } from "./pre-bash-guard-decision.ts";
 const STDIN = 0;
 
 const printed = hookOutput(readFileSync(STDIN, "utf-8"));
+
 if (printed !== "") {
   console.log(printed);
 }

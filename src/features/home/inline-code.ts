@@ -37,6 +37,7 @@ const pairRuns = (runs: readonly string[]) =>
  */
 export const splitInlineCode = (copy: string): readonly CopyRun[] => {
   const { paired, unpaired } = pairRuns(copy.split("`"));
+
   const pairedRuns = Array.filterMap(paired, (value, index) =>
     Result.liftPredicate(value, String.isNonEmpty, identity).pipe(
       Result.map((run): CopyRun => ({
@@ -48,6 +49,7 @@ export const splitInlineCode = (copy: string): readonly CopyRun[] => {
       }))
     )
   );
+
   return Option.match(unpaired, {
     onNone: () => pairedRuns,
     onSome: (rest) => [

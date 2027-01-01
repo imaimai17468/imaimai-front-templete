@@ -29,8 +29,11 @@ const CHECKS = [
   ],
 ] as const;
 
-const failed = CHECKS.map(
-  ([command, args]) => spawnSync(command, args, { stdio: "inherit" }).status
-).filter((status) => status !== 0);
+const failed = CHECKS.values()
+  .map(
+    ([command, args]) => spawnSync(command, args, { stdio: "inherit" }).status
+  )
+  .filter((status) => status !== 0)
+  .toArray();
 
 process.exit(failed.length === 0 ? 0 : 1);

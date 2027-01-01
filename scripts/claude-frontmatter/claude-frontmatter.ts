@@ -52,9 +52,11 @@ const collectMarkdownFile = (
   if (!entryName.endsWith(".md")) {
     return [];
   }
+
   if (relative === ".claude/skills" && entryName !== "SKILL.md") {
     return [];
   }
+
   return [path.relative(root, entryPath)];
 };
 
@@ -63,9 +65,11 @@ const markdownFilesUnder = (root: string, relative: string): string[] => {
   const walk = (dir: string): readonly string[] =>
     readEntries(dir).flatMap((entry) => {
       const entryPath = path.join(dir, entry.name);
+
       if (entry.isDirectory()) {
         return walk(entryPath);
       }
+
       return collectMarkdownFile(root, relative, entryPath, entry.name);
     });
 
@@ -78,8 +82,10 @@ export const frontmatterFiles = (root: string): readonly string[] =>
 export const yamlParseErrorDetail = (error: unknown): string => {
   if (error instanceof Error) {
     const [firstLine = error.message] = error.message.split("\n");
+
     return firstLine;
   }
+
   return String(error);
 };
 
@@ -88,9 +94,11 @@ export const frontmatterText = (
 ): { data: unknown; ok: true } | { detail: string; ok: false } => {
   const match = FRONTMATTER.exec(content);
   const body = match?.groups?.body;
+
   if (body === undefined) {
     return { detail: "missing opening --- frontmatter block", ok: false };
   }
+
   try {
     return { data: parse(body), ok: true };
   } catch (error) {
@@ -127,31 +135,39 @@ const decodeGuidanceTriggers = Schema.decodeUnknownResult(
  */
 export const guidanceTriggerProblem = (data: unknown): string | undefined => {
   const triggers = decodeGuidanceTriggers(data);
+
   if (Result.isFailure(triggers)) {
     return "paths, commands and events must each be a string or a list of strings";
   }
+
   const commands = triggersIn(triggers.success.commands);
   const events = triggersIn(triggers.success.events);
   const paths = triggersIn(triggers.success.paths);
+
   const unanswered = events.filter(
     (event) => !HOOK_EVENTS.some((answered) => answered === event)
   );
+
   if (unanswered.length > 0) {
     return `events names ${unanswered.join(", ")}, which scoped-guidance.sh does not answer (${HOOK_EVENTS.join(", ")})`;
   }
+
   if (
     [commands, events, paths].every((triggerList) => triggerList.length === 0)
   ) {
     return "names no trigger: give it paths, commands or events";
   }
+
   return undefined;
 };
 
 const problemFor = (entry: string, content: string): string | undefined => {
   const parsed = frontmatterText(content);
+
   if (!parsed.ok) {
     return parsed.detail;
   }
+
   return entry.startsWith(GUIDANCE_DIR)
     ? guidanceTriggerProblem(parsed.data)
     : undefined;
@@ -164,12 +180,15 @@ export interface FrontmatterReport {
 
 export const frontmatterReport = (root: string): FrontmatterReport => {
   const files = frontmatterFiles(root);
+
   const problems = files.flatMap((entry) => {
     const absolute = path.join(root, entry);
     const content = UTF8_KEEPING_BOM.decode(fs.readFileSync(absolute));
     const detail = problemFor(entry, content);
+
     return detail === undefined ? [] : [{ detail, entry }];
   });
+
   return { files, problems };
 };
 
@@ -193,6 +212,7 @@ export const frontmatterOutcome = ({
       text: "Claude frontmatter: no rule, agent or skill file under the checked tree",
     };
   }
+
   if (problems.length > 0) {
     return {
       exitCode: 1,
@@ -204,5 +224,6 @@ export const frontmatterOutcome = ({
       ].join("\n"),
     };
   }
+
   return { exitCode: 0, text: `claude frontmatter ok (${files.length} files)` };
 };

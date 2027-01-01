@@ -20,5 +20,7 @@ const workflow: unknown = parse(
 );
 
 const report = gateCoverageReport(gateCoverage(workflow, GATE_JOB), GATE_JOB);
+
 console.log(report.message);
+
 process.exit(report.exitCode);

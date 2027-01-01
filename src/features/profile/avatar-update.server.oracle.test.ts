@@ -148,8 +148,11 @@ const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const STEP_ATTEMPTS = 6;
 
 type FileKind = "png" | "mismatched" | "unsupported";
+
 type Outcome = "ok" | "fails";
+
 type SetOutcome = "ok" | "fails" | "applied-fails";
+
 type InitialRow = "missing" | "no-key" | "own" | "foreign";
 
 interface Call {
@@ -174,12 +177,14 @@ const KeyViewSchema = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("no-key") }),
   Schema.Struct({ key: Schema.String, kind: Schema.Literal("key") }),
 ]);
+
 type KeyView = typeof KeyViewSchema.Type;
 
 const RowViewSchema = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("missing") }),
   KeyViewSchema,
 ]);
+
 type RowView = typeof RowViewSchema.Type;
 
 /**
@@ -196,6 +201,7 @@ const StoreEventSchema = Schema.Struct({
   op: Schema.Literals(["find", "put", "remove", "schedule", "set", "sleep"]),
   previous: KeyViewSchema,
 });
+
 type StoreEvent = typeof StoreEventSchema.Type;
 
 const CleanupSchema = Schema.Literals([
@@ -218,6 +224,7 @@ const AnswerSchema = Schema.Union([
     tag: Schema.Literals(["Undeclared", "Died"]),
   }),
 ]);
+
 type Answer = typeof AnswerSchema.Type;
 
 const isSuccess = (
@@ -229,6 +236,7 @@ const AnsweredSchema = Schema.Struct({
   answer: AnswerSchema,
   call: Schema.Number,
 });
+
 type Answered = typeof AnsweredSchema.Type;
 
 const ReportSchema = Schema.Struct({
@@ -236,12 +244,14 @@ const ReportSchema = Schema.Struct({
   message: Schema.String,
   name: Schema.String,
 });
+
 type Report = typeof ReportSchema.Type;
 
 const FinalSchema = Schema.Struct({
   bucket: Schema.Array(Schema.String),
   row: RowViewSchema,
 });
+
 type Final = typeof FinalSchema.Type;
 
 const decodeStoreEvent = Schema.decodeUnknownOption(StoreEventSchema);
@@ -380,6 +390,7 @@ const movedAt = (expected: Expected, index: number): boolean =>
 /** The key id the stand-in `AvatarKeyIds` hands call `index`. */
 const keyIdFor = (index: number) =>
   `00000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`;
+
 const newKeyFor = (index: number) => `${OWN_PREFIX}${keyIdFor(index)}.png`;
 
 const describeKey = (view: KeyView) =>
@@ -433,12 +444,15 @@ const unsettled = (facts: CallFacts): boolean =>
  */
 const owedRemovals = (facts: CallFacts): readonly string[] => {
   const previous = Option.toArray(ownPrevious(facts.read));
+
   if (landed(facts)) {
     return previous;
   }
+
   if (overtaken(facts)) {
     return [facts.putKey, ...previous];
   }
+
   return [facts.putKey];
 };
 
@@ -452,25 +466,32 @@ const owedOperations = (call: Call, facts: CallFacts): readonly string[] => {
   if (call.file !== "png") {
     return [];
   }
+
   if (facts.read.kind === "none-read") {
     return ["find"];
   }
+
   const newKey = facts.putKey;
+
   if (facts.put !== "stored") {
     return ["find", `put ${newKey}`];
   }
+
   const wrote = [
     "find",
     `put ${newKey}`,
     `set ${newKey} over ${describeKey(facts.read)}`,
   ];
+
   const settledBy = choose(facts.set === "failed", [...wrote, "find"], wrote);
+
   if (unsettled(facts)) {
     return [
       ...settledBy,
       `schedule settle ${newKey} over ${describeKey(facts.read)}`,
     ];
   }
+
   return [
     ...settledBy,
     ...owedRemovals(facts).map((key) => `schedule remove ${key}`),
@@ -482,6 +503,7 @@ const owedAnswer = (call: Call, index: number, facts: CallFacts): Answer => {
   if (call.file !== "png") {
     return { tag: "AvatarTypeUnsupported" };
   }
+
   if (
     facts.read.kind === "none-read" ||
     facts.put !== "stored" ||
@@ -489,7 +511,9 @@ const owedAnswer = (call: Call, index: number, facts: CallFacts): Answer => {
   ) {
     return { tag: "AvatarUploadFailed" };
   }
+
   const owed = Option.isSome(ownPrevious(facts.read));
+
   return {
     avatarUrl: avatarUrlForKey(newKeyFor(index)),
     cleanup: choose<"nothing-owed" | "scheduled" | "not-scheduled">(
@@ -521,6 +545,7 @@ const replayFind = (
 ): CallFacts => {
   if (isReread) {
     const held = Option.exists(keyOf(current), (key) => key === before.putKey);
+
     return {
       ...before,
       reread: choose<CallFacts["reread"]>(
@@ -538,10 +563,12 @@ const replayFind = (
       ),
     };
   }
+
   const read = Match.value(current).pipe(
     Match.when({ kind: "missing" }, (): Read => ({ kind: "none-read" })),
     Match.orElse((seen): Read => seen)
   );
+
   return {
     ...before,
     read: choose<Read>(call.find === "ok", read, { kind: "none-read" }),
@@ -559,10 +586,12 @@ const replaySet = (
     call.set !== "fails" &&
     current.kind !== "missing" &&
     sameKey(current, event.previous);
+
   if (applies) {
     replay.row.set(USER, { key: event.key, kind: "key" });
     replay.moved[event.call] = true;
   }
+
   return {
     ...before,
     set: choose<CallFacts["set"]>(
@@ -582,6 +611,7 @@ const replayPut = (
   if (call.put === "ok") {
     replay.bucket.add(event.key);
   }
+
   return {
     ...before,
     put: choose<CallFacts["put"]>(call.put === "ok", "stored", "failed"),
@@ -633,14 +663,18 @@ const replayEvent = (
     Array.get(history.calls, event.call),
     () => healthy
   );
+
   const current = Option.getOrElse(
     Option.fromUndefinedOr(replay.row.get(USER)),
     () => initialRow(history.row)
   );
+
   if (event.job < 0) {
     replayCallEvent(replay, event, call, current);
+
     return;
   }
+
   replayJobEvent(replay, event, call);
 };
 
@@ -652,16 +686,20 @@ const replayEvent = (
  */
 const model = (history: History, trace: readonly Observation[]): Expected => {
   const start = initialRow(history.row);
+
   const replay: Replay = {
     bucket: new Set(initialBucket(start)),
     facts: history.calls.map(() => noFacts),
     moved: history.calls.map(() => false),
     row: new Map([[USER, start]]),
   };
+
   Array.reduce(storeEventsIn(trace), replay, (replaying, event) => {
     replayEvent(replaying, history, event);
+
     return replaying;
   });
+
   return {
     answers: history.calls.map((call, index) =>
       owedAnswer(call, index, factsOf(replay.facts, index))
@@ -750,12 +788,14 @@ const released = <A, E>(
     `c${String(scene.index)}`,
     `j${String(scene.index)}.${String(event.job)}`
   );
+
   return Effect.promise(() =>
     scene.scheduler.schedule(event.op, `${actor} ${event.op}`)
   ).pipe(
     Effect.andThen(
       Effect.suspend(() => {
         scene.observe("store", event);
+
         return run();
       })
     )
@@ -787,15 +827,20 @@ const rowKey = (row: RowView) =>
 const findFor = (scene: CallScene) =>
   released(scene, eventOf(scene, "find", "", NO_KEY), () => {
     const first = !Array.isArrayNonEmpty(scene.reads);
+
     if (choose(first, scene.call.find, scene.call.reread) === "fails") {
       return storeFailure("find failed");
     }
+
     const ignored = !first && scene.options.rereadIgnoresAppliedWrite;
+
     const row = Option.getOrElse(
       Option.filter(Array.head(scene.reads), () => ignored),
       () => scene.stores.row
     );
+
     scene.reads.push(row);
+
     return Effect.succeed(rowKey(row));
   });
 
@@ -808,19 +853,24 @@ const setFor = (
     onNone: (): KeyView => NO_KEY,
     onSome: (key): KeyView => ({ key, kind: "key" }),
   });
+
   return released(scene, eventOf(scene, "set", avatarKey, previous), () => {
     if (scene.call.set === "fails") {
       return storeFailure("set failed");
     }
+
     const holds =
       scene.stores.row.kind !== "missing" &&
       sameKey(scene.stores.row, previous);
+
     if (holds) {
       scene.stores.row = { key: avatarKey, kind: "key" };
     }
+
     if (scene.call.set === "applied-fails") {
       return storeFailure("set failed after applying");
     }
+
     return Effect.succeed(Number(holds));
   });
 };
@@ -830,7 +880,9 @@ const putFor = (scene: CallScene, key: string) =>
     if (scene.call.put === "fails") {
       return storeFailure("put failed");
     }
+
     scene.stores.bucket.add(key);
+
     return Effect.void;
   });
 
@@ -841,14 +893,18 @@ const putFor = (scene: CallScene, key: string) =>
  */
 const jobStandIns = (scene: CallScene, job: number) => {
   const attempts = new Map<string, number>();
+
   const attemptOf = (step: string) => {
     const attempt = Option.getOrElse(
       Option.fromUndefinedOr(attempts.get(step)),
       () => 0
     );
+
     attempts.set(step, attempt + 1);
+
     return attempt;
   };
+
   const jobEvent = (
     op: StoreEvent["op"],
     key: string,
@@ -861,7 +917,9 @@ const jobStandIns = (scene: CallScene, job: number) => {
     op,
     previous: NO_KEY,
   });
+
   const faulted = (attempt: number) => attempt < scene.call.stepFaults;
+
   return Layer.mergeAll(
     Layer.succeed(
       CleanupSteps,
@@ -882,11 +940,14 @@ const jobStandIns = (scene: CallScene, job: number) => {
         put: () => Effect.die("a job never uploads an object"),
         remove: (key) => {
           const attempt = attemptOf(`remove ${key}`);
+
           return released(scene, jobEvent("remove", key, attempt), () => {
             if (faulted(attempt)) {
               return storeFailure("remove failed");
             }
+
             scene.stores.bucket.delete(key);
+
             return Effect.void;
           });
         },
@@ -897,6 +958,7 @@ const jobStandIns = (scene: CallScene, job: number) => {
       UserAvatarKeys.of({
         find: () => {
           const attempt = attemptOf("find");
+
           return released(scene, jobEvent("find", "", attempt), () =>
             choose<
               Effect.Effect<
@@ -924,6 +986,7 @@ const startJob = (scene: CallScene, job: AvatarCleanupJob) =>
   Effect.suspend(() => {
     const position = scene.started;
     scene.started = position + 1;
+
     return cleanUpAvatar(job).pipe(
       Effect.asVoid,
       Effect.orDie,
@@ -1010,6 +1073,7 @@ const answerOf = (scene: CallScene) =>
     Effect.gen(function* () {
       const context = yield* Layer.build(standInsFor(scene));
       const writer = Context.get(context, AvatarWriter);
+
       return yield* writer.replace(USER, fileOf(scene.call.file)).pipe(
         Effect.map(declaredAnswer),
         Effect.catchTags({
@@ -1045,9 +1109,11 @@ const releaseUntilSettled = <A>(
       if (settledNow) {
         return Effect.void;
       }
+
       if (turns > TURN_LIMIT) {
         return Effect.fail(HistoryDidNotSettle.make({ turns }));
       }
+
       return Effect.promise(() => scheduler.waitOne()).pipe(
         Effect.andThen(
           Effect.suspend(() =>
@@ -1124,11 +1190,14 @@ const makeDriver =
   (history: History, observe: Observe): Promise<void> => {
     const scheduler = scheduleFrom(history.schedule);
     const start = initialRow(history.row);
+
     const stores: Stores = {
       bucket: new Set(initialBucket(start)),
       row: start,
     };
+
     const jobs: Fiber.Fiber<void>[] = [];
+
     const scenes = history.calls.map((call, index): CallScene => ({
       call,
       index,
@@ -1140,9 +1209,11 @@ const makeDriver =
       started: 0,
       stores,
     }));
+
     const running = runExitForOracle(
       runCalls(scenes, jobs).pipe(Effect.provide(TestConsole.layer))
     );
+
     return runForOracle(
       releaseUntilSettled(scheduler, running, 0).pipe(
         Effect.andThen(Effect.promise(() => running)),
@@ -1168,6 +1239,7 @@ const settled = (
   const crash = Array.head(
     trace.filter(({ checkpoint }) => checkpoint === "crash")
   );
+
   if (Option.isSome(crash)) {
     return Option.some(
       violation("answer", "the calls crashed instead of answering", law, {
@@ -1176,12 +1248,15 @@ const settled = (
       })
     );
   }
+
   const final = Option.fromUndefinedOr(
     differs("final", law, finalIn(trace), [expected.final])
   );
+
   if (Option.isSome(final)) {
     return final;
   }
+
   return Option.map(
     Array.findFirst(
       answersIn(trace),
@@ -1205,6 +1280,7 @@ const checkA1 = (
   Option.getOrElse(settled("A1", trace, expected), () => {
     const { row, bucket } = expected.final;
     const dangling = Option.filter(keyOf(row), (key) => !bucket.includes(key));
+
     return Option.match(dangling, {
       onNone: () => pass,
       onSome: (key) =>
@@ -1234,19 +1310,23 @@ const reportsLeftover = (
         report.name === name &&
         report.message.includes(key)
     );
+
   const refusedBy = (call: number) =>
     reports.some(
       (report) =>
         report.event === "user.scheduleCleanup" &&
         report.message === `call ${String(call)} schedule failed`
     );
+
   const unscheduled =
     named("user.scheduleCleanup", "AvatarCleanupUnscheduled") &&
     answers.some(({ call }) => refusedBy(call));
+
   const foreign =
     !key.startsWith(OWN_PREFIX) &&
     (named("user.removePrevious", "AvatarKeyNotOwned") ||
       named("avatarCleanup.remove", "AvatarKeyNotOwned"));
+
   return unscheduled || foreign;
 };
 
@@ -1257,10 +1337,12 @@ const checkA2 = (
 ): Verdict =>
   Option.getOrElse(settled("A2", trace, expected), () => {
     const { row, bucket } = expected.final;
+
     const removedForeign = Option.filter(
       keyOf(initialRow(history.row)),
       (key) => !key.startsWith(OWN_PREFIX) && !bucket.includes(key)
     );
+
     if (Option.isSome(removedForeign)) {
       return violation(
         "final",
@@ -1269,13 +1351,16 @@ const checkA2 = (
         { actual: bucket, expected: [removedForeign.value] }
       );
     }
+
     const reports = reportsIn(trace);
     const answers = answersIn(trace);
+
     const unexplained = bucket.filter(
       (key) =>
         !Option.exists(keyOf(row), (held) => held === key) &&
         !reportsLeftover(reports, answers, key)
     );
+
     if (Array.isArrayNonEmpty(unexplained)) {
       return violation(
         "final",
@@ -1284,6 +1369,7 @@ const checkA2 = (
         { actual: unexplained, expected: [] }
       );
     }
+
     return pass;
   });
 
@@ -1306,14 +1392,18 @@ const checkA3 = (
 ): Verdict =>
   Option.getOrElse(settled("A3", trace, expected), () => {
     const answers = answersIn(trace);
+
     const readers = expected.facts.flatMap(({ read }, index) =>
       Array.filter([{ index, read }], () => read.kind !== "none-read")
     );
+
     const crowded = Array.findFirst(readers, ({ read }) =>
       Array.isReadonlyArrayNonEmpty(moversWith(expected, read).slice(1))
     );
+
     if (Option.isSome(crowded)) {
       const movers = moversWith(expected, crowded.value.read);
+
       return violation(
         "final",
         `calls ${movers.join(", ")} read the same key and each moved the row`,
@@ -1321,6 +1411,7 @@ const checkA3 = (
         { actual: movers, expected: "at most one call" }
       );
     }
+
     const loser = Array.findFirst(
       readers,
       ({ index }) =>
@@ -1330,6 +1421,7 @@ const checkA3 = (
             call === index && answer.tag === "AvatarUploadFailed"
         )
     );
+
     return Option.match(loser, {
       onNone: () => pass,
       onSome: ({ index }) =>
@@ -1418,6 +1510,7 @@ const callStates = (
   const wrote = facts.set !== "none";
   const madeAny = Array.isReadonlyArrayNonEmpty(facts.steps);
   const scheduledAny = facts.steps.some((step) => step.startsWith("schedule"));
+
   const entered: readonly (readonly [boolean, string])[] = [
     [
       wrote && call.set === "applied-fails",
@@ -1440,6 +1533,7 @@ const callStates = (
       "cleanup step retried",
     ],
   ];
+
   return entered.flatMap(([holds, state]) =>
     Array.filter([state], () => holds)
   );
@@ -1463,12 +1557,14 @@ const reached = (
   const writers = expected.facts.filter(
     ({ read, set }) => set !== "none" && read.kind !== "none-read"
   );
+
   const raced = writers.some((writer, index) =>
     writers.some(
       (other, otherIndex) =>
         otherIndex !== index && sameKey(writer.read, other.read)
     )
   );
+
   return new Set([
     ...history.calls.flatMap((call, index) =>
       callStates(call, index, expected)

@@ -62,7 +62,7 @@ describe(needsThemeNormalization, () => {
     { label: "light", stored: { theme: "light" } },
     { label: "dark", stored: { theme: "dark" } },
   ])("should return false when the theme is $label", ({ stored }) => {
-    expect(needsThemeNormalization(stored)).toBeFalsy();
+    expect(needsThemeNormalization(stored)).toBe(false);
   });
 
   it.each([
@@ -73,7 +73,7 @@ describe(needsThemeNormalization, () => {
   ])(
     "should return true when the out-of-cycle theme is $label",
     ({ stored }) => {
-      expect(needsThemeNormalization(stored)).toBeTruthy();
+      expect(needsThemeNormalization(stored)).toBe(true);
     }
   );
 });

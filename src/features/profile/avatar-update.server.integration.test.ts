@@ -103,6 +103,7 @@ layer(Layer.mergeAll(LocalBindings.layer, UserAvatarKeys.layer), {
         const rowsTouched = yield* within(
           keys.set(userId, previousKey, NEW_KEY, WRITTEN_AT)
         );
+
         const stored = yield* within(storedKey(userId));
 
         expect({ rowsTouched, stored }).toStrictEqual({

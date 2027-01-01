@@ -87,9 +87,11 @@ export class ProfileWriter extends Context.Service<
 
       const requireUser = Effect.gen(function* () {
         const user = yield* reader.read;
+
         if (Option.isNone(user)) {
           return yield* NotAuthenticated.make();
         }
+
         return user.value;
       });
 
@@ -98,13 +100,16 @@ export class ProfileWriter extends Context.Service<
       ) {
         const user = yield* requireUser;
         const updatedAt = yield* DateTime.now;
+
         const wrote = yield* wroteOneRow(
           "user.updateName",
           names.set(user.id, data.name, updatedAt)
         );
+
         if (wrote !== "one-row") {
           return yield* UserNameUpdateFailed.make();
         }
+
         return yield* Effect.void;
       });
 
@@ -112,6 +117,7 @@ export class ProfileWriter extends Context.Service<
         file: File
       ) {
         const user = yield* requireUser;
+
         return yield* avatars.replace(user.id, file);
       });
 
@@ -164,6 +170,7 @@ export const updateProfileResult: (
   function* (data: UpdateUser) {
     const writer = yield* ProfileWriter;
     yield* writer.updateProfile(data);
+
     return { status: "updated" } satisfies UpdateProfileResult;
   },
   Effect.catchTags({
@@ -189,6 +196,7 @@ export const uploadAvatarResult: (
   function* (file: File) {
     const writer = yield* ProfileWriter;
     const updated = yield* writer.uploadAvatar(file);
+
     return {
       avatarUrl: updated.avatarUrl,
       cleanup: updated.cleanup,

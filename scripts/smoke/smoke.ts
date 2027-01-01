@@ -59,9 +59,11 @@ export const signInBurstFailure = (
 ): string | null => {
   const withinLimit = statuses.slice(0, SIGN_IN_BURST.allowed);
   const overLimit = statuses[SIGN_IN_BURST.allowed];
+
   const limited =
     withinLimit.every((status) => status < 500 && status !== 429) &&
     overLimit === 429;
+
   return limited
     ? null
     : `${SIGN_IN_BURST.path} answered ${statuses.join(" ")} to ${SIGN_IN_BURST.allowed + 1} sign-ins from one address, where ${SIGN_IN_BURST.allowed} answers below 500 other than 429 and then a 429 were expected`;
@@ -103,12 +105,15 @@ export const missingHeaders = (
  */
 export const repeatedChunking = (headers: Headers): readonly string[] => {
   const encoding = headers.get("transfer-encoding");
+
   if (encoding === null) {
     return [];
   }
+
   const chunkings = encoding
     .split(",")
     .filter((coding) => coding.trim().toLowerCase() === "chunked");
+
   return chunkings.length > 1
     ? [`Transfer-Encoding: chunked once (got ${encoding})`]
     : [];
@@ -163,10 +168,12 @@ export const report = (result: RouteResult): string => {
   if (result.kind === "unanswered") {
     return `${result.path} -> no response (${result.reason})`;
   }
+
   const missing =
     result.missing.length === 0
       ? ""
       : `, missing ${result.missing.join(" and ")}`;
+
   return `${result.path} -> ${result.status} (expected ${result.expectedStatus}${missing})`;
 };
 
@@ -194,5 +201,6 @@ export const exitStatus = (
   interruptingSignals: readonly number[]
 ): number => {
   const [first] = interruptingSignals;
+
   return first === undefined ? result : 128 + first;
 };

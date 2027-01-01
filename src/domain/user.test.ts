@@ -93,19 +93,19 @@ describe("UserSchema decoding", () => {
 
     const result = decodeUser(withoutId);
 
-    expect(Result.isFailure(result)).toBeTruthy();
+    expect(Result.isFailure(result)).toBe(true);
   });
 
   it("should reject the user when createdAt is not a date", () => {
     const result = decodeUser({ ...base, createdAt: "not-a-date" });
 
-    expect(Result.isFailure(result)).toBeTruthy();
+    expect(Result.isFailure(result)).toBe(true);
   });
 
   it("should reject the user when updatedAt is not a date", () => {
     const result = decodeUser({ ...base, updatedAt: "not-a-date" });
 
-    expect(Result.isFailure(result)).toBeTruthy();
+    expect(Result.isFailure(result)).toBe(true);
   });
 });
 
@@ -143,7 +143,7 @@ describe("UserWithEmailSchema decoding", () => {
   ])("should accept the email when it has %s", (_label, email) => {
     const result = decodeUserWithEmail({ ...base, email });
 
-    expect(Result.isSuccess(result)).toBeTruthy();
+    expect(Result.isSuccess(result)).toBe(true);
   });
 
   it.each([
@@ -158,7 +158,7 @@ describe("UserWithEmailSchema decoding", () => {
   ])("should reject the email when it has %s", (_label, email) => {
     const result = decodeUserWithEmail({ ...base, email });
 
-    expect(Result.isFailure(result)).toBeTruthy();
+    expect(Result.isFailure(result)).toBe(true);
   });
 });
 
@@ -196,6 +196,6 @@ describe("UpdateAvatarSchema decoding", () => {
   it("should reject the payload when avatarUrl is not a URL", () => {
     const result = decodeUpdateAvatar({ avatarUrl: "not-a-url" });
 
-    expect(Result.isFailure(result)).toBeTruthy();
+    expect(Result.isFailure(result)).toBe(true);
   });
 });

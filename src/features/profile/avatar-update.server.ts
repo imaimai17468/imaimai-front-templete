@@ -210,6 +210,7 @@ const avatarWriter = Effect.gen(function* () {
     const contentMatches = yield* Effect.promise(() =>
       avatarContentMatchesMime(file)
     );
+
     const fileExt = yield* Effect.fromOption(
       Option.filter(avatarExtensionForMime(file.type), () => contentMatches),
       () => AvatarTypeUnsupported.make()
@@ -222,6 +223,7 @@ const avatarWriter = Effect.gen(function* () {
       Effect.map(Option.flatten),
       Effect.flatMap(Effect.fromOption(() => AvatarUploadFailed.make()))
     );
+
     const keyId = yield* keyIds.next;
     const key = `${userId}/avatars/${keyId}.${fileExt}`;
 
@@ -234,10 +236,12 @@ const avatarWriter = Effect.gen(function* () {
     const publicUrl = avatarUrlForKey(key);
 
     const updatedAt = yield* DateTime.now;
+
     const wrote = yield* wroteOneRow(
       "user.setAvatarKey",
       keys.set(userId, previousKey, key, updatedAt)
     );
+
     const settled = yield* Match.value(wrote).pipe(
       Match.when("one-row", () => Effect.succeed<KeyWriteOutcome>("written")),
       Match.when("other-count", () =>
@@ -255,6 +259,7 @@ const avatarWriter = Effect.gen(function* () {
       ),
       Match.exhaustive
     );
+
     const cleanupLeft = yield* Match.value(settled).pipe(
       Match.when("unknown", () =>
         scheduleSettlement(userId, key, previousKey).pipe(
@@ -273,6 +278,7 @@ const avatarWriter = Effect.gen(function* () {
         )
       )
     );
+
     return {
       avatarUrl: publicUrl,
       cleanup: cleanupLeft,

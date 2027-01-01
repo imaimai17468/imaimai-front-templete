@@ -19,5 +19,7 @@ import {
 const { exitCode, text } = frontmatterOutcome(
   frontmatterReport(frontmatterRoot(process.argv.slice(2)))
 );
+
 console.log(text);
+
 process.exit(exitCode);

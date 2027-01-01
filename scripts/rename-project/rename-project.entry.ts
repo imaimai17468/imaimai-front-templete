@@ -55,12 +55,14 @@ if (plan.kind === "rejected") {
 plan.files.forEach((file) => {
   fs.writeFileSync(path.join(root, file.path), file.text);
 });
+
 console.log(
   [
     `Renamed ${plan.from} to ${plan.to} in ${plan.files.length} files:`,
     ...plan.files.map((file) => `  ${file.path}`),
   ].join("\n")
 );
+
 // A longer name can push a rewritten line past the print width.
 execFileSync("bun", ["run", "format:fix"], {
   cwd: root,

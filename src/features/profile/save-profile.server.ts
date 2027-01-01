@@ -1,4 +1,4 @@
-import { Effect, Layer, Option, Schema } from "effect";
+import { Effect, Layer, Option, Schema, Struct } from "effect";
 import {
   CurrentUserReader,
   currentUserOrNull,
@@ -39,10 +39,9 @@ const AvatarFileSchema = Schema.declare<File>(
  * picked. Void parses a JSON body and a multipart one alike before this runs.
  */
 export const ProfileFormSchema = Schema.toStandardSchemaV1(
-  Schema.Struct({
-    ...UpdateUserSchema.fields,
-    avatar: Schema.optionalKey(AvatarFileSchema),
-  })
+  UpdateUserSchema.mapFields(
+    Struct.assign({ avatar: Schema.optionalKey(AvatarFileSchema) })
+  )
 );
 
 export type ProfileFormFields = typeof ProfileFormSchema.Type;
@@ -55,6 +54,7 @@ const afterUpload = (
   if (uploaded.status === "failed") {
     return { message: uploaded.message, status: "failed" };
   }
+
   return named;
 };
 
@@ -65,6 +65,7 @@ const uploadAfterName = (
   if (named.status === "failed") {
     return Effect.succeed(named);
   }
+
   return Option.match(avatar, {
     onNone: () => Effect.succeed(named),
     onSome: (file) =>
@@ -100,6 +101,7 @@ const answerSaved = <Failed, Saved>(
   if (saved.status === "failed") {
     return Effect.succeed<Failed | Saved>(answers.failed(saved.message));
   }
+
   return readCurrentUser.pipe(
     Effect.map((user): Failed | Saved => answers.saved(currentUserOrNull(user)))
   );

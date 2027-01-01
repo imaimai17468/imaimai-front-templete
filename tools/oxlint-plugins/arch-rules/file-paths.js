@@ -13,13 +13,17 @@ export const filenameOf = (context) =>
 /** The file's path from `src/` down, or `null` when it sits outside `src/`. */
 export const srcPathOf = (context) => {
   const filename = filenameOf(context);
+
   if (!filename) {
     return null;
   }
+
   const srcIndex = filename.lastIndexOf(SRC_MARKER);
+
   if (srcIndex === -1) {
     return null;
   }
+
   return filename.slice(srcIndex + 1);
 };
 
@@ -43,12 +47,15 @@ export const resolveImportTarget = (importerSrcPath, specifier) => {
       .join("src", specifier.slice(2))
       .replace(COVERAGE_NAME_SUFFIX, "");
   }
+
   if (specifier.startsWith(".")) {
     const importerDir = path.posix.dirname(importerSrcPath);
+
     return path.posix
       .join(importerDir, specifier)
       .replace(COVERAGE_NAME_SUFFIX, "");
   }
+
   return null;
 };
 
@@ -77,15 +84,18 @@ export const resolveImportTarget = (importerSrcPath, specifier) => {
 export const importVisitorsOf = (check) => {
   const visit = (node) => {
     const { source } = node;
+
     if (!source || typeof source.value !== "string") {
       return;
     }
+
     check({
       isTypeOnly: node.importKind === "type" || node.exportKind === "type",
       node,
       specifier: source.value,
     });
   };
+
   return {
     ExportAllDeclaration: visit,
     ExportNamedDeclaration: visit,

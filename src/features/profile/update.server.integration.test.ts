@@ -26,6 +26,7 @@ layer(Layer.mergeAll(LocalBindings.layer, UserNames.layer), {
         const rowsTouched = yield* within(
           names.set("named-user", "After", WRITTEN_AT)
         );
+
         const stored = yield* within(storedName("named-user"));
 
         expect({ rowsTouched, stored }).toStrictEqual({

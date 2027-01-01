@@ -11,7 +11,9 @@ describe("component-file-naming", () => {
       ...makeContext(),
       filename: "/src/shared/ui/StatsCard/StatsCard.tsx",
     };
+
     const visitors = rule.create(context);
+
     const node = {
       declaration: { id: { name: "StatsCard" }, type: "FunctionDeclaration" },
     };
@@ -26,7 +28,9 @@ describe("component-file-naming", () => {
       ...makeContext(),
       filename: "/src/shared/ui/stats-card/stats-card.tsx",
     };
+
     const visitors = rule.create(context);
+
     const node = {
       declaration: { id: { name: "StatsCard" }, type: "FunctionDeclaration" },
     };
@@ -41,7 +45,9 @@ describe("component-file-naming", () => {
       ...makeContext(),
       filename: "/src/shared/ui/stats-card/stats-card.tsx",
     };
+
     const visitors = rule.create(context);
+
     const node = {
       declaration: { id: { name: "UserCard" }, type: "FunctionDeclaration" },
     };
@@ -56,7 +62,9 @@ describe("component-file-naming", () => {
       ...makeContext(),
       filename: "/src/shared/ui/StatsCard/StatsCard.tsx",
     };
+
     const visitors = rule.create(context);
+
     const node = {
       declaration: { id: { name: "UserCard" }, type: "FunctionDeclaration" },
     };
@@ -79,7 +87,9 @@ describe("component-file-naming", () => {
       ...makeContext(),
       filename: "/src/shared/ui/StatsCard/StatsCard.container.tsx",
     };
+
     const visitors = rule.create(context);
+
     const node = {
       declaration: {
         id: { name: "StatsCardContainer" },
@@ -97,7 +107,9 @@ describe("component-file-naming", () => {
       ...makeContext(),
       filename: "/src/shared/ui/index.tsx",
     };
+
     const visitors = rule.create(context);
+
     const node = {
       declaration: { id: { name: "Anything" }, type: "FunctionDeclaration" },
     };
@@ -112,7 +124,9 @@ describe("component-file-naming", () => {
       ...makeContext(),
       filename: "/src/shared/ui/StatsCard/StatsCard.test.tsx",
     };
+
     const visitors = rule.create(context);
+
     const node = {
       declaration: { id: { name: "Anything" }, type: "FunctionDeclaration" },
     };
@@ -127,7 +141,9 @@ describe("component-file-naming", () => {
       ...makeContext(),
       filename: "/src/shared/ui/StatsCard/StatsCard.tsx",
     };
+
     const visitors = rule.create(context);
+
     const node = {
       declaration: { id: { name: "helperFn" }, type: "FunctionDeclaration" },
     };
@@ -156,7 +172,9 @@ describe("component-file-naming (defensive branches)", () => {
       ...makeContext(),
       getFilename: () => "/src/shared/ui/Card.tsx",
     };
+
     const visitors = rule.create(context);
+
     const node = {
       declaration: { id: { name: "Other" }, type: "FunctionDeclaration" },
     };
@@ -185,7 +203,9 @@ describe("component-file-naming (defensive branches)", () => {
       ...makeContext(),
       filename: "/src/shared/ui/.card.tsx",
     };
+
     const visitors = rule.create(context);
+
     const node = {
       declaration: { id: { name: "Other" }, type: "FunctionDeclaration" },
     };
@@ -217,6 +237,7 @@ describe("component-file-naming (defensive branches)", () => {
       ...makeContext(),
       filename: "/src/shared/ui/Card.tsx",
     };
+
     const visitors = rule.create(context);
 
     // Act
@@ -232,6 +253,7 @@ describe("component-file-naming (defensive branches)", () => {
       ...makeContext(),
       filename: "/src/shared/ui/Card.tsx",
     };
+
     const visitors = rule.create(context);
 
     // Act
@@ -249,7 +271,9 @@ describe("component-file-naming (defensive branches)", () => {
       ...makeContext(),
       filename: "/src/shared/ui/Card.tsx",
     };
+
     const visitors = rule.create(context);
+
     const node = {
       declaration: {
         declarations: [{ id: { type: "ObjectPattern" } }],
@@ -270,7 +294,9 @@ describe("component-file-naming (defensive branches)", () => {
       ...makeContext(),
       filename: "/src/shared/ui/Card.tsx",
     };
+
     const visitors = rule.create(context);
+
     const node = {
       declaration: {
         declarations: [
@@ -296,7 +322,9 @@ describe("component-file-naming (defensive branches)", () => {
       ...makeContext(),
       filename: "/src/shared/ui/Card.tsx",
     };
+
     const visitors = rule.create(context);
+
     const node = {
       declaration: {
         declarations: [
@@ -319,7 +347,9 @@ describe("component-file-naming (defensive branches)", () => {
       ...makeContext(),
       filename: "/src/shared/ui/Card.tsx",
     };
+
     const visitors = rule.create(context);
+
     const node = {
       declaration: {
         declarations: [
@@ -345,6 +375,7 @@ describe("component-file-naming (defensive branches)", () => {
       ...makeContext(),
       filename: "/src/shared/ui/Card.tsx",
     };
+
     const visitors = rule.create(context);
 
     // Act
@@ -362,6 +393,7 @@ describe("component-file-naming (defensive branches)", () => {
       ...makeContext(),
       filename: "/src/shared/ui/Card.tsx",
     };
+
     const visitors = rule.create(context);
 
     // Act
@@ -379,7 +411,9 @@ describe("component-file-naming (defensive branches)", () => {
       ...makeContext(),
       filename: "/src/shared/ui/Card.tsx",
     };
+
     const visitors = rule.create(context);
+
     const node = {
       declaration: {
         declarations: [
@@ -405,6 +439,7 @@ describe("component-file-naming (defensive branches)", () => {
       ...makeContext(),
       filename: "/src/shared/ui/Card.tsx",
     };
+
     const visitors = rule.create(context);
 
     // Act
@@ -422,6 +457,7 @@ describe("component-file-naming (defensive branches)", () => {
       ...makeContext(),
       filename: "/src/shared/ui/Card.tsx",
     };
+
     const visitors = rule.create(context);
 
     // Act
@@ -439,6 +475,7 @@ describe("component-file-naming (defensive branches)", () => {
       ...makeContext(),
       filename: "/src/shared/ui/Card.tsx",
     };
+
     const visitors = rule.create(context);
 
     // Act
@@ -456,6 +493,7 @@ describe("component-file-naming (defensive branches)", () => {
       ...makeContext(),
       filename: "/src/shared/ui/Card.tsx",
     };
+
     const visitors = rule.create(context);
 
     // Act
@@ -473,6 +511,7 @@ describe("component-file-naming (defensive branches)", () => {
       ...makeContext(),
       filename: "/src/shared/ui/Card.tsx",
     };
+
     const visitors = rule.create(context);
 
     // Act

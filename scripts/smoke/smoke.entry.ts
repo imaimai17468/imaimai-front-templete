@@ -75,6 +75,7 @@ const interruptingSignals: number[] = [];
  */
 const readyUrl = async (child: ChildProcess, stdout: Readable) => {
   const { promise, reject, resolve } = Promise.withResolvers<string>();
+
   const timer = setTimeout(() => {
     reject(
       new Error(`the dev server was not ready within ${BOOT_TIMEOUT_MS}ms`)
@@ -87,19 +88,24 @@ const readyUrl = async (child: ChildProcess, stdout: Readable) => {
   });
 
   const pending = { text: "" };
+
   const scan = (chunk: unknown) => {
     pending.text += String(chunk);
     const lastBreak = pending.text.lastIndexOf("\n");
+
     if (lastBreak === -1) {
       return;
     }
+
     const found = readyUrlIn(pending.text.slice(0, lastBreak));
     pending.text = pending.text.slice(lastBreak + 1);
+
     if (found !== null) {
       stdout.off("data", scan);
       resolve(found);
     }
   };
+
   stdout.on("data", scan);
 
   child.on("close", () => {
@@ -145,6 +151,7 @@ const stop = async (group: ProcessGroup) => {
     },
     KILL_TIMEOUT_MS / STOP_POLL_MS
   );
+
   if (outcome === "survived") {
     console.error(
       "[smoke] the dev server's process group still had processes after SIGKILL"
@@ -164,13 +171,17 @@ const stopOnSignals = (
   const answer = (signalName: NodeJS.Signals) => {
     const request = chooseStopRequest(interruptingSignals);
     interruptingSignals.push(constants.signals[signalName]);
+
     if (request === "forced") {
       group.send("SIGKILL");
+
       return;
     }
+
     console.error(`[smoke] stopping the dev server on ${signalName}`);
     void stopServer();
   };
+
   process.on("SIGHUP", answer);
   process.on("SIGINT", answer);
   process.on("SIGTERM", answer);
@@ -183,7 +194,9 @@ const request = async (baseUrl: string, route: Route): Promise<RouteResult> => {
       redirect: "manual",
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
+
     const body = await response.text();
+
     return {
       expectedStatus: route.status,
       kind: "answered",
@@ -215,7 +228,9 @@ const signInStatus = async (baseUrl: string): Promise<number> => {
     method: "POST",
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
+
   await response.body?.cancel();
+
   return response.status;
 };
 
@@ -238,45 +253,58 @@ const smokeOn = async (stateDir: string): Promise<number> => {
     env: devEnv(stateDir),
     stdio: ["ignore", "pipe", "inherit"],
   });
+
   const group =
     child.pid === undefined
       ? GROUP_NEVER_STARTED
       : toProcessGroup(child.pid, killProcess);
+
   const stopping: PendingStop = { promise: null };
+
   const stopServer = async () => {
     stopping.promise ??= stop(group);
     await stopping.promise;
   };
+
   stopOnSignals(group, stopServer);
 
   try {
     const baseUrl = await readyUrl(child, child.stdout);
+
     const results = await Promise.all(
       ROUTES.map(async (route) => await request(baseUrl, route))
     );
+
     results.forEach((result) => {
       console.log(`[smoke] ${report(result)}`);
     });
     const failed = results.filter((result) => !served(result));
+
     if (failed.length > 0) {
       console.error(
         `[smoke] the Worker did not serve: ${failed.map((result) => result.path).join(", ")}`
       );
+
       return 1;
     }
+
     const burstFailure = await signInStatuses(baseUrl, [])
       .then(signInBurstFailure)
       .catch(
         (error: unknown) =>
           `${SIGN_IN_BURST.path} -> no response (${messageOf(error)})`
       );
+
     if (burstFailure !== null) {
       console.error(`[smoke] ${burstFailure}`);
+
       return 1;
     }
+
     console.log(
       `[smoke] ${SIGN_IN_BURST.path} -> limited after ${SIGN_IN_BURST.allowed}`
     );
+
     return 0;
   } finally {
     await stopServer();
@@ -292,6 +320,7 @@ const LOCAL_D1_RECORD = ".void/local-d1.json";
  */
 const releaseLocalD1Record = async (stateDir: string) => {
   const recordText = await readFile(LOCAL_D1_RECORD, "utf-8").catch(() => "");
+
   if (pointsAt(recordText, stateDir)) {
     await rm(LOCAL_D1_RECORD, { force: true });
   }
@@ -303,6 +332,7 @@ const releaseLocalD1Record = async (stateDir: string) => {
  */
 const run = async (): Promise<number> => {
   const stateDir = await mkdtemp(path.join(tmpdir(), "app-smoke-"));
+
   try {
     return await smokeOn(stateDir);
   } finally {
@@ -313,6 +343,8 @@ const run = async (): Promise<number> => {
 
 const result = await run().catch((error: unknown) => {
   console.error(`[smoke] ${describeError(error)}`);
+
   return 1;
 });
+
 process.exit(exitStatus(result, interruptingSignals));

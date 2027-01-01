@@ -17,6 +17,7 @@ import {
 
 const makeFakes = (read: CurrentSession["Service"]["read"]) => {
   const fetchAvatar = vi.fn<AvatarBucket["Service"]["get"]>();
+
   const layer = AvatarReader.layerNoDeps.pipe(
     Layer.provide(
       Layer.merge(
@@ -32,11 +33,13 @@ const makeFakes = (read: CurrentSession["Service"]["read"]) => {
       )
     )
   );
+
   return {
     fetchAvatar,
     readAvatarOrFailure: (key: Option.Option<string>) =>
       Effect.gen(function* () {
         const reader = yield* AvatarReader;
+
         return yield* reader.read(key);
       }).pipe(
         Effect.provide(layer),
@@ -96,6 +99,7 @@ describe("AvatarReader.read", () => {
       const { fetchAvatar, readAvatarOrFailure } = makeFakes(
         Effect.succeed(signedInAs("user-1"))
       );
+
       fetchAvatar.mockReturnValue(Effect.succeedNone);
 
       const result = yield* readAvatarOrFailure(ownKey);
@@ -114,6 +118,7 @@ describe("AvatarReader.read", () => {
         const { fetchAvatar, readAvatarOrFailure } = makeFakes(
           Effect.succeed(signedInAs("user-1"))
         );
+
         const avatar = new AvatarObject(new ReadableStream(), "image/png");
         fetchAvatar.mockReturnValue(Effect.succeedSome(avatar));
 
@@ -149,6 +154,7 @@ describe("AvatarReader.read", () => {
         const { fetchAvatar, readAvatarOrFailure } = makeFakes(
           Effect.succeed(signedInAs("user-1"))
         );
+
         fetchAvatar.mockReturnValue(
           Effect.fail(
             UserPersistenceError.make({
@@ -289,6 +295,7 @@ describe(getAvatarResponse, () => {
         const readFailure = DriverFailed.make({
           message: "avatar read failed",
         });
+
         const respond = respondThrough(() => Effect.die(readFailure));
 
         const cause = yield* respond(avatarRequest()).pipe(

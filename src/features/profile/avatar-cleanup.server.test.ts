@@ -76,6 +76,7 @@ describe(ownAvatarKeys, () => {
           "user-2/avatar.png",
           OLD_KEY,
         ]);
+
         const reported = yield* capturedReports;
 
         expect({ own, reported }).toStrictEqual({
@@ -107,6 +108,7 @@ const scheduleWith = (env: RuntimeEnv, job: AvatarCleanupJob = settlement) =>
   withinRuntimeEnv(env)(
     Effect.gen(function* () {
       const cleanup = yield* AvatarCleanup;
+
       return yield* cleanup.schedule(job);
     }).pipe(
       Effect.provide(AvatarCleanup.layer),
@@ -131,6 +133,7 @@ describe("AvatarCleanup.layer", () => {
           { WORKFLOW_AVATAR_CLEANUP: { create } },
           job
         );
+
         const decoded = yield* Effect.all(
           create.mock.calls.map(([{ params }]) =>
             Effect.promise(() =>

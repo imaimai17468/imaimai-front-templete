@@ -21,23 +21,29 @@ const stopFakeGroup = async (
 ) => {
   const sent: StopSignal[] = [];
   const counts = { checksAfterEnd: 0, pauses: 0 };
+
   const group: ProcessGroup = {
     isAlive: () => {
       if (endsOn === null || !sent.includes(endsOn)) {
         return true;
       }
+
       counts.checksAfterEnd += 1;
+
       return counts.checksAfterEnd <= pollsToEnd;
     },
     send: (signal) => {
       sent.push(signal);
     },
   };
+
   const pause = async () => {
     counts.pauses += 1;
     await Promise.resolve();
   };
+
   const outcome = await stopGroup(group, pause, polls);
+
   return { outcome, pauses: counts.pauses, sent };
 };
 
@@ -75,15 +81,18 @@ describe(stopGroup, () => {
 
   it("should check the group again only after the pause has ended when the group is still alive", async () => {
     const events: string[] = [];
+
     const group: ProcessGroup = {
       isAlive: () => {
         events.push("check");
+
         return events.length < 3;
       },
       send: () => {
         events.push("signal");
       },
     };
+
     const pause = async () => {
       await Promise.resolve();
       events.push("paused");
@@ -114,6 +123,7 @@ describe(stopGroup, () => {
 describe(toProcessGroup, () => {
   it("should signal every process in the group when it sends a signal", () => {
     const calls: [number, StopSignal | 0][] = [];
+
     const group = toProcessGroup(42, (pid, signal) => {
       calls.push([pid, signal]);
     });
@@ -135,7 +145,7 @@ describe(toProcessGroup, () => {
 
     group.send("SIGKILL");
 
-    expect(group.isAlive()).toBeFalsy();
+    expect(group.isAlive()).toBe(false);
   });
 
   it("should throw when the group may not be signalled", () => {
@@ -159,14 +169,14 @@ describe(chooseStopRequest, () => {
 
 describe(isNoSuchProcess, () => {
   it("should read the group as ended when the signal failed with ESRCH", () => {
-    expect(isNoSuchProcess(errorWithCode("ESRCH"))).toBeTruthy();
+    expect(isNoSuchProcess(errorWithCode("ESRCH"))).toBe(true);
   });
 
   it("should not read the group as ended when the signal was refused", () => {
-    expect(isNoSuchProcess(errorWithCode("EPERM"))).toBeFalsy();
+    expect(isNoSuchProcess(errorWithCode("EPERM"))).toBe(false);
   });
 
   it("should not read the group as ended when the error carries no code", () => {
-    expect(isNoSuchProcess(new Error("kill"))).toBeFalsy();
+    expect(isNoSuchProcess(new Error("kill"))).toBe(false);
   });
 });

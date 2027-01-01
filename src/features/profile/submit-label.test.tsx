@@ -5,6 +5,7 @@ import { SubmitLabel } from "./submit-label.tsx";
 
 const rendered = (isPending: boolean) => {
   const { container } = render(<SubmitLabel isPending={isPending} />);
+
   return {
     spinnerCount: container.querySelectorAll(
       String.raw`svg.motion-safe\:animate-spin`

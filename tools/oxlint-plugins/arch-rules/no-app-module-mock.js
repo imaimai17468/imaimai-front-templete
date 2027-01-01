@@ -5,6 +5,7 @@ const APP_MODULE_RE = /^(?:\.{1,2}\/|@\/)/u;
 /** The literal value a `vi.mock(...)` or `vi.doMock(...)` call passes, or null. */
 const mockedLiteralValue = (node) => {
   const { callee } = node;
+
   if (
     callee.type !== "MemberExpression" ||
     callee.object.name !== "vi" ||
@@ -12,8 +13,10 @@ const mockedLiteralValue = (node) => {
   ) {
     return null;
   }
+
   const [target] = node.arguments;
   const source = target?.type === "ImportExpression" ? target.source : target;
+
   return source?.type === "Literal" ? source.value : null;
 };
 
@@ -28,6 +31,7 @@ const noAppModuleMock = {
     return {
       CallExpression(node) {
         const mockedValue = mockedLiteralValue(node);
+
         // A value that is not a string, such as `1` or `null`, reads as its
         // string form here, and none of those opens with `./`, `../` or `@/`.
         if (APP_MODULE_RE.test(mockedValue)) {

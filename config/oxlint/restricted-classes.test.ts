@@ -94,6 +94,7 @@ describe("paletteColor against the pinned Tailwind", () => {
     ),
     "utf-8"
   );
+
   const palettes = [...themeCss.matchAll(/--color-(?<name>[a-z]+)-500:/gu)].map(
     (match) => match.groups?.name ?? ""
   );

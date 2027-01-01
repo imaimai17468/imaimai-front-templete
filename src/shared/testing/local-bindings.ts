@@ -76,12 +76,15 @@ export class LocalBindings extends Context.Service<
     LocalBindings,
     Effect.gen(function* () {
       const miniflare = yield* startMiniflare;
+
       const database = yield* Effect.promise(() =>
         miniflare.getD1Database("DB")
       );
+
       const bucket = yield* Effect.promise(() =>
         miniflare.getR2Bucket("STORAGE")
       );
+
       yield* Effect.promise(() =>
         database.batch(
           pipe(

@@ -23,9 +23,11 @@ const mutant = (
     mutator: "condition",
     status,
   };
+
   if (replacement === undefined) {
     return base;
   }
+
   return { ...base, focus: { column: 3, line, original: "x", replacement } };
 };
 
@@ -50,7 +52,7 @@ describe(readReportFile, () => {
 
     expect(
       report.kind === "unreadable" && report.detail.includes("ENOENT")
-    ).toBeTruthy();
+    ).toBe(true);
   });
 });
 
@@ -146,9 +148,9 @@ describe(decideMutationGate, () => {
     ({ text }) => {
       const verdict = decideMutationGate({ kind: "read", text }, ["src/a.ts"]);
 
-      expect(
-        verdict.kind === "no-report" && verdict.detail.length > 0
-      ).toBeTruthy();
+      expect(verdict.kind === "no-report" && verdict.detail.length > 0).toBe(
+        true
+      );
     }
   );
 });

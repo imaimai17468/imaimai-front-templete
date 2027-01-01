@@ -7,6 +7,7 @@ const rendered = (kind: "code" | "text") => {
   const { container } = render(
     <InlineSegment segment={{ kind, start: 0, value: "src/pages/" }} />
   );
+
   return {
     codeCount: container.querySelectorAll("code.font-mono").length,
     text: container.textContent,

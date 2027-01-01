@@ -18,6 +18,7 @@ const avatarKey = (id: string, extension: string) =>
 
 const servedBytes = (avatar: AvatarObject) => {
   const response = avatar.response();
+
   return Effect.promise(() => response.arrayBuffer()).pipe(
     Effect.map((body) => ({
       body: new Uint8Array(body),
@@ -99,6 +100,7 @@ layer(Layer.mergeAll(LocalBindings.layer, AvatarBucket.layer), {
           const stored = yield* bucket.get(key);
           yield* bucket.remove(key);
           const removed = yield* bucket.get(key);
+
           return {
             afterRemoval: Option.isSome(removed),
             beforeRemoval: Option.isSome(stored),

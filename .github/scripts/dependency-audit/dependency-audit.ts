@@ -57,6 +57,7 @@ const stderrLine = (run: AuditRun): string =>
 /** The advisory report the run printed, or why it printed none to judge. */
 const readReport = (run: AuditRun): Result.Result<AuditReport, string> => {
   const json = decodeJson(run.stdout);
+
   if (Result.isFailure(json)) {
     return Result.fail(
       [
@@ -65,6 +66,7 @@ const readReport = (run: AuditRun): Result.Result<AuditReport, string> => {
       ].join("\n")
     );
   }
+
   return Result.mapError(decodeAuditReport(json.success), (issue) =>
     [
       `bun audit exited ${String(run.exitCode)} and printed JSON this step cannot read as an advisory report:`,
@@ -80,16 +82,21 @@ const classify = (
   const packages = Object.entries(report)
     .map(([name, advisories]) => ({ advisories, name }))
     .toSorted((left, right) => left.name.localeCompare(right.name));
+
   if (packages.length === 0) {
     return { kind: "clean" };
   }
+
   const transitive = packages
     .filter((pkg) => !directNames.has(pkg.name))
     .map((pkg) => pkg.name);
+
   const direct = packages.filter((pkg) => directNames.has(pkg.name));
+
   if (direct.length === 0) {
     return { kind: "transitive-only", transitive };
   }
+
   return { direct, kind: "direct", transitive };
 };
 
@@ -103,7 +110,9 @@ export const auditOutcome = (
       kind: "unanswered",
     };
   }
+
   const report = readReport(run);
+
   return Result.isFailure(report)
     ? { detail: report.failure, kind: "unanswered" }
     : classify(report.success, new Set(directNames));
@@ -139,9 +148,11 @@ export const auditReportLines = (outcome: AuditOutcome): AuditReportLines => {
       ],
     };
   }
+
   if (outcome.kind === "clean") {
     return { exitCode: 0, lines: ["✅ No vulnerabilities found."] };
   }
+
   if (outcome.kind === "direct") {
     return {
       exitCode: 1,
@@ -152,6 +163,7 @@ export const auditReportLines = (outcome: AuditOutcome): AuditReportLines => {
       ],
     };
   }
+
   return {
     exitCode: 0,
     lines: [

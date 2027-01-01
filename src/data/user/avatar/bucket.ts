@@ -110,6 +110,7 @@ export class AvatarKeyIds extends Context.Service<
     AvatarKeyIds,
     Effect.gen(function* () {
       const random = yield* SecureRandom.SecureRandom;
+
       return AvatarKeyIds.of({ next: random.uuidV4() });
     })
   ).pipe(Layer.provide(SecureRandom.layerWebCrypto));

@@ -51,11 +51,14 @@ const deterministicKey = ({ className, module }: DeclaredService): string => {
     String.replace(/^\/src\//u, ""),
     String.replace(/\.ts$/u, "")
   );
+
   const fileName = Array.lastNonEmpty(String.split(path, "/"));
+
   const ownName = Array.filter(
     [className],
     (own) => String.toLowerCase(own) !== String.toLowerCase(fileName)
   );
+
   return Array.join([packageName, path, ...ownName], "/");
 };
 

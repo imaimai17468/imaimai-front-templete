@@ -13,9 +13,11 @@ import { routeRootOf } from "./layers.js";
  */
 export const describeRouteRootImport = (importerPath, targetPath) => {
   const targetRoot = routeRootOf(targetPath);
+
   if (targetRoot === null || routeRootOf(importerPath) !== null) {
     return null;
   }
+
   return `\`${importerPath}\` imports \`${targetRoot}/\`. Only \`src/pages/\`, \`src/routes/\` and \`src/middleware/\` read each other, so move what both need out of \`${targetRoot}/\`.`;
 };
 
@@ -23,15 +25,18 @@ const noRouteRootImports = {
   /** @returns {import("./file-paths.js").ImportVisitors} The visitors oxlint runs on this file. */
   create(context) {
     const srcPath = srcPathOf(context);
+
     if (srcPath === null || routeRootOf(srcPath) !== null) {
       return {};
     }
+
     return importVisitorsOf(({ node, specifier }) => {
       // A package specifier resolves to `null`, which names no route root.
       const message = describeRouteRootImport(
         srcPath,
         String(resolveImportTarget(srcPath, specifier))
       );
+
       if (message !== null) {
         context.report({ message, node });
       }

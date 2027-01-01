@@ -52,11 +52,13 @@ const applySetCookie = (
   const [pair] = String.split(setCookie, ";");
   const [name] = String.split(pair, "=");
   const next = new Map(jar);
+
   if (isExpiring(setCookie)) {
     next.delete(name);
   } else {
     next.set(name, pair);
   }
+
   return next;
 };
 
@@ -70,20 +72,24 @@ export const connectBrowserTo = (auth: MemoryAuth) => {
   const sent: SentRequest[] = [];
   const browser = { jar: new Map<string, string>() };
   const cookie = () => pipe([...browser.jar.values()], Array.join("; "));
+
   const fetch = (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
     const headers = new Headers(request.headers);
     headers.set("origin", new URL(request.url).origin);
     headers.set("cookie", cookie());
     sent.push(request.clone());
+
     return auth.handler(new Request(request, { headers })).then((response) => {
       browser.jar = Array.reduce(
         response.headers.getSetCookie(),
         browser.jar,
         applySetCookie
       );
+
       return response;
     });
   };
+
   return { cookie, fetch, sent: (): readonly SentRequest[] => [...sent] };
 };

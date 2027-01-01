@@ -43,11 +43,13 @@ const QUOTED = /^(?<quote>["'])(?<inner>.*)\k<quote>$/u;
 
 const unquote = (value: string): string => {
   const trimmed = value.trim();
+
   return QUOTED.exec(trimmed)?.groups?.inner ?? trimmed;
 };
 
 const blockItems = (after: readonly string[]): string[] => {
   const end = after.findIndex((line) => !LIST_ITEM.test(line));
+
   return after
     .slice(0, end === -1 ? after.length : end)
     .map((line) => unquote(line.replace(LIST_ITEM, "")));
@@ -55,6 +57,7 @@ const blockItems = (after: readonly string[]): string[] => {
 
 const inlineItems = (inline: string): string[] => {
   const flow = inline.startsWith("[") && inline.endsWith("]");
+
   return (flow ? inline.slice(1, -1) : unquote(inline)).split(",").map(unquote);
 };
 
@@ -69,16 +72,20 @@ const readList = (frontmatter: string, key: string): string[] => {
   const prefix = `${key}:`;
   const lines = frontmatter.split("\n");
   const at = lines.findIndex((line) => line.startsWith(prefix));
+
   if (at === -1) {
     return [];
   }
+
   const inline = lines
     .slice(at, at + 1)
     .join("")
     .slice(prefix.length)
     .trim();
+
   const items =
     inline === "" ? blockItems(lines.slice(at + 1)) : inlineItems(inline);
+
   return items.flatMap((item) => (item === "" ? [] : [item]));
 };
 
@@ -95,19 +102,24 @@ export const parseScopedRule = (
   text: string
 ): ScopedRule | undefined => {
   const close = text.indexOf(CLOSE, OPEN.length - 1);
+
   if (!text.startsWith(OPEN) || close === -1) {
     return undefined;
   }
+
   const frontmatter = text.slice(OPEN.length, close);
+
   const rule = {
     commands: readList(frontmatter, "commands"),
     events: readList(frontmatter, "events").filter(isHookEvent),
     name,
     patterns: readList(frontmatter, "paths"),
   };
+
   if (rule.commands.length + rule.events.length + rule.patterns.length === 0) {
     return undefined;
   }
+
   return rule;
 };
 
@@ -158,11 +170,13 @@ export const namedPaths = (
   if (FILE_PATH_TOOLS.has(toolName)) {
     return input.file_path === undefined ? [] : [input.file_path];
   }
+
   if (toolName === "Bash") {
     return (input.command?.match(PATH_IN_COMMAND) ?? []).map((written) =>
       written.replaceAll(SHELL_ESCAPED_PARENTHESIS, "$<parenthesis>")
     );
   }
+
   return [];
 };
 
@@ -181,6 +195,7 @@ export const projectRelative = (
 ): string | undefined => {
   const expanded = written.replace(PROJECT_DIR_VARIABLE, `${projectDir}/`);
   const relative = path.relative(projectDir, path.resolve(cwd, expanded));
+
   if (
     relative === "" ||
     relative === ".." ||
@@ -188,6 +203,7 @@ export const projectRelative = (
   ) {
     return undefined;
   }
+
   return relative;
 };
 
@@ -211,15 +227,19 @@ const reasonFor = (rule: ScopedRule, facts: CallFacts): string | undefined => {
   if (rule.events.includes(facts.event)) {
     return `fired ${facts.event}`;
   }
+
   const matchedPath = facts.paths.find((candidate) =>
     rule.patterns.some((pattern) => path.matchesGlob(candidate, pattern))
   );
+
   if (matchedPath !== undefined) {
     return `reached ${matchedPath}`;
   }
+
   const phrase = rule.commands.find((candidate) =>
     runsPhrase(facts.command, candidate)
   );
+
   return phrase === undefined ? undefined : `ran \`${phrase}\``;
 };
 
@@ -230,6 +250,7 @@ export const reachesFor = (
 ): Reach[] =>
   rules.flatMap((rule) => {
     const reason = reasonFor(rule, facts);
+
     return reason === undefined ? [] : [{ reason, rule }];
   });
 
@@ -248,9 +269,11 @@ export const markerPrefix = (
 ): string | undefined => {
   const session = fileNameSafe(sessionId);
   const agent = fileNameSafe(agentId);
+
   if (session === "" && agent === "") {
     return undefined;
   }
+
   return path.join(tmpDir, `claude-scoped-guidance-${session}-${agent}`);
 };
 

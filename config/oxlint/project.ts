@@ -10,11 +10,13 @@ import { restrictedClassPatterns } from "./restricted-classes.ts";
 
 const CONFIG_FILES = "*.config.{js,ts,mjs,mts}";
 const LINT_CONFIG_FILE = "config/oxlint/project.ts";
+
 const SCRIPT_FILES = [
   "scripts/**",
   ".claude/skills/dispatch-run/scripts/**",
   ".github/scripts/**",
 ];
+
 const FILES_VITEST_NEVER_LOADS = [CONFIG_FILES, ...SCRIPT_FILES];
 const CLI_ENTRYPOINTS = [...SCRIPT_FILES, ".claude/hooks/**"];
 
@@ -38,6 +40,7 @@ const EFFECT_LAYERS = [
   ...ENTITY_LAYERS,
   "src/**/testing/**",
 ];
+
 // The Effect idioms every layer that imports Effect follows, entities
 // included. `no-fetch`, `no-js-date` and `no-node-imports` overlap
 // `effect/noGlobals` and `effect/noNodeBuiltinImport`, so a file that needs one

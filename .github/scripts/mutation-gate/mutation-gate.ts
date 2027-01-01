@@ -65,6 +65,7 @@ const readMutants = (
   if (report.kind === "unreadable") {
     return Result.fail(report.detail);
   }
+
   return decodeMutationReport(report.text).pipe(
     Result.map(({ mutants }) => mutants),
     Result.mapError(({ message }) => message)
@@ -76,10 +77,13 @@ export const decideMutationGate = (
   changedFiles: readonly string[]
 ): GateVerdict => {
   const mutants = readMutants(report);
+
   if (Result.isFailure(mutants)) {
     return { detail: mutants.failure, kind: "no-report" };
   }
+
   const changed = new Set(changedFiles);
+
   const unnoticed = mutants.success
     .filter(
       (mutant) =>
@@ -95,6 +99,7 @@ export const decideMutationGate = (
       mutatorName: mutant.mutator,
       replacement: mutant.focus?.replacement,
     }));
+
   return unnoticed.length === 0
     ? { kind: "clean" }
     : { kind: "unnoticed", mutants: unnoticed };
@@ -115,6 +120,7 @@ const ANSWERS = [
 
 const formatMutantLine = (mutant: UnnoticedMutant): string => {
   const location = `${mutant.file}:${String(mutant.line)} ${mutant.mutatorName}`;
+
   return mutant.replacement === undefined
     ? location
     : `${location} → ${mutant.replacement.replaceAll(/\s+/gu, " ")}`;
@@ -127,6 +133,7 @@ export const buildGateReport = (verdict: GateVerdict): GateReport => {
       lines: ["No mutant survives in a file this pull request changes."],
     };
   }
+
   if (verdict.kind === "no-report") {
     return {
       exitCode: 1,
@@ -135,6 +142,7 @@ export const buildGateReport = (verdict: GateVerdict): GateReport => {
       ],
     };
   }
+
   return {
     exitCode: 1,
     lines: [...verdict.mutants.map(formatMutantLine), "", ...ANSWERS],

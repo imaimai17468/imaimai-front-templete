@@ -12,6 +12,7 @@ const resolveSonnerTheme = (theme: string): SonnerTheme => {
   if (isValidTheme(theme)) {
     return theme;
   }
+
   return "light";
 };
 

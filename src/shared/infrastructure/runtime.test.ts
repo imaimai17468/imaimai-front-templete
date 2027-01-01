@@ -9,6 +9,7 @@ const STACK = "DriverFailed: marker-secret\n    at runtime.test.ts:1:1";
 const defectWithStack = (): DriverFailed => {
   const error = DriverFailed.make({ message: "marker-secret" });
   Object.defineProperty(error, "stack", { configurable: true, value: STACK });
+
   return error;
 };
 
@@ -59,9 +60,11 @@ describe(makeRunHandler, () => {
       Effect.gen(function* () {
         const errorSpy = silenceConsoleError();
         const run = makeRunHandler(Layer.empty);
+
         const finalizerDefect = DriverFailed.make({
           message: "finalizer-secret",
         });
+
         Object.defineProperty(finalizerDefect, "stack", {
           configurable: true,
           value: "DriverFailed: finalizer-secret",
@@ -172,9 +175,11 @@ describe(makeRunHandler, () => {
       Effect.gen(function* () {
         const errorSpy = silenceConsoleError();
         const run = makeRunHandler(Layer.empty);
+
         const inner = Effect.fn("Inner.operation")(function* () {
           return yield* Effect.die(defectWithStack());
         });
+
         const outer = Effect.fn("outerOperation")(function* () {
           return yield* inner();
         });

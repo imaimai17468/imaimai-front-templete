@@ -34,4 +34,5 @@ const report = auditReportLines(
 );
 
 console.log(report.lines.join("\n"));
+
 process.exit(report.exitCode);

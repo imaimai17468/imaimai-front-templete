@@ -36,6 +36,7 @@ const recordingCache = (
 ) => {
   const matched: string[] = [];
   const stored: StoredEntry[] = [];
+
   const layer = Layer.succeed(
     EdgeCache,
     EdgeCache.of({
@@ -50,6 +51,7 @@ const recordingCache = (
         ),
     })
   );
+
   return { layer, matched, stored };
 };
 
@@ -60,9 +62,11 @@ const missing = Effect.succeed(Option.none<Response>());
 const recordingRoute = () => {
   const pending: Promise<void>[] = [];
   const renders: string[] = [];
+
   const route: EdgeCachedRoute = {
     render: () => {
       renders.push(RENDERED_BODY);
+
       return new Response(RENDERED_BODY);
     },
     version: Effect.succeed("v1"),
@@ -70,6 +74,7 @@ const recordingRoute = () => {
       pending.push(write);
     },
   };
+
   return { pending, renders, route };
 };
 
@@ -134,6 +139,7 @@ describe(edgeCachedResponse, () => {
           new Request(OG_URL),
           route
         );
+
         const body = yield* bodyOf(response);
         yield* settled(pending);
 
@@ -153,6 +159,7 @@ describe(edgeCachedResponse, () => {
           Effect.fail(cacheUnavailable),
           Effect.void
         );
+
         const { pending, route } = recordingRoute();
 
         const response = yield* answerThrough(
@@ -160,6 +167,7 @@ describe(edgeCachedResponse, () => {
           new Request(OG_URL),
           route
         );
+
         const body = yield* bodyOf(response);
         yield* settled(pending);
 
@@ -194,6 +202,7 @@ describe(edgeCachedResponse, () => {
           new Request(OG_URL),
           route
         );
+
         const body = yield* bodyOf(response);
         yield* settled(pending);
 
@@ -238,8 +247,10 @@ const fakeCaches = (stored: Option.Option<Response>) => {
   const match = vi
     .fn<Cache["match"]>()
     .mockResolvedValue(Option.getOrUndefined(stored));
+
   const put = vi.fn<Cache["put"]>().mockResolvedValue();
   const open = vi.fn<NamedCaches["open"]>().mockResolvedValue({ match, put });
+
   return { layer: EdgeCache.layerFrom(() => ({ open })), match, open, put };
 };
 
@@ -249,6 +260,7 @@ describe("EdgeCache.layerFrom", () => {
     () => {
       const held = new Response(CACHED_BODY);
       const caches = fakeCaches(Option.some(held));
+
       return Effect.gen(function* () {
         const cache = yield* EdgeCache;
         const key = new Request(OG_KEY);
@@ -274,6 +286,7 @@ describe("EdgeCache.layerFrom", () => {
 
   it.effect("should find nothing when the cache holds no response", () => {
     const caches = fakeCaches(Option.none());
+
     return Effect.gen(function* () {
       const cache = yield* EdgeCache;
 
@@ -289,6 +302,7 @@ describe("EdgeCache.layerFrom", () => {
       const open = vi
         .fn<NamedCaches["open"]>()
         .mockRejectedValue(DriverFailed.make({ message: "cache unavailable" }));
+
       return Effect.gen(function* () {
         const cache = yield* EdgeCache;
         const key = new Request(OG_KEY);
@@ -310,6 +324,7 @@ describe("EdgeCache.layer", () => {
     "should open the runtime's own caches when the runtime has a caches global",
     () => {
       const caches = fakeCaches(Option.none());
+
       return Effect.gen(function* () {
         yield* Effect.acquireRelease(
           Effect.sync(() => vi.stubGlobal("caches", { open: caches.open })),

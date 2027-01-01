@@ -11,17 +11,20 @@ const STACK = "DriverFailed: D1 failed\n    at report-error.test.ts:1:1";
 const failureWithStack = (): DriverFailed => {
   const error = DriverFailed.make({ message: "D1 failed" });
   Object.defineProperty(error, "stack", { configurable: true, value: STACK });
+
   return error;
 };
 
 const failureWithoutStack = (): DriverFailed => {
   const error = DriverFailed.make({ message: "D1 failed" });
   Reflect.deleteProperty(error, "stack");
+
   return error;
 };
 
 const UPDATE_QUERY =
   'update "user" set "name" = ?, "updatedAt" = ? where "user"."id" = ?';
+
 const PARAMS = ["Probe Person Name", 0, "user-123"];
 const DRIVER_STACK = "DriverFailed: D1_ERROR: probe\n    at d1.ts:1:1";
 
@@ -31,6 +34,7 @@ const driverFailure = (): DriverFailed => {
     configurable: true,
     value: DRIVER_STACK,
   });
+
   return error;
 };
 
@@ -94,6 +98,7 @@ describe("report-error", () => {
         PARAMS,
         driverFailure()
       );
+
       Object.setPrototypeOf(error, Error.prototype);
 
       expect(errorReport("user.updateName", error, [])).toStrictEqual({

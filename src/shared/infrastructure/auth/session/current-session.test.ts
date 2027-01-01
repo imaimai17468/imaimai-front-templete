@@ -30,6 +30,7 @@ const SIGNED_IN = {
 
 const readCaller = Effect.gen(function* () {
   const session = yield* CurrentSession;
+
   return yield* session.read;
 });
 

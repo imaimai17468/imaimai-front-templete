@@ -44,6 +44,7 @@ const viCall = (
 const reportCount = (node: MockCallFixture) => {
   const context = makeContext();
   rule.create(context).CallExpression(node);
+
   return context.report.mock.calls.length;
 };
 
