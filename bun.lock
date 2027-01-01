@@ -9,7 +9,7 @@
         "better-auth": "1.7.32",
         "class-variance-authority": "0.7.1",
         "clsx": "2.1.1",
-        "effect": "4.1.5",
+        "effect": "4.2.3",
         "lucide-react": "1.88.0",
         "next-themes": "0.4.6",
         "radix-ui": "1.6.7",
@@ -21,7 +21,7 @@
       "devDependencies": {
         "@cloudflare/workers-types": "4.20260501.1",
         "@effect/tsgo": "0.81.1",
-        "@effect/vitest": "4.1.5",
+        "@effect/vitest": "4.2.3",
         "@nkzw/eslint-plugin": "3.0.0",
         "@shadcn/lint": "0.2.5",
         "@standard-schema/spec": "1.1.0",
@@ -199,7 +199,7 @@
 
     "@effect/tsgo-win32-x64": ["@effect/tsgo-win32-x64@0.81.1", "", { "os": "win32", "cpu": "x64" }, "sha512-Ttgzox9elR5fPttgegrxMvXCnjlEWWAL2L0dapfaLwFfVSwNHlC6/Ma5fVyFbXrjKsAl94O3JJRMgv9GMm7qhg=="],
 
-    "@effect/vitest": ["@effect/vitest@4.1.5", "", { "peerDependencies": { "effect": "^4.1.5", "vitest": ">=5.0.0 <6.0.0" } }, "sha512-18u1013wkJtSelk1ZYLc/5aUnluTQyDfi2hAemkJW1GQ9qXw4mtPSiSf0AXZPhesmGCvG1Dk2C4JYD2sz+R72w=="],
+    "@effect/vitest": ["@effect/vitest@4.2.3", "", { "peerDependencies": { "effect": "^4.2.3", "vitest": ">=5.0.0 <6.0.0" } }, "sha512-+CUFXhWGzpPxSqjBW+crPtbHO8DhjcjJJQY98I7wySjGnd/utzj02K2NkyD6aEmjitvtPejDdv0FYTXkFLZ5pw=="],
 
     "@emnapi/core": ["@emnapi/core@1.11.2", "", { "dependencies": { "@emnapi/wasi-threads": "1.2.2", "tslib": "^2.4.0" } }, "sha512-TC8MkTuZUtcTSiFeuC0ksCh9QIJ5+F21MvZ4Wn4ORfYaFJ/0dsiudv5tVkejgwZlwQ39jL9WWDe2lz8x0WglOA=="],
 
@@ -1087,7 +1087,7 @@
 
     "drizzle-zod": ["drizzle-zod@0.8.3", "", { "peerDependencies": { "drizzle-orm": ">=0.36.0", "zod": "^3.25.0 || ^4.0.0" } }, "sha512-66yVOuvGhKJnTdiqj1/Xaaz9/qzOdRJADpDa68enqS6g3t0kpNkwNYjUuaeXgZfO/UWuIM9HIhSlJ6C5ZraMww=="],
 
-    "effect": ["effect@4.1.5", "", {}, "sha512-xyR20KhQI0vg2gD8ILUSQRTTESEYJ0JKdP+QD8J37xbwPTqXRxFM/l0+vUVD9fuSvoYruoTqyt33C4FZv1s4TQ=="],
+    "effect": ["effect@4.2.3", "", {}, "sha512-2PnV/2Esh4NoB315HaDO9XCQDoSOkIXjfcUXbdLfM+or8GG0qfKZD34Kk15t10nbotUvYfj1dbz2RgvWFs/XiA=="],
 
     "electron-to-chromium": ["electron-to-chromium@1.5.422", "", {}, "sha512-UvA/32XqrLDdZSn7Jllo1AYNcWji/G0d5M0GTViE7KoGBiMunw3a34Sb2KO4ZZyrSEhqsxFoVhWWJshdyfKqJA=="],
 
