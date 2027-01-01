@@ -646,6 +646,24 @@ export default defineConfig({
       rules: { "rules/no-effect-runtime-run": "off" },
     },
     {
+      // The one place a test fixture writes `null`, for a nullable field left
+      // empty.
+      files: ["src/shared/testing/absent-field.ts"],
+      rules: { "effect/noNullish": "off" },
+    },
+    {
+      // Standard Schema's `validate` answers with the result or with a
+      // Promise of it, and `Promise.resolve` is what settles both.
+      files: ["src/shared/testing/standard-schema.ts"],
+      rules: { "effect/noNewPromise": "off" },
+    },
+    {
+      // Void's test env opens a request scope only inside the callback its
+      // `run` is handed, so the Effect under test is run by hand there.
+      files: ["src/shared/infrastructure/auth/session/current-session.test.ts"],
+      rules: { "effect/noEffectRunInTests": "off" },
+    },
+    {
       // TestConsole hands its captured lines over as `unknown`.
       files: ["src/shared/testing/error-reports.ts"],
       rules: { "rules/prefer-non-unknown-decode": "off" },
