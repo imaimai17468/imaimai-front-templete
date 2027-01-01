@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "@effect/vitest";
 import { Effect, Option } from "effect";
 import { UpdateUserSchema } from "@/domain/user";
 import { DriverFailed } from "@/shared/testing/defect";
+import { validateStandard } from "@/shared/testing/standard-schema";
 import type { DevSignInDeps } from "./dev.ts";
 import { createDevSignIn, DEV_USER } from "./dev.ts";
 
@@ -121,9 +122,7 @@ describe("devSignIn", () => {
     () =>
       Effect.gen(function* () {
         const result = yield* Effect.promise(() =>
-          globalThis.Promise.resolve(
-            UpdateUserSchema["~standard"].validate({ name: DEV_USER.name })
-          )
+          validateStandard(UpdateUserSchema, { name: DEV_USER.name })
         );
 
         expect(result).toStrictEqual({ value: { name: DEV_USER.name } });

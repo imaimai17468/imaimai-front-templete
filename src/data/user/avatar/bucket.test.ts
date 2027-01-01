@@ -1,5 +1,5 @@
-import { Option, Record } from "effect";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "@effect/vitest";
+import { Effect, Option, Record } from "effect";
 import { AvatarObject, avatarObjectFrom } from "./bucket.ts";
 
 const bodyOf = (text: string) =>
@@ -11,32 +11,38 @@ const bodyOf = (text: string) =>
   });
 
 const served = (response: Response) =>
-  response.text().then((body) => ({
-    body,
-    headers: Record.fromEntries(response.headers),
-    status: response.status,
-  }));
+  Effect.promise(() => response.text()).pipe(
+    Effect.map((body) => ({
+      body,
+      headers: Record.fromEntries(response.headers),
+      status: response.status,
+    }))
+  );
 
 describe("AvatarObject.response", () => {
-  it("should keep the image type, nosniff and a closed policy when the bytes read as HTML", () => {
-    // Arrange
-    const avatar = new AvatarObject(bodyOf("<html>"), "image/png");
+  it.effect(
+    "should keep the image type, nosniff and a closed policy when the bytes read as HTML",
+    () =>
+      Effect.gen(function* () {
+        // Arrange
+        const avatar = new AvatarObject(bodyOf("<html>"), "image/png");
 
-    // Act
-    const received = served(avatar.response());
+        // Act
+        const received = yield* served(avatar.response());
 
-    // Assert
-    return expect(received).resolves.toStrictEqual({
-      body: "<html>",
-      headers: {
-        "cache-control": "private, max-age=31536000, immutable",
-        "content-security-policy": "default-src 'none'",
-        "content-type": "image/png",
-        "x-content-type-options": "nosniff",
-      },
-      status: 200,
-    });
-  });
+        // Assert
+        expect(received).toStrictEqual({
+          body: "<html>",
+          headers: {
+            "cache-control": "private, max-age=31536000, immutable",
+            "content-security-policy": "default-src 'none'",
+            "content-type": "image/png",
+            "x-content-type-options": "nosniff",
+          },
+          status: 200,
+        });
+      })
+  );
 });
 
 describe(avatarObjectFrom, () => {

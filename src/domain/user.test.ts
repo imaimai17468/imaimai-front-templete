@@ -1,5 +1,5 @@
-import { DateTime, Option, Result, Schema, String } from "effect";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "@effect/vitest";
+import { DateTime, Effect, Option, Result, Schema, String } from "effect";
 import { ABSENT_FIELD } from "@/shared/testing/absent-field";
 import { validateStandard } from "@/shared/testing/standard-schema";
 import {
@@ -11,7 +11,7 @@ import {
 } from "./user.ts";
 
 const validateUpdateUser = (input: { readonly name: string }) =>
-  validateStandard(UpdateUserSchema, input);
+  Effect.promise(() => validateStandard(UpdateUserSchema, input));
 
 const decodeUser = Schema.decodeUnknownResult(UserSchema);
 const decodeUserWithEmail = Schema.decodeUnknownResult(UserWithEmailSchema);
@@ -20,36 +20,49 @@ const decodeUpdateAvatar = Schema.decodeUnknownResult(UpdateAvatarSchema);
 // The form reaches this schema through its Standard Schema view, so these
 // tests read the result back the way react-hook-form's resolver does.
 describe("UpdateUserSchema Standard Schema validation", () => {
-  it("should accept the name when it has the minimum length of 1", () =>
-    validateUpdateUser({ name: "a" }).then((result) => {
+  it.effect("should accept the name when it has the minimum length of 1", () =>
+    Effect.gen(function* () {
+      const result = yield* validateUpdateUser({ name: "a" });
+
       expect(result).toStrictEqual({ value: { name: "a" } });
-    }));
+    })
+  );
 
-  it("should accept the name when it has the maximum length of 50", () => {
-    const name = String.repeat(50)("a");
+  it.effect("should accept the name when it has the maximum length of 50", () =>
+    Effect.gen(function* () {
+      const name = String.repeat(50)("a");
 
-    return validateUpdateUser({ name }).then((result) => {
+      const result = yield* validateUpdateUser({ name });
+
       expect(result).toStrictEqual({ value: { name } });
-    });
-  });
+    })
+  );
 
-  it("should return the required message when the name is empty", () =>
-    validateUpdateUser({ name: "" }).then((result) => {
+  it.effect("should return the required message when the name is empty", () =>
+    Effect.gen(function* () {
+      const result = yield* validateUpdateUser({ name: "" });
+
       expect(result).toStrictEqual({
         issues: [{ message: "名前を入力してください", path: ["name"] }],
       });
-    }));
+    })
+  );
 
-  it("should return the length message when the name has 51 characters", () =>
-    validateUpdateUser({
-      name: String.repeat(51)("a"),
-    }).then((result) => {
-      expect(result).toStrictEqual({
-        issues: [
-          { message: "名前は 50 文字以内にしてください", path: ["name"] },
-        ],
-      });
-    }));
+  it.effect(
+    "should return the length message when the name has 51 characters",
+    () =>
+      Effect.gen(function* () {
+        const result = yield* validateUpdateUser({
+          name: String.repeat(51)("a"),
+        });
+
+        expect(result).toStrictEqual({
+          issues: [
+            { message: "名前は 50 文字以内にしてください", path: ["name"] },
+          ],
+        });
+      })
+  );
 });
 
 const base = {
